@@ -91,10 +91,11 @@ fi
 sudo systemctl daemon-reload
 sudo systemctl enable -q salmo-cells
 sudo systemctl restart salmo-cells
-for _ in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:8091/cells/health/ && break; sleep 1; done
+name=${hosts%%,*}  # Django answers only the sites' names
+for _ in $(seq 30); do curl -sf -o /dev/null -H "Host: ${name:-localhost}" http://127.0.0.1:8091/cells/health/ && break; sleep 1; done
 sudo systemctl reload caddy
 systemctl is-active salmo-cells caddy snpportal
-curl -s -w " (salmo-cells, HTTP %{http_code})\n" http://127.0.0.1:8091/cells/health/
+curl -s -w " (salmo-cells, HTTP %{http_code})\n" -H "Host: ${name:-localhost}" http://127.0.0.1:8091/cells/health/
 df -h /srv | tail -1
 REMOTE
 echo "Deployed $COMMIT: https://<a site of the VM>/cells/ (e.g. https://158-39-75-9.sslip.io/cells/)"
