@@ -31,6 +31,9 @@ def test_dataset_page(client):
     part = page(client, "/cells/datasets/test-export/1/markers/?labels=cell_type&label=ionocyte")
     assert 'href="/cells/genes/1001/"' in part  # gene1 is the ionocytes' planted marker
     page(client, "/cells/datasets/nope/1/", 404)
+    html = page(client, "/cells/datasets/test-sections/1/")  # each section opens on its tissue, its UMAP beside it
+    assert 'href="/cells/explore/test-sections/1/?emb=spatial&amp;section=body1&amp;beside=umap"' in html
+    assert 'src="/cells/data/datasets/test-sections/1/spatial/body1/tissue_lowres_image.png"' in html
 
 
 def test_gene_search(client):
@@ -53,7 +56,8 @@ def test_gene_page_with_its_copy(client):
     part = page(client, "/cells/genes/100/in/test-sections/1/?condition=region")
     assert "By region" in part
     page(client, f"/cells/genes/{ens(4)}/in/test-export/1/", 404)  # an Ensembl-only gene the export doesn't have
-    assert "Test sections" in page(client, f"/cells/genes/{ens(4)}/")  # ... but the sections do
+    html = page(client, f"/cells/genes/{ens(4)}/")  # ... but the sections do, on the tissue too
+    assert "Test sections" in html and f"?gene={ens(4)}&amp;emb=spatial&amp;beside=umap" in html
 
 
 def test_pseudobulk_cpm(root):
@@ -73,9 +77,15 @@ def test_explorer_config(client):
     assert cols["timepoint"]["ordinal"] is True and cols["sample"]["kind"] == "sample"
     assert cfg["initial"]["gene"]["feature_id"] == "LOC200" and cfg["initial"]["highlight"] == ["ionocyte"]
     assert len(cfg["palette"]["categorical"]) == 8 and cfg["palette"]["scatter_max"] == 3
-    cfg = config(page(client, "/cells/explore/test-sections/1/"))
+    cfg = config(page(client, "/cells/explore/test-sections/1/?beside=umap&section=body1&img=30"))
     emb = {e["name"]: e for e in cfg["embeddings"]}
     assert emb["spatial"]["facet"] == "section" and emb["umap"]["facet"] == "section"  # Space Ranger's own UMAPs
+    assert emb["spatial"]["scale"] == {"head1": 0.5, "body1": 0.5}  # micrometres per pixel: one scale for all
+    img = cfg["spatial"]["body1"]["image"]
+    assert img["url"] == "/cells/data/datasets/test-sections/1/spatial/body1/tissue_hires_image.png"
+    assert img["small"].endswith("/spatial/body1/tissue_lowres_image.png") and img["width"] == 4.0
+    assert (cfg["initial"]["beside"], cfg["initial"]["section"], cfg["initial"]["image"]) == ("umap", "body1", 0.3)
+    assert cfg["primary"] == "spaceranger_graphclust" and "manual" in {c["name"] for c in cfg["columns"]}
     assert client.get("/cells/explore/test-export/").status_code == 302
 
 

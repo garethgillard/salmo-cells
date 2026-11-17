@@ -15,9 +15,9 @@ It builds on the viewer survey of 2026-10-01 (`~/Desktop/salmobase/salmonbase_ce
 salmo-snp is built, released and deployed. The evidence and sources are in [docs/RESEARCH.md](docs/RESEARCH.md);
 the decisions, answered and open, are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-Progress (2026-11-17): P1 (the builder) is built and on main. The P2 portal runs locally, on branch `p2-portal`.
-P3's spatial view is part of it: cells on the tissue, without the H&E image yet. What is done and what is next are in
-[docs/TRACKER.md](docs/TRACKER.md).
+Progress (2026-11-17): P1 (the builder) and P2 (the portal) are on main. P3, the tissue view, is built: the H&E under
+each section's cells, the cells' outlines when zoomed in, the Loupe annotations as CSV, and the tissue beside its UMAP,
+linked. Next is the NREC demo. What is done and what is next are in [docs/TRACKER.md](docs/TRACKER.md).
 
 ## 1. Who it is for and what they do
 
@@ -108,7 +108,7 @@ salmon atlas can offer that no generic viewer does.
 | Feature | Stage |
 |---|---|
 | Segmented cells (Space Ranger 4) as points on the section; colour by gene, cell type or cluster; linked to the embedding (select in one, highlight in the other) | P3 |
-| Tissue image (H&E or CytAssist) as an image pyramid with cell polygons, in an embedded Vitessce view | P3 |
+| Tissue image (H&E) under the cells, with the cells' outlines when zoomed in, in the explorer (DECISIONS #32); full-resolution images as an image pyramid (Vitessce or tiles) when a dataset has them | P3; pyramids v1 |
 | 8 and 16 µm bins as an alternative layer (2 µm bins only as downloads) | v1 |
 | Cell types on tissue: from the authors' labels (e.g. a Loupe export) or from label transfer (3.9) | P3 |
 | Spot datasets (Visium v1/v2): spot colour by gene, plus deconvolved cell type shares as pies or bars | v1 |
@@ -258,7 +258,7 @@ server, built by a timer, can be added for small datasets once the contract is s
     markers.parquet      # label: gene, log fold change, AUROC, % in, % out, adjusted p
     de.parquet           # the declared contrasts, pseudobulk
     annotation/*.cas.json
-    spatial/<section>/   # image pyramid (OME-Zarr), segmentation, Vitessce config
+    spatial/<section>/   # the tissue images, scale factors, segmentation; image pyramids later (DECISIONS #32)
     download/            # <id>.h5ad (counts + normalised + labels), pseudobulk matrices, original files if licensed
 ```
 
@@ -319,10 +319,12 @@ Dependencies point one way: celldata → cellmap ← cellportal.
 - **Explorer** (G, 2026-11-17): our own lightweight explorer. regl-scatterplot (WebGL, millions of points, lasso)
   draws embeddings and section centroids. zarrita reads a gene's chunk from `cells.zarr` on Apache. Vega-Lite draws
   dot plots, violins, bars and heatmaps, which export as SVG.
-- **Tissue images**: a vendored Vitessce 4 build, embedded for the image pyramid and cell polygons, reading the same
-  files and linked by URL state.
+- **Tissue images** (P3, DECISIONS #32): the explorer draws each section's H&E on a canvas under the cells and the
+  cells' outlines once they are large enough to see, with its own colours, selection and linked UMAP. Space
+  Ranger's hires image (2.5 µm per pixel) needs no pyramid. A vendored Vitessce 4 build stays the plan for
+  full-resolution images (the original microscope images, Xenium), which do.
 - Why not Vitessce or Cell Browser alone: the gene-first, ohnolog, pseudobulk and atlas views are custom in any case,
-  and one explorer keeps every dataset looking the same. Vitessce still does what is hard (images and polygons).
+  and one explorer keeps every dataset looking the same.
 
 ### 6.3 On the server
 - Django reads the catalogue and the Parquet summaries with DuckDB, which is how the cross-dataset gene page stays
@@ -362,7 +364,7 @@ Python 3.12 or 3.13 (scanpy 1.13 needs 3.13 or newer; the portal and cellmap sta
 | **P0** | This plan, the research and G's answers to DECISIONS | G has answered the questions marked "now" |
 | **P1 Builder** | The repository skeleton (salmo-snp's layout, CI, licence); genes release v0 (namespaces above, GeneID and Ensembl bridges, Ss4R pairs, zebrafish and human orthologs); `celldata check`, `build` and `publish` for h5ad, Seurat `.rds` and Space Ranger 4 segmented outputs; West gill and the four HD sections built; fixtures and tests | `celldata build` makes valid releases of both example datasets, and the tests pass in CI |
 | **P2 Portal MVP** | Catalogue, dataset page, explorer (embedding, split, gene sets, blend), gene page (atlas dot plot, pseudobulk by condition, Ss4R pair panel), downloads, `salmo-cells serve`, NREC demo | A colleague can open the demo, find a gene and compare its Ss4R copies across gill cell types and timepoints |
-| **P3 Spatial** | HD sections: centroids in the explorer, image and polygons in Vitessce, the Loupe annotations, gene and pair on tissue, linked to UMAP | **The prototype to share** |
+| **P3 Spatial** | HD sections: centroids, the image and the outlines in the explorer (DECISIONS #32), the Loupe annotations, gene and pair on tissue, linked to UMAP | **The prototype to share** |
 | **P4 Atlas** | Vocabulary v0, crosswalks, cell type pages, curated and computed markers, CAS import and export, the editor | Each label in the two datasets maps to an atlas term with evidence |
 | **P5 Annotation** | cellmap correlation and classifier, cluster vote, evidence, benchmark; CLI and the page | One salmon dataset annotated from the others, with the benchmark on the page |
 | **P6 More data** | The public salmon datasets (docs/RESEARCH.md 8), embryo stages, trout, ohnolog divergence tables, cross-species | |

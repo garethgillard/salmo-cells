@@ -27,7 +27,7 @@ This is the contract of PLAN.md section 4, as built so far. The required fields 
 | `input` | `format`: `h5ad` (`file`, `counts_layer`), `seurat_rds` (`file`, `assay`), `10x_h5` (`file`), `export_dir` (a folder as seurat_export.R writes it) or `spaceranger_segmented` (`sections`: name -> `segmented_outputs` folder) |
 | `sample` | `column`, `from_barcode` (a regular expression whose first group is the sample) or `section: true`; optional `order` |
 | `conditions` | name -> `column` (with optional `names` (a dict or a two-column TSV) and `order`), or `by_sample` (sample -> value); `ordinal: true` for ordered levels (timepoints, stages), which the portal colours on one hue |
-| `labels` | a list of label sets: `name`, `column`, optional `names` and `order`. Space Ranger's graph clusters come in as `spaceranger_graphclust`, named `<section>:<cluster>` |
+| `labels` | a list of label sets: `name`, then `column` (an obs column) or `csv` (files keyed by barcode, as Loupe Browser exports a category: `Barcode,<category>`; one file, or one per section as `{section: file}`, with `column` picking the category if a file has several); optional `names` and `order`. Cells missing from the CSVs get no label, and `check` counts them. Space Ranger's graph clusters come in as `spaceranger_graphclust`, named `<section>:<cluster>` |
 | `embeddings` | output name -> the input's reduction (Seurat) or obsm key (h5ad) |
 | `version`, `status`, `description`, `publication`, `raw_reads` | optional; copied into the manifest |
 
@@ -46,15 +46,15 @@ A genes release, `genes/<version>/`:
 A dataset release, `datasets/<id>/<version>/`:
 | File | What it holds |
 |---|---|
-| `manifest.json` | metadata from the yaml; settings used; counts; samples; conditions and their levels; label sets with cell counts; embeddings; spatial sections; gene mapping; warnings; file sizes |
-| `cells.zarr/` | AnnData-Zarr (format 2) for the browser. X is log-normalised float32, dense, gzip, in chunks of all cells × 10 genes, so one gene is one request. obs: sample, conditions, label sets, section, n_counts, n_genes. var: feature_name, key, symbol, label, n_cells_detected. obsm: X_umap..., spatial (full-resolution pixels). Genes detected in fewer than 3 cells are left out |
+| `manifest.json` | metadata from the yaml; settings used; counts; samples; conditions and their levels; label sets with cell counts; embeddings; spatial sections (cells, `microns_per_unit`, and the `image`: its files and where it lies in the cells' coordinates); gene mapping; warnings; file sizes |
+| `cells.zarr/` | AnnData-Zarr (format 2) for the browser. X is log-normalised float32, dense, gzip, in chunks of all cells × 10 genes, so one gene is one request. obs: sample, conditions, label sets, section, n_counts, n_genes. var: feature_name, key, symbol, label, n_cells_detected. obsm: X_umap..., spatial (full-resolution pixels). uns/outlines/<section>/: each cell's outline as `offsets` (one per cell, plus one) into `xy` (whole full-resolution pixels), with the section's `first` cell and `count` as attributes. Genes detected in fewer than 3 cells are left out |
 | `var.parquet` | every feature: feature_id, feature_name, key, symbol, label, how, n_cells_detected, in_web_store |
 | `stats.parquet` | label_set, label, condition ('' for all cells), level, feature_id, key, mean (log-normalised), frac (expressing), n_cells; rows with frac > 0 only |
 | `pseudobulk.parquet` | label_set ('all' for whole samples), sample, label, feature_id, key, count (raw); count > 0 only |
 | `pseudobulk_groups.parquet` | label_set, sample, label, n_cells, and each condition's value for the sample |
 | `markers.parquet` | label_set, label, rank, feature_id, key, symbol, log2fc, pct_in, pct_out, mean_in, mean_out, t, p, padj |
 | `download/<id>.h5ad` | all features: X log-normalised, layers['counts'] raw, obs, obsm |
-| `spatial/<section>/` | tissue_hires_image.png, scalefactors_json.json, cell_segmentations.geojson.gz |
+| `spatial/<section>/` | Space Ranger's tissue_hires_image.png and tissue_lowres_image.png (the explorer draws them under the cells), scalefactors_json.json, cell_segmentations.geojson.gz |
 | `SHA256SUMS` | every file, in sha256sum's format |
 
 The data root's `catalog.json` lists every dataset version (with `latest`) and every genes release.

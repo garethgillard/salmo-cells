@@ -4,14 +4,32 @@ What's next, then what was built (ticked when built and tested). The specs are i
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
 ## Where things stand (2026-11-17)
-- The repository is `garethgillard/salmo-cells` (private) and `main` has P1. P2, the portal, is on branch
-  `p2-portal`: built, tested and run locally on the two example datasets. It is not merged and not deployed.
+- The repository is `garethgillard/salmo-cells` (private). `main` has P1 and P2 (PR #1). P3, the tissue view, is on
+  branch `p3-tissue`. It is built, tested and run locally; nothing is deployed.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17` and both example datasets, version 1.
-  The builder changes of P2 are in it (web_index, sorted tables, library sizes, QC, gzip everywhere, ordinal and
-  per-section flags).
+  The sections were rebuilt for P3 (outlines in `cells.zarr`, both tissue images).
 - Next:
-  - G looks at the portal locally (`salmo-cells serve --data data/published`) and answers #26 to #31 where possible;
-  - then the NREC demo (when G asks), the H&E image under the tissue view (P3), and the atlas (P4).
+  - the NREC demo, so others can open the prototype (PLAN 7: P1 to P3 is the prototype to share);
+  - G answers #26 to #34 where possible, and finds the Loupe file with the manual HD annotations (#27);
+  - then the atlas (P4).
+
+## P3: the tissue view (2026-11-17)
+- [x] The H&E under each section's cells: Space Ranger's lowres image first, then the hires one (2.5 µm per pixel),
+  every section at the same scale (micrometres) with a scale bar, and a slider for the image's opacity.
+- [x] The cells' outlines once a 10 µm cell is 7 pixels across, filled with the cell's colour (gene, pair, gene set,
+  label), instead of points. `celldata` keeps the outlines from `cell_segmentations.geojson` in
+  `cells.zarr/uns/outlines/<section>/` (1.1 to 1.7 MB per section).
+- [x] Two views side by side, linked: the tissue and its UMAP (or any two layouts). A selection or a hovered cell in
+  one shows in the other.
+- [x] One section at a time ("Sections"), as large as the view allows; section thumbnails on the dataset page open it;
+  "On the tissue" on gene pages.
+- [x] The Loupe annotations: `labels: [{name, csv: {section: file}}]` joins Loupe's category exports by barcode.
+  Tested on synthetic exports: the eight `.cloupe` files here hold only Space Ranger's clusterings (#27).
+- [x] Checked in the browser on the real sections: rho marks the retina's photoreceptor layer in head1, and the UMAP
+  cluster selected beside it outlines those same cells on the tissue.
+- [x] Tests: 12 for celldata and 10 for the portal (one more zarr.js check: the outlines and cells without a label).
+- [ ] JPEG instead of the 10 MB PNGs (needs Pillow, #33); full-resolution images as a pyramid (#32).
+- [ ] The 8 and 16 µm bins (PLAN 3.6, v1): the example data has only `segmented_outputs/`.
 
 ## P2: the portal (2026-11-17)
 - [x] `cellportal/`: Django 5.2, DuckDB, PyYAML; no database; reads a data root and serves its files locally; `salmo-cells serve`
@@ -48,8 +66,7 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - a favicon.
 
 ## Next
-- P3: the H&E/CytAssist image under the sections (Vitessce or an image layer), the cell polygons, the manual Loupe
-  annotations (#27), and the 8/16 µm bins.
+- The NREC demo at `test.salmobase.org/cells/` (deploy as salmo-snp's).
 - P4: the atlas. Cell type vocabulary v0, crosswalks of the two datasets' labels, cell type pages, curated and
   computed markers, CAS import and export, the local editor.
 - Follow-ups:

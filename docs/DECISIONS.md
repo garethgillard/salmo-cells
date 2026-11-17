@@ -49,7 +49,7 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | # | Dataset | What is missing |
 |---|---|---|
 | 26 | gill-smolt-west2021 | The paper's names for clusters 0-19 (a `labels.tsv`: cluster, name); whether T1-T4 are T1FW, T8FW, T12FW and T12SW; the licence (CC-BY 4.0?) |
-| 27 | sections-visiumhd-2025 | The fish (stage, size, rearing), what the sections are (planes, fish per section), a better id and title, licence, contact; the manual annotations as Loupe CSV exports (one per section: Loupe > the annotation category > Export) |
+| 27 | sections-visiumhd-2025 | The fish (stage, size, rearing), what the sections are (planes, fish per section), a better id and title, licence, contact; the manual annotations as Loupe CSV exports (one per section: Loupe > the annotation category > Export). The eight `.cloupe` files in `~/Desktop/spatial` hold only Space Ranger's graph-based and K-means clusterings (checked 2026-11-17: none has a category of its own), so the manual annotations are in another Loupe file, or still to make. The build reads the CSVs (`labels: [{name: manual, csv: {head1: ..., ...}}]`) |
 
 ## Open: the portal's provisional choices (P2, 2026-11-17)
 | # | Question | Now (provisional) | Options | Recommendation |
@@ -58,3 +58,11 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 29 | Smallest pseudobulk group plotted | 10 cells (the same as the markers' minimum, #18) | 5; 10; 20 | 10 |
 | 30 | Labels per dataset on a gene page's dot plot | the 24 with the most expression, in label-set order, with all in the table view | all; 24; only labels above an expression floor | 24 until the atlas groups labels into cell types (P4) |
 | 31 | A gene set's score in the explorer | the mean of its genes' log-normalised values per cell | as now; Seurat's AddModuleScore (minus control genes of matched expression); AUCell | As now for the prototype; the control-gene score when gene sets become a feature people rely on |
+
+## Open: the tissue view's provisional choices (P3, 2026-11-17)
+| # | Question | Now (provisional) | Options | Recommendation |
+|---|---|---|---|---|
+| 32 | Where the tissue image and the cell outlines are drawn (revisits #3) | In our own explorer: the image on a canvas under the cells, the outlines once a 10 µm cell is 7 pixels across, with the explorer's colours, selection and linked UMAP | as now; an embedded Vitessce view (#3, PLAN 6.2); both | As now. The sharpest image Space Ranger writes is the hires PNG (6,000 px across, 2.5 µm per pixel), which one canvas draws without an image pyramid, and the explorer keeps one look and one selection. Vitessce (or a tile pyramid) comes back for full-resolution images: the original microscope images (20,592 px across, 0.7 µm per pixel, kept only in the Loupe files here) or Xenium |
+| 33 | The tissue images' format | Space Ranger's PNGs as they are: hires (about 10 MB per section) and lowres (about 0.1 MB, drawn first) | as now; JPEG or WebP cropped to the cells (about 1 to 2 MB per section), which needs Pillow in celldata (a new dependency: AGENTS.md says ask G) | JPEG with Pillow before the demo is shared widely: the four HD sections cost about 38 MB of PNG now |
+| 34 | How the tissue looks under the cells | the H&E at 60% opacity (a slider, 0 to 100%); cells with no value (neutral) at 12% opacity over it, so the tissue shows; points hidden where outlines are drawn | as now; the image off by default; neutral cells hidden | As now |
+

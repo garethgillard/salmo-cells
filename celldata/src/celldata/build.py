@@ -19,6 +19,7 @@
 import gzip
 import json
 import shutil
+import struct
 from pathlib import Path
 
 import anndata as ad
@@ -222,8 +223,9 @@ def _plain_obs(obs):
     return o
 
 
-def write_web_store(path, log, obs, var, obsm):
-    """cells.zarr: AnnData-Zarr with X dense float32 written by gene blocks (settings.yaml `web_store`)."""
+def write_web_store(path, log, obs, var, obsm, outlines=None):
+    """cells.zarr: AnnData-Zarr with X dense float32 written by gene blocks (settings.yaml `web_store`), and the
+    cells' outlines per section in uns/outlines/<section>/ (offsets, xy; attrs: the section's first cell and count)."""
     cfg = settings()["web_store"]
     keep = var["n_cells_detected"].to_numpy() >= cfg["min_cells_detected"]
     v = var.loc[keep, ["feature_name", "key", "symbol", "label", "n_cells_detected"]].copy()
@@ -231,6 +233,8 @@ def write_web_store(path, log, obs, var, obsm):
     a = ad.AnnData(obs=_plain_obs(obs), var=v)
     for k, m in obsm.items():
         a.obsm[k if k == "spatial" else f"X_{k}"] = np.asarray(m, np.float32)
+    if outlines:
+        a.uns["outlines"] = {s: {"offsets": o["offsets"], "xy": o["xy"]} for s, o in outlines.items()}
     # gzip for every array: 3x smaller than zarr's default (Blosc lz4) on the mostly-zero expression columns, and
     # browsers decode it natively, so the portal's own reader (static/cellportal/zarr.js) needs no codec library
     gz = numcodecs.GZip(level=6)
@@ -244,8 +248,50 @@ def write_web_store(path, log, obs, var, obsm):
     csc = log[:, np.flatnonzero(keep)].tocsc()
     for j in range(0, a.n_vars, k):
         X[:, j:j + k] = csc[:, j:j + k].toarray()
+    for s, o in (outlines or {}).items():
+        g[f"uns/outlines/{s}"].attrs.update({"first": o["first"], "count": len(o["offsets"]) - 1})
     zarr.consolidate_metadata(path, zarr_format=cfg["zarr_format"])
     return keep
+
+
+def section_outlines(obs, spatial):
+    """{section: first cell, offsets, xy} from the reader's outlines; a section's cells are together in the cell order."""
+    out = {}
+    for s, info in spatial.items():
+        o = info.get("outlines")
+        if o is None:
+            continue
+        idx = np.flatnonzero((obs["section"] == s).to_numpy())
+        if len(idx) != len(o["offsets"]) - 1 or (len(idx) and idx[-1] - idx[0] + 1 != len(idx)):
+            raise SystemExit(f"section {s}: its outlines don't match its cells")
+        out[s] = {"first": int(idx[0]) if len(idx) else 0, "offsets": o["offsets"], "xy": o["xy"]}
+    return out
+
+
+def png_size(path):
+    """A PNG's (width, height), from its header."""
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"{path}: not a PNG")
+    return struct.unpack(">II", head[16:24])
+
+
+def tissue_image(section, info, sf, folder):
+    """The section's tissue image for the explorer: Space Ranger's hires PNG, and its lowres PNG drawn first while the
+    other loads (both cover the whole capture area), copied into `folder`. Returns where the image lies in the cells'
+    coordinates (full-resolution pixels), or None without a hires image and its scale factor."""
+    hires, lowres = Path(info["hires_image"]), Path(info.get("lowres_image") or "")
+    if not hires.is_file() or not sf.get("tissue_hires_scalef"):
+        return None
+    shutil.copy(hires, folder / "tissue_hires_image.png")
+    w, h = png_size(hires)
+    img = {"file": f"spatial/{section}/tissue_hires_image.png", "x": 0.0, "y": 0.0,
+           "width": w / sf["tissue_hires_scalef"], "height": h / sf["tissue_hires_scalef"], "pixels": [w, h]}
+    if lowres.is_file():
+        shutil.copy(lowres, folder / "tissue_lowres_image.png")
+        img["small"] = f"spatial/{section}/tissue_lowres_image.png"
+    return img
 
 
 def build(spec, cells, report, genes, out_root):
@@ -263,7 +309,8 @@ def build(spec, cells, report, genes, out_root):
     obs["n_counts"] = np.asarray(counts.sum(axis=1)).ravel().astype(np.int32)
     obs["n_genes"] = np.diff(counts.indptr).astype(np.int32)
 
-    keep = write_web_store(rel / "cells.zarr", log, obs, var, cells.obsm)
+    spatial = cells.uns.get("spatial") or {}
+    keep = write_web_store(rel / "cells.zarr", log, obs, var, cells.obsm, section_outlines(obs, spatial) if spatial else None)
     v = var.reset_index()[["feature_id", "feature_name", "key", "symbol", "label", "how", "n_cells_detected"]]
     v["in_web_store"] = keep
     v["web_index"] = np.where(keep, np.cumsum(keep) - 1, -1).astype(np.int32)
@@ -285,17 +332,17 @@ def build(spec, cells, report, genes, out_root):
     full.write_h5ad(rel / "download" / f"{spec['id']}.h5ad", compression="gzip")
 
     sections = {}
-    spatial = cells.uns.get("spatial") or {}
-    for section in (obs["section"].cat.categories if "section" in obs else spatial):
-        info = spatial[section]
+    for section in (obs["section"].cat.categories if spatial else []):
+        info, sf = spatial[section], dict(spatial[section]["scalefactors"])
         d = rel / "spatial" / section
         d.mkdir(parents=True)
-        if Path(info["hires_image"]).exists():
-            shutil.copy(info["hires_image"], d / "tissue_hires_image.png")
-        (d / "scalefactors_json.json").write_text(json.dumps(dict(info["scalefactors"]), indent=1) + "\n")
-        with open(info["polygons"], "rb") as f, gzip.open(d / "cell_segmentations.geojson.gz", "wb") as g:
+        sections[section] = {"cells": int((obs["section"] == section).sum()), "microns_per_unit": sf.get("microns_per_pixel")}
+        image = tissue_image(section, info, sf, d)
+        if image:
+            sections[section]["image"] = image
+        (d / "scalefactors_json.json").write_text(json.dumps(sf, indent=1) + "\n")
+        with open(info["segmentation"], "rb") as f, gzip.open(d / "cell_segmentations.geojson.gz", "wb") as g:
             shutil.copyfileobj(f, g)
-        sections[section] = {"cells": int((obs.get("section") == section).sum()) if "section" in obs else int(len(obs))}
 
     meta_keys = ["title", "description", "species", "technology", "unit", "tissue", "stage", "reference",
                  "publication", "raw_reads", "licence", "contact", "status"]

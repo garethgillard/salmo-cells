@@ -42,6 +42,9 @@ def spec_errors(spec):
             err.append(f"missing `reference.{k}`")
     if spec.get("id") and not re.match(r"^[a-z0-9][a-z0-9-]*$", spec["id"]):
         err.append("id: lower-case letters, digits and hyphens only")
+    for lab in spec.get("labels") or []:
+        if not lab.get("name") or not (lab.get("column") or lab.get("csv")):
+            err.append(f"labels: each label set needs a `name` and a `column` or `csv` ({lab})")
     return err
 
 
@@ -92,10 +95,23 @@ def _categorical(values, order=None):
     return pd.Categorical(s, categories=cats)
 
 
-def _column(obs, spec, src):
+def _from_csv(obs_names, lab, src):
+    """A label set from CSV files keyed by barcode, as Loupe Browser exports a category (Barcode,<category>): one
+    file, or one per section ({section: file}) for Space Ranger input, whose cells are named <section>_<barcode>.
+    `column` picks the category when a file has several; cells missing from the files get no label."""
+    files = lab["csv"] if isinstance(lab["csv"], dict) else {"": lab["csv"]}
+    found = {}
+    for section, f in files.items():
+        df = pd.read_csv(src / f, dtype=str, keep_default_na=False, na_values=[""])
+        col = lab.get("column") or df.columns[1]
+        prefix = f"{section}_" if section else ""
+        found.update(zip(prefix + df[df.columns[0]], df[col]))
+    return pd.Series([found.get(b) for b in obs_names], index=obs_names, dtype="object")
+
+
+def _column(col, spec, src):
     """A label or condition column as strings, renamed by `names`, with its order: `order`, else the source column's
     own order (a factor's levels, or natural order) carried through the renaming."""
-    col = obs[spec["column"]]
     vals = col.astype("object").map(lambda x: None if pd.isna(x) else str(x))
     if isinstance(col.dtype, pd.CategoricalDtype):
         src_order = [str(x) for x in col.cat.categories]
@@ -129,14 +145,15 @@ def load(spec, src, cache):
             vals = std["sample"].astype(str).map({str(k): v for k, v in c["by_sample"].items()})
             std[name] = _categorical(vals.to_numpy(), c.get("order"))
         else:
-            std[name] = _column(obs, c, src)
+            std[name] = _column(obs[c["column"]], c, src)
 
     label_sets = []
     if "spaceranger_graphclust" in obs:
         std["spaceranger_graphclust"] = _categorical(obs["spaceranger_graphclust"].to_numpy())
         label_sets.append("spaceranger_graphclust")
     for lab in spec.get("labels") or []:
-        std[lab["name"]] = _column(obs, lab, src)
+        values = _from_csv(a.obs_names, lab, src) if lab.get("csv") else obs[lab["column"]]
+        std[lab["name"]] = _column(values, lab, src)
         label_sets.append(lab["name"])
     if "section" in obs:
         std["section"] = _categorical(obs["section"].astype(str).to_numpy(), list(spec["input"].get("sections") or []))
@@ -180,6 +197,8 @@ def check(spec, src, cache, genes):
             warnings.append(f"condition {c}: {int(a.obs[c].isna().sum())} cells have no value")
     for ls in a.uns["label_sets"]:
         facts.setdefault("label_sets", {})[ls] = len(a.obs[ls].cat.categories)
+        if a.obs[ls].isna().any():
+            warnings.append(f"label set {ls}: {int(a.obs[ls].isna().sum())} cells have no label")
     if not a.uns["label_sets"]:
         warnings.append("no labels: give cluster or cell type labels (`labels`) for markers and pseudobulk by label")
     facts["embeddings"] = [k for k in a.obsm if k != "spatial"]

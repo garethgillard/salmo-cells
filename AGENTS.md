@@ -59,7 +59,8 @@ release's manifest records the settings it was built with.
 
 Decided (G, 2026-11-17): DECISIONS.md "Answered" (#1 to #6, #8, #10).
 
-Provisional (chosen by Claude on 2026-11-17 so the prototype works; G to confirm, DECISIONS.md #11, #17, #18 and #21 to #25):
+Provisional (chosen by Claude on 2026-11-17 so the prototype works; G to confirm, DECISIONS.md #11, #17, #18, #21 to #25
+and #28 to #34):
 - Normalisation log1p(counts / total × 10,000); markers by Welch's t, one label against the rest of its label set
   (pct_in ≥ 0.10, log2fc ≥ 0.25, top 200, BH within the label); no markers for labels under 10 cells.
 - Ensembl ↔ NCBI bridge: Ensembl's EntrezGene xref, else ≥ 50% reciprocal span overlap on the same strand, else the
@@ -72,6 +73,9 @@ Provisional (chosen by Claude on 2026-11-17 so the prototype works; G to confirm
   - pseudobulk groups under 10 cells are not plotted;
   - a gene page shows each dataset's 24 labels with the most expression (the table view has all);
   - a gene set's score is the mean of its genes' log-normalised values.
+- The tissue view (2026-11-17, DECISIONS #32 to #34): the explorer draws the H&E and the cells' outlines itself
+  (not Vitessce); the images are Space Ranger's PNGs as they are (JPEG would need Pillow: ask G); the H&E at 60%
+  opacity, neutral cells at 12% over it, outlines instead of points once a 10 µm cell is 7 pixels across.
 
 ## Development
 ```bash
@@ -95,7 +99,10 @@ data root to serve or rsync. The portal on it:
 salmo-cells serve --data data/published --port 8010    # http://127.0.0.1:8010/cells/
 ```
 Showing a change: start it in the background and open it in the Claude app's browser pane (`preview_start` with
-the URL). The pane's launch.json lookup used the session's first folder on 2026-11-17, so a URL was used.
+the URL). The pane's launch.json lookup used the session's first folder on 2026-11-17, so a URL was used. `serve` does
+not reload code: restart it after changing Python. A hidden pane pauses the page's animation frames, so the explorer
+(regl-scatterplot) seems to hang there until a screenshot or the pane is shown; `window.explorer` in the console has
+the explorer's state and views.
 
 ## Publishing
 `rsync -a --delete data/published/ <server>:<data folder>/`. Apache serves that folder at `/cells/data/` and proxies

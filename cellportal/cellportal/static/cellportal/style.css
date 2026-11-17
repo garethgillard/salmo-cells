@@ -53,9 +53,20 @@ svg.chart .hit:hover circle:last-child { stroke: var(--sc-ink); }
 .sc-field { display: block; font-size: 0.85rem; color: var(--sc-ink-2); margin-bottom: 0.6rem; }
 .sc-field select, .sc-field input, .sc-field textarea { margin-top: 0.15rem; }
 .sc-main { min-width: 0; }
+.sc-sections { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.sc-section-card { display: flex; flex-direction: column; gap: 0.25rem; width: 15rem; font-size: 0.85rem; color: var(--sc-ink);
+  text-decoration: none; }
+.sc-section-card img { width: 100%; height: auto; border: 1px solid var(--sc-ring); border-radius: 6px; background: var(--sc-surface); }
+.sc-section-card:hover img { border-color: var(--sc-ink-2); }
+.sc-views { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.sc-views.sc-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .sc-canvas-wrap { position: relative; height: min(76vh, 900px); min-height: 360px; background: var(--sc-surface);
   border: 1px solid var(--sc-ring); border-radius: 8px; overflow: hidden; }
+.sc-canvas-wrap[hidden] { display: none; }
 .sc-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-scale { position: absolute; left: 12px; bottom: 10px; height: 6px; border: 2px solid var(--sc-ink); border-top: 0;
+  font-size: 0.72rem; color: var(--sc-ink); text-shadow: 0 0 3px var(--sc-surface), 0 0 3px var(--sc-surface); }
+.sc-scale span { position: absolute; left: 0; bottom: 6px; white-space: nowrap; }
 .sc-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .sc-label { position: absolute; transform: translate(-50%, -50%); font-size: 0.75rem; color: var(--sc-ink); white-space: nowrap;
   text-shadow: 0 0 3px var(--sc-surface), 0 0 3px var(--sc-surface), 0 0 4px var(--sc-surface); }
