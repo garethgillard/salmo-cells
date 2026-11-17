@@ -47,7 +47,9 @@ EXAMPLES = [
      {"gene": "100195820", "split": "treatment"}),
     ("Gill ionocytes", "NKCC1 (slc12a2) through smoltification", "gill-smolt-west2021", {"gene": "100136908", "split": "timepoint"}),
     ("NK-like cells", "perforin (prf1.3) in the spleen", "spleen-aeromonas-sun2024", {"gene": "106600810"}),
-    ("Brain on the tissue", "a section's cells on its H&E image", "sections-visiumhd-2025", {"emb": "spatial"}),
+    ("Brain on the tissue", "a head section's cells on its H&E image, by atlas lineage", "sections-visiumhd-2025",
+     {"emb": "spatial", "section": "head2", "colour": "atlas_lineage",
+      "hl": ["neural cell", "muscle cell", "connective tissue cell"]}),
 ]
 
 
@@ -59,7 +61,7 @@ def home(request):
         if dsid in have:
             d = have[dsid]
             examples.append({"title": title, "what": what,
-                             "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q)})
+                             "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q, doseq=True)})
     terms = data.terms()
     return render(request, "cellportal/home.html", {
         **_common(request), "datasets": ds, "n_cells": sum(d.manifest["counts"]["cells"] for d in ds),
