@@ -19,10 +19,18 @@ which is where the explorer's browser code fetches cells.zarr from.
   with DuckDB (`data.py`); every table is sorted by gene key, so a gene page reads a small part of each. It never
   loads a matrix.
 - **The browser** runs the explorer (`static/cellportal/explorer.js`):
-  - regl-scatterplot draws the cells on WebGL;
+  - regl-scatterplot draws the cells on WebGL, in one view or two side by side (say the tissue and its UMAP),
+    linked: a selection or a hovered cell in one shows in the other;
   - `zarr.js` reads the cell metadata, the embeddings and one gene's column (one 10-gene gzip chunk) straight from
     the release's `cells.zarr`;
+  - on the tissue, a 2-D canvas under the WebGL one draws each section's H&E image, moved with the camera, every
+    section at the same scale (micrometres) with a scale bar. Once a 10 µm cell is 7 pixels across, it draws the
+    cells' outlines (`uns/outlines/<section>/`, loaded per section) in the cells' colours, instead of points;
   - the server answers only gene look-ups (`/cells/api/datasets/<id>/<version>/features/`).
+
+  The explorer's URL keeps its view: `emb` (layout), `beside` (the second view), `section`, `colour`, `split`,
+  `gene`, `gene2`, `hl` (highlighted labels) and `img` (the image's opacity, in percent). In the browser's console,
+  `window.explorer` has its state and views.
 - **Colours** (`palette.py`) are the dataviz method's validated palette:
   - at most three categorical colours on a scatter, so a label set with more labels is drawn neutral, with names on
     the plot and up to three labels coloured on request;

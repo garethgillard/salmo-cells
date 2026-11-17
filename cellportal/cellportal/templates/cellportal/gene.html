@@ -43,7 +43,8 @@
 
 {% for s in sections %}
 <section class="mt-4 sc-section">
-  <h2 class="h5">{{ s.ds.meta.title }} <a class="btn btn-sm btn-outline-primary ms-2" href="{{ s.explore }}">Open in the explorer</a></h2>
+  <h2 class="h5">{{ s.ds.meta.title }} <a class="btn btn-sm btn-outline-primary ms-2" href="{{ s.explore }}">Open in the explorer</a>
+    {% if s.on_tissue %}<a class="btn btn-sm btn-outline-primary ms-1" href="{{ s.on_tissue }}">On the tissue</a>{% endif %}</h2>
   <div hx-get="{{ s.url }}" hx-trigger="revealed" hx-swap="outerHTML"><p class="sc-small sc-muted">Loading…</p></div>
 </section>
 {% endfor %}

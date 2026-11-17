@@ -7,6 +7,14 @@
   {% if ds.meta.status == "provisional" %}<span class="badge sc-badge" title="Its description is still to be confirmed">provisional</span>{% endif %}</h1>
 {% if ds.meta.description %}<p class="sc-prose">{{ ds.meta.description }}</p>{% endif %}
 <p><a class="btn btn-primary" href="{{ explore_url }}">Open the explorer</a></p>
+{% if sections %}
+<h2 class="h5">Sections</h2>
+<p class="sc-small">Each opens on its tissue image in the explorer, with its UMAP beside it.</p>
+<div class="sc-sections mb-4">{% for s in sections %}
+  <a class="sc-section-card" href="{{ s.explore }}">{% if s.thumb %}<img src="{{ s.thumb }}" alt="Section {{ s.name }}, its tissue image" loading="lazy">{% endif %}
+    <span><strong>{{ s.name }}</strong> · {{ s.cells|floatformat:"0g" }} {{ ds.units }}</span></a>{% endfor %}
+</div>
+{% endif %}
 
 <div class="row g-4">
   <div class="col-lg-5">

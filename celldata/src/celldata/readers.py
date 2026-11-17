@@ -104,19 +104,31 @@ def _centroid(ring):
     return ((x + x1) * c).sum() / (6 * area), ((y + y1) * c).sum() / (6 * area)
 
 
+def _outlines(rings, barcodes):
+    """Each cell's outline as two arrays: `offsets` (one per cell, plus one) into `xy`, the vertices in whole
+    full-resolution pixels without the ring's closing vertex. A cell without a polygon has none."""
+    parts = []
+    for b in barcodes:
+        p = np.rint(np.asarray(rings[b], float)).astype(np.int32) if b in rings else np.empty((0, 2), np.int32)
+        parts.append(p[:-1] if len(p) > 1 and (p[0] == p[-1]).all() else p)
+    offsets = np.zeros(len(parts) + 1, np.int32)
+    offsets[1:] = np.cumsum([len(p) for p in parts])
+    return {"offsets": offsets, "xy": np.concatenate(parts) if parts else np.empty((0, 2), np.int32)}
+
+
 def read_spaceranger_segmented(folder, section):
-    """One Visium HD section's Space Ranger 4 `segmented_outputs/`: the filtered cell matrix, cell centroids from
-    cell_segmentations.geojson (full-resolution pixels), Space Ranger's graph clusters and UMAP. Cells are named
-    <section>_<barcode>; uns['spatial'][section] has the scale factors and the source paths of the image and polygons."""
+    """One Visium HD section's Space Ranger 4 `segmented_outputs/`: the filtered cell matrix, cell centroids and
+    outlines from cell_segmentations.geojson (full-resolution pixels), Space Ranger's graph clusters and UMAP. Cells
+    are named <section>_<barcode>; uns['spatial'][section] has the scale factors, the outlines and the source paths
+    of the image and the segmentation."""
     folder = Path(folder)
     a = read_10x_h5(folder / "filtered_feature_cell_matrix.h5")
     gj = folder / "cell_segmentations.geojson"
     opener = gzip.open if gj.suffix == ".gz" else open
     with opener(gj, "rt") as f:
         feats = json.load(f)["features"]
-    cent = {f"cellid_{ft['properties']['cell_id']:09d}-1": _centroid(ft["geometry"]["coordinates"][0]) for ft in feats}
-    xy = np.array([cent.get(b, (np.nan, np.nan)) for b in a.obs_names])
-    a.obsm["spatial"] = xy
+    rings = {f"cellid_{ft['properties']['cell_id']:09d}-1": ft["geometry"]["coordinates"][0] for ft in feats}
+    a.obsm["spatial"] = np.array([_centroid(rings[b]) if b in rings else (np.nan, np.nan) for b in a.obs_names])
     clusters = folder / "analysis" / "clustering" / "gene_expression_graphclust" / "clusters.csv"
     if clusters.exists():
         c = pd.read_csv(clusters, dtype=str).set_index("Barcode")["Cluster"].reindex(a.obs_names)
@@ -129,7 +141,9 @@ def read_spaceranger_segmented(folder, section):
     a.uns["spatial"] = {section: {
         "scalefactors": json.loads(sf.read_text()) if sf.exists() else {},
         "hires_image": str(folder / "spatial" / "tissue_hires_image.png"),
-        "polygons": str(gj),
+        "lowres_image": str(folder / "spatial" / "tissue_lowres_image.png"),
+        "segmentation": str(gj),
+        "outlines": _outlines(rings, a.obs_names),
     }}
     a.obs_names = [f"{section}_{b}" for b in a.obs_names]
     a.obs["section"] = section

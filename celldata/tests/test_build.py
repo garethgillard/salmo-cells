@@ -5,6 +5,7 @@ import subprocess
 import anndata as ad
 import duckdb
 import numpy as np
+import pandas as pd
 import pytest
 import yaml
 import zarr
@@ -127,14 +128,29 @@ def test_build_spaceranger(spaceranger_dataset, cache, gene_index, tmp_path):
     b = sec["barcodes"][7]
     assert np.allclose(cells[f"body1_{b}"].obsm["spatial"][0], sec["centres"][b])
     assert list(cells.obs["region"].cat.categories) == ["head", "body"]
+    # the manual annotation from the Loupe exports, joined by barcode; every 5th cell was left out of the exports
+    manual = cells.obs["manual"]
+    assert list(manual.cat.categories) == ["muscle", "skin"] and int(manual.isna().sum()) == 20
+    assert manual[f"body1_{sec['barcodes'][1]}"] == "muscle" and pd.isna(manual[f"body1_{sec['barcodes'][0]}"])
+    assert "label set manual: 20 cells have no label" in report["warnings"]
     rel = build.build(spec, cells, report, gene_index, tmp_path / "out")
     for s in ("head1", "body1"):
-        assert (rel / "spatial" / s / "tissue_hires_image.png").exists()
-        assert (rel / "spatial" / s / "cell_segmentations.geojson.gz").exists()
+        for f in ("tissue_hires_image.png", "tissue_lowres_image.png", "cell_segmentations.geojson.gz"):
+            assert (rel / "spatial" / s / f).exists()
     m = json.loads((rel / "manifest.json").read_text())
-    assert m["spatial"]["sections"] == {"head1": {"cells": 50}, "body1": {"cells": 50}}
+    head1 = m["spatial"]["sections"]["head1"]
+    assert head1["cells"] == 50 and head1["microns_per_unit"] == 0.5 and m["primary_label_set"] == "spaceranger_graphclust"
+    assert head1["image"] == {"file": "spatial/head1/tissue_hires_image.png", "small": "spatial/head1/tissue_lowres_image.png",
+                              "x": 0.0, "y": 0.0, "width": 4.0, "height": 4.0, "pixels": [1, 1]}  # a 1-pixel PNG at 1/4
     a = ad.read_zarr(rel / "cells.zarr")
     assert a.obsm["spatial"].shape == (100, 2)
+    # outlines: the 4 corners of each 4-pixel square (the ring's closing vertex dropped), in cell order per section
+    g = zarr.open_group(rel / "cells.zarr", mode="r")
+    o = a.uns["outlines"]["body1"]
+    assert list(o["offsets"][:3]) == [0, 4, 8] and o["xy"].shape == (200, 2)
+    k = 7
+    assert np.allclose(o["xy"][4 * k:4 * k + 4].mean(axis=0), sec["centres"][sec["barcodes"][k]])
+    assert dict(g["uns/outlines/body1"].attrs) == {"encoding-type": "dict", "encoding-version": "0.1.0", "first": 50, "count": 50}
 
 
 def test_publish_and_catalog(export_dataset, cache, gene_index, genes_release, tmp_path):

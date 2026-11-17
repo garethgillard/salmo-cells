@@ -56,12 +56,17 @@ def dataset_page(request, id, version=None):
                               "pct": f"{share * 100:.1f}%" if share else ""})
             comp_rows.append({"label": lab, "n": n, "cells": cells})
     first = next(iter(ds.label_sets.get(ls, {})), None) if ls else None
+    explore = reverse("cellportal:explorer", args=[ds.id, ds.version])
+    beside = f"&beside={ds.manifest['embeddings'][0]}" if ds.manifest["embeddings"] else ""
+    sections = [{"name": s, "cells": v["cells"], "explore": f"{explore}?emb=spatial&section={s}{beside}",
+                 "thumb": ds.url + (v["image"].get("small") or v["image"]["file"]) if v.get("image") else None}
+                for s, v in ((ds.manifest.get("spatial") or {}).get("sections") or {}).items()]
     return render(request, "cellportal/dataset.html", {
         **_common(request), "ds": ds, "label_set": ls, "label_set_name": _label_name(ls or ""),
         "label_sets": [(k, _label_name(k)) for k in ds.label_sets], "design": design, "samples": samples,
         "composition": comp_rows, "versions": data.versions(ds.id), "downloads": data.downloads(ds),
         "markers": data.markers(ds, ls, first) if first else [], "marker_label": first,
-        "explore_url": reverse("cellportal:explorer", args=[ds.id, ds.version]),
+        "explore_url": explore, "sections": sections,
     })
 
 
@@ -73,6 +78,14 @@ def dataset_markers(request, id, version):
                                                          "markers": data.markers(ds, ls, lab)})
 
 
+def _tissue_image(ds, img):
+    """A section's image for the explorer: its URLs and where it lies in the cells' coordinates."""
+    if not img:
+        return None
+    return {"url": ds.url + img["file"], "small": ds.url + img["small"] if img.get("small") else None,
+            **{k: img[k] for k in ("x", "y", "width", "height")}}
+
+
 def explorer(request, id, version=None):
     ds = _ds(id, version)
     if version is None:
@@ -81,17 +94,26 @@ def explorer(request, id, version=None):
     columns += [{"name": c, "kind": "condition", "title": c.replace("_", " "), "categories": v,
                  "ordinal": ds.condition_kind(c) == "ordinal"} for c, v in ds.conditions.items()]
     columns.append({"name": "sample", "kind": "sample", "title": "sample", "categories": list(ds.manifest["samples"])})
-    sections = list(((ds.manifest.get("spatial") or {}).get("sections") or {}))
+    secs = (ds.manifest.get("spatial") or {}).get("sections") or {}
+    sections = list(secs)
     if sections:
         columns.append({"name": "section", "kind": "section", "title": "section", "categories": sections})
     facets = ds.manifest.get("embedding_facets") or {}
     embeddings = [{"name": e, "path": f"obsm/X_{e}", "title": e.upper() + (" (each section its own)" if facets.get(e) else ""),
                    "facet": facets.get(e)} for e in ds.manifest["embeddings"]]
     if sections:
+        # micrometres per coordinate unit, so that every section is drawn at the same scale (and with a scale bar)
+        um = {s: v.get("microns_per_unit") for s, v in secs.items()}
         embeddings.append({"name": "spatial", "path": "obsm/spatial", "title": "on the tissue", "flip_y": True,
-                           "facet": "section"})
+                           "facet": "section", "scale": um if all(um.values()) else None})
+    spatial = {s: {"um": v.get("microns_per_unit"), "image": _tissue_image(ds, v.get("image"))} for s, v in secs.items()}
+    try:
+        image = min(1.0, max(0.0, float(request.GET["img"]) / 100)) if "img" in request.GET else None
+    except ValueError:
+        image = None
     initial = {"colour": request.GET.get("colour") or "", "split": request.GET.get("split") or "",
-               "embedding": request.GET.get("emb") or "", "highlight": request.GET.getlist("hl")}
+               "embedding": request.GET.get("emb") or "", "highlight": request.GET.getlist("hl"),
+               "beside": request.GET.get("beside") or "", "section": request.GET.get("section") or "", "image": image}
     for slot in ("gene", "gene2"):
         key = request.GET.get(slot)
         f = data.best_feature(ds, key) if key else None
@@ -100,7 +122,7 @@ def explorer(request, id, version=None):
         "dataset": {"id": ds.id, "version": ds.version, "title": ds.meta.get("title"), "unit": ds.unit, "units": ds.units,
                     "page": reverse("cellportal:dataset", args=[ds.id, ds.version])},
         "store": f"{ds.url}cells.zarr/", "n_obs": ds.manifest["counts"]["cells"], "primary": ds.primary,
-        "columns": columns, "embeddings": embeddings,
+        "columns": columns, "embeddings": embeddings, "spatial": spatial,
         "numeric": [{"name": "n_counts", "title": "UMIs per cell"}, {"name": "n_genes", "title": "genes per cell"}],
         "palette": palette.for_js(), "initial": initial,
         "api": reverse("cellportal:api_dataset_genes", args=[ds.id, ds.version]),
@@ -179,11 +201,16 @@ def gene_page(request, key):
                     "y": (st.get((fb["feature_id"], r["label"], "")) or (0, 0, 0))[0]} for r in p["rows"]]
             pairs.append({"ds": p["ds"], "svg": mark_safe(svg.pair_scatter(pts, labels[0], labels[1],
                                                                        f"{labels[0]} against {labels[1]}"))})
-    sections = [{"ds": p["ds"], "feature": p["features"][key],
-                 "url": reverse("cellportal:gene_dataset", args=[key, p["ds"].id, p["ds"].version]),
-                 "explore": reverse("cellportal:explorer", args=[p["ds"].id, p["ds"].version]) + f"?gene={key}"
-                 + (f"&gene2={keys[1]}" if len(keys) > 1 and p["features"].get(keys[1]) else "")}
-                for p in per_ds if p["features"][key]]
+    sections = []
+    for p in per_ds:
+        if not p["features"][key]:
+            continue
+        explore = reverse("cellportal:explorer", args=[p["ds"].id, p["ds"].version]) + f"?gene={key}" \
+            + (f"&gene2={keys[1]}" if len(keys) > 1 and p["features"].get(keys[1]) else "")
+        on_tissue = (explore + "&emb=spatial" + (f"&beside={p['ds'].manifest['embeddings'][0]}" if p["ds"].manifest["embeddings"] else "")
+                     if (p["ds"].manifest.get("spatial") or {}).get("sections") else None)
+        sections.append({"ds": p["ds"], "feature": p["features"][key], "explore": explore, "on_tissue": on_tissue,
+                         "url": reverse("cellportal:gene_dataset", args=[key, p["ds"].id, p["ds"].version])})
     return render(request, "cellportal/gene.html", {
         **_common(request), "key": key, "g": g, "copies": copies, "labels": labels, "atlas": plot, "table": table,
         "pairs": pairs, "sections": sections, "missing": not per_ds})

@@ -190,15 +190,26 @@ def make_section(folder, rng, n=50, offset=0.0):
         "Barcode,UMAP-1,UMAP-2\n" + "".join(f"{b},{x},{y}\n" for b, (x, y) in zip(barcodes, um)))
     (folder / "spatial" / "scalefactors_json.json").write_text(json.dumps({"microns_per_pixel": 0.5, "tissue_hires_scalef": 0.25}))
     tiny_png(folder / "spatial" / "tissue_hires_image.png")
+    tiny_png(folder / "spatial" / "tissue_lowres_image.png")
     return {"X": X, "barcodes": barcodes, "centres": centres, "clusters": clusters}
 
 
+def loupe_csv(path, barcodes, clusters, every=5):
+    """A Loupe Browser category export (Barcode,Manual): cluster 1 'muscle', 2 'skin', every `every`th cell left out."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    names = {"1": "muscle", "2": "skin"}
+    path.write_text("Barcode,Manual\n" + "".join(f"{b},{names[c]}\n" for k, (b, c) in enumerate(zip(barcodes, clusters))
+                                                  if k % every))
+
+
 def spaceranger_dataset(folder):
-    """Two Space Ranger 4 sections (head1, body1) and their yaml."""
+    """Two Space Ranger 4 sections (head1, body1) with a manual annotation exported from Loupe, and their yaml."""
     folder = Path(folder)
     rng = np.random.default_rng(2)
     src = folder / "src"
     sections = {s: make_section(src / s / "segmented_outputs", rng, offset=o) for s, o in (("head1", 0.0), ("body1", 500.0))}
+    for s, sec in sections.items():
+        loupe_csv(src / "loupe" / f"{s}.csv", sec["barcodes"], sec["clusters"])
     spec = {
         "id": "test-sections", "title": "Test sections", "species": "Salmo salar",
         "technology": "Visium HD 3'", "unit": "segmented_cell", "tissue": ["head", "trunk"], "stage": ["fry"],
@@ -207,6 +218,8 @@ def spaceranger_dataset(folder):
                   "sections": {"head1": "head1/segmented_outputs", "body1": "body1/segmented_outputs"}},
         "sample": {"section": True, "order": ["head1", "body1"]},
         "conditions": {"region": {"by_sample": {"head1": "head", "body1": "body"}, "order": ["head", "body"]}},
+        "labels": [{"name": "manual", "csv": {"head1": "loupe/head1.csv", "body1": "loupe/body1.csv"}}],
+        "primary_label_set": "spaceranger_graphclust",
         "licence": "CC-BY-4.0", "contact": "test",
     }
     path = folder / "test-sections.yaml"
