@@ -241,9 +241,10 @@ def find_features(ds, q, limit=20):
 # Expression tables ---------------------------------------------------------------------------------------------------
 
 def stats(ds, feature_ids, keys, label_set, condition=""):
-    """{(feature_id, label, level): (mean, frac, n_cells)} for the features (keys prune the sorted table)."""
+    """{(feature_id, label, level): (mean, frac, n_cells)} for the features (keys prune the sorted table; a feature
+    without a key, such as a virus's gene, is found by its ID)."""
     rows = sql(f"""SELECT feature_id, label, level, mean, frac, n_cells FROM read_parquet({ds.table('stats')})
-                   WHERE key IN (SELECT unnest($keys)) AND feature_id IN (SELECT unnest($fids))
+                   WHERE (key IN (SELECT unnest($keys)) OR key IS NULL) AND feature_id IN (SELECT unnest($fids))
                      AND label_set = $ls AND condition = $c""",
                {"keys": list(keys), "fids": list(feature_ids), "ls": label_set, "c": condition})
     return {(r["feature_id"], r["label"], r["level"]): (r["mean"], r["frac"], r["n_cells"]) for r in rows}
@@ -272,7 +273,7 @@ def pseudobulk(ds, feature_id, key, label_set):
                log2(coalesce(p.count, 0) * 1e6 / nullif(g.total_counts, 0) + 1) AS log2cpm{sel}
         FROM read_parquet({ds.table('pseudobulk_groups')}) g
         LEFT JOIN (SELECT sample, label, count FROM read_parquet({ds.table('pseudobulk')})
-                   WHERE key = $key AND feature_id = $fid AND label_set = $ls) p USING (sample, label)
+                   WHERE (key = $key OR key IS NULL) AND feature_id = $fid AND label_set = $ls) p USING (sample, label)
         WHERE g.label_set = $ls""", {"key": key, "fid": feature_id, "ls": label_set})
 
 

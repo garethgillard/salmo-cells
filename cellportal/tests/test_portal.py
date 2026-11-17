@@ -194,4 +194,6 @@ def test_gene_page_leads_with_its_cell_types(client):
 def test_unmapped_feature_by_id(root):
     ds = data.dataset("test-export")
     f = data.best_feature(ds, "mystery")  # no gene key: found by its feature ID (a virus's genes are such features)
-    assert f is None or (f["feature_id"] == "mystery" and f["key"] is None)
+    assert f["feature_id"] == "mystery" and f["key"] is None
+    st = data.stats(ds, ["mystery"], ["mystery"], "cell_type")  # and its expression, though it has no key
+    assert st and all(k[0] == "mystery" for k in st)

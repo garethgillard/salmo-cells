@@ -285,7 +285,11 @@ def gene_page(request, key):
     g = data.gene(key)
     copies = (g or {}).get("ohnologs", [])
     keys = [key] + [c["key"] for c in copies]
-    labels = [(g or {}).get("display") or key] + [c["display"] for c in copies]
+    name = (g or {}).get("display")
+    if not name:  # a feature without a gene key (a virus's gene, say): its name in the first dataset that has it
+        f = next((f for f in (data.best_feature(d, key) for d in data.datasets()) if f), None)
+        name = f"{f['feature_name']} ({key})" if f and f["feature_name"] and f["feature_name"] != key else key
+    labels = [name] + [c["display"] for c in copies]
     plot, table, per_ds, faint = _atlas(keys, labels)
     pairs = []
     if copies and per_ds:
