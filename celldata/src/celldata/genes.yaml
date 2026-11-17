@@ -1,0 +1,31 @@
+# The sources of the genes release (PLAN 5): `celldata genes fetch` downloads each `url` into the raw folder as `file`
+# (skipped when the file is there); `celldata genes build` reads them. The key is the NCBI GeneID, with Ssal_v3.1 as
+# the main assembly (G, 2026-11-17).
+species: {key: atlantic_salmon, name: Atlantic salmon, latin: Salmo salar, prefix: ssa}
+assembly: Ssal_v3.1
+sources:
+  ncbi_gff:
+    file: GCF_905237065.1_Ssal_v3.1_genomic.gff.gz
+    url: https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/905/237/065/GCF_905237065.1_Ssal_v3.1/GCF_905237065.1_Ssal_v3.1_genomic.gff.gz
+    citation: NCBI RefSeq annotation of Ssal_v3.1 (GCF_905237065.1); genes, GeneIDs, symbols, synonyms, locations
+  ensembl_gff:
+    file: Salmo_salar.Ssal_v3.1.116.gff3.gz
+    url: https://ftp.ensembl.org/pub/release-116/gff3/salmo_salar/Salmo_salar.Ssal_v3.1.116.gff3.gz
+    citation: Ensembl release 116 gene models on Ssal_v3.1 (all sequences, scaffolds included)
+  ensembl_entrez:
+    file: Salmo_salar.Ssal_v3.1.116.entrez.tsv.gz
+    url: https://ftp.ensembl.org/pub/release-116/tsv/salmo_salar/Salmo_salar.Ssal_v3.1.116.entrez.tsv.gz
+    citation: Ensembl release 116 EntrezGene cross-references (the Ensembl -> GeneID bridge)
+  ensembl_orthologs:
+    file: gene_orthologs.tsv
+    url: https://jun2026.archive.ensembl.org/biomart/martservice
+    query: >-
+      <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE Query><Query virtualSchemaName="default" formatter="TSV"
+      header="1" uniqueRows="1"><Dataset name="ssalar_gene_ensembl" interface="default"><Attribute name="ensembl_gene_id"/>
+      <Attribute name="hsapiens_homolog_associated_gene_name"/><Attribute name="drerio_homolog_associated_gene_name"/>
+      </Dataset></Query>
+    citation: Ensembl Compara release 116 human and zebrafish orthologues, via BioMart (as salmo-snp's gene_ortholog layer)
+  ss4r:
+    file: SalmonTroutOrthologs.tsv
+    url: https://salmobase.org/datafiles/datasets/Aqua-Faang/salmon-trout-orthologs/SalmonTroutOrthologs.tsv
+    citation: AQUA-FAANG salmon-trout orthologs (Ss4R quartets from Ensembl 106 gene trees), salmobase.org

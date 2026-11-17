@@ -1,0 +1,9 @@
+# G (garethgillard) reviews every change to the biology: dataset descriptions, the build's biology settings, the atlas
+# (cell types, markers, crosswalks), the decisions and the shared rules (AGENTS.md "Biology decisions belong to G").
+/celldata/datasets/                    @garethgillard
+/celldata/src/celldata/settings.yaml   @garethgillard
+/celldata/atlas/                       @garethgillard
+/docs/DECISIONS.md                     @garethgillard
+/AGENTS.md                             @garethgillard
+/LICENSE                               @garethgillard
+/.github/                              @garethgillard

@@ -1,0 +1,38 @@
+# Build settings that are biology or judgement calls: G decides them (AGENTS.md). Values marked PROVISIONAL were chosen
+# by Claude on 2026-11-17 so the prototype works; they are recorded in docs/DECISIONS.md. Every release's manifest.json
+# records the settings it was built with.
+
+# Normalisation for the browser, the stats and the markers: log1p(counts / cell total x target_sum), as Seurat's
+# LogNormalize and scanpy's normalize_total + log1p. Pseudobulk is always raw counts. PROVISIONAL.
+normalise:
+  target_sum: 10000
+
+# Markers: each label against all other cells of its label set, Welch's t-test on the normalised values (one-sided:
+# higher in the label), Benjamini-Hochberg within the label. log2fc as Seurat: log2(mean(expm1(x_in)) + 1) -
+# log2(mean(expm1(x_out)) + 1). Genes must pass both filters to be tested; the top `max_per_label` by t are kept.
+# PROVISIONAL.
+markers:
+  min_pct_in: 0.10
+  min_log2fc: 0.25
+  max_per_label: 200
+
+# Labels with fewer cells get no markers (their stats and pseudobulk are kept, with their cell counts). PROVISIONAL
+# (DECISIONS #18).
+min_cells_per_label: 10
+
+# The browser's store (cells.zarr): genes detected (count > 0) in fewer cells are left out (they stay in the h5ad and
+# the tables); X is dense float32 stored by gene, `chunk_genes` genes per chunk (Vitessce's VAR_CHUNK_SIZE is 10);
+# Zarr format 2 until the pinned Vitessce and zarrita read anndata 0.13's sharded v3 (PLAN 6.5).
+web_store:
+  min_cells_detected: 3
+  chunk_genes: 10
+  zarr_format: 2
+
+# Ensembl <-> NCBI on Ssal_v3.1, for Ensembl genes without an EntrezGene xref: the NCBI gene on the same chromosome
+# and strand whose span overlaps it most, if the overlap is at least this share of both genes' spans. PROVISIONAL.
+gene_bridge:
+  min_overlap: 0.5
+
+# celldata check fails a dataset when fewer than this share of its expressed features map to a gene key. PROVISIONAL
+# (DECISIONS #15 sets the annotation tool's own threshold later).
+min_mapped_share: 0.5

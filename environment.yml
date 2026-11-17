@@ -1,0 +1,12 @@
+# Development environment: conda-forge only (Anaconda's defaults channel needs a paid licence at larger organisations).
+#   conda env create -f environment.yml && conda activate salmo-cells
+# Python 3.13 (anndata 0.13 needs 3.12 or newer); celldata editable, with the newest versions its pyproject.toml allows.
+# R (Seurat >= 5) is only needed to read Seurat .rds submissions (celldata/src/celldata/r/seurat_export.R).
+name: salmo-cells
+channels: [conda-forge]
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      - pyflakes
+      - -e "./celldata[test]"

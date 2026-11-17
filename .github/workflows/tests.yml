@@ -1,0 +1,25 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:  # a deploy workflow runs these first (merging to main never deploys, as in salmo-snp)
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: No data files outside the test fixture
+        # Datasets stay on the build machine; only their yaml descriptions are committed (AGENTS.md "Rules").
+        run: |
+          bad=$(git ls-files | grep -iE '\.(rds|h5ad|h5|loom|mtx|mtx\.gz|parquet|zarr|cloupe|tiff?|png|jpe?g|geojson|gtf|gff3?)(\.gz)?$' \
+                | grep -v '^celldata/tests/fixture/' || true)
+          big=$(git ls-files -z | xargs -0 du -k | awk '$1 > 1024 {print $2}')
+          if [ -n "$bad$big" ]; then echo "Not allowed outside celldata/tests/fixture, or over 1 MB:"; echo "$bad $big"; exit 1; fi
+      - run: pip install pyflakes -e "celldata[test]"  # the newest versions the package allows
+      - name: pyflakes and the test suites
+        run: bash tools/check.sh

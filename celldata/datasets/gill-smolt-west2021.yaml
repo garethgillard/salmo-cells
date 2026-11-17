@@ -1,0 +1,29 @@
+# West et al. 2021: Atlantic salmon gill single-nucleus RNA-seq through smoltification and a seawater challenge.
+# The files: West_et_al_snRNAseq.rds (the authors' Seurat object), read from data/submissions/gill-smolt-west2021/.
+# status: provisional. The cluster names (the paper's 20 clusters), the timepoint names and the licence are to confirm.
+id: gill-smolt-west2021
+version: 1
+status: provisional
+title: Atlantic salmon gill through smoltification and seawater transfer (snRNA-seq)
+description: >-
+  Gill nuclei from the authors' winter-length experiment, two fish per timepoint. Timepoints T1 to T4 are, from the
+  authors' notes, T1FW (long light, start), T8FW (short photoperiod, 8 weeks: end of winter), T12FW (back on long
+  light for 8 weeks: full smolts) and T12SW (as T12FW, after 24 h in seawater). To confirm with the authors.
+species: Salmo salar
+technology: 10x Genomics Chromium 3' (single-nucleus)
+unit: nucleus
+tissue: [gill]
+stage: [parr, smolt]
+reference: {assembly: ICSASG_v2, annotation: NCBI RefSeq annotation release 100}
+input: {format: seurat_rds, file: West_et_al_snRNAseq.rds, assay: RNA}
+sample: {from_barcode: '^(T\d+_AW\d+)_', order: [T1_AW1, T1_AW2, T2_AW3, T2_AW4, T3_AW5, T3_AW6, T4_AW7, T4_AW8]}
+conditions:
+  timepoint: {column: orig.ident, order: [T1, T2, T3, T4]}
+labels:
+  - {name: author_clusters, column: seurat_clusters}
+embeddings: {umap: umap}
+publication:
+  doi: 10.3389/fimmu.2021.669889
+  citation: West AC et al. (2021) Immunologic profiling of the Atlantic salmon gill by single nuclei transcriptomics. Front Immunol 12:669889
+licence: CC-BY-4.0 (to confirm with the authors)
+contact: the authors (West et al. 2021)

@@ -1,0 +1,11 @@
+.DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+.claude/settings.local.json
+.claude/launch.json
+*.egg-info/
+build/
+dist/
+# Inputs, builds and downloads: never committed (AGENTS.md "Rules")
+/data/

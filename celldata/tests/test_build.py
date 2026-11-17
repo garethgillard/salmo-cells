@@ -1,0 +1,183 @@
+import json
+import shutil
+import subprocess
+
+import anndata as ad
+import duckdb
+import numpy as np
+import pytest
+import yaml
+import zarr
+
+from celldata import build, dataset, publish, readers
+from celldata.cli import main
+from celldata.util import check_sums
+from conftest import EXPORT_FEATURES, EXPORT_MARKERS
+
+
+def q(sql):
+    return duckdb.sql(sql).fetchall()
+
+
+def checked(fx, cache, gene_index):
+    spec = dataset.load_spec(fx["spec"])
+    cells, report = dataset.check(spec, fx["src"], cache, gene_index)
+    return spec, cells, report
+
+
+def test_check_export(export_dataset, cache, gene_index):
+    spec, cells, report = checked(export_dataset, cache, gene_index)
+    f = report["facts"]
+    assert report["errors"] == []
+    assert f["cells"] == 240 and f["counts_are_integers"]
+    assert f["samples"] == {"T1_A1": 60, "T1_A2": 60, "T2_A3": 60, "T2_A4": 60}
+    assert f["conditions"]["timepoint"] == {"T1FW": 120, "T8FW": 120}
+    assert f["label_sets"] == {"author_clusters": 3, "cell_type": 3}
+    assert list(cells.obs["cell_type"].cat.categories) == ["pavement cell", "ionocyte", "T cell"]  # the clusters' order
+    assert f["gene_mapping"]["unmapped"] == 1 and f["gene_mapping"]["synonym"] == 1
+    assert list(cells.var.loc[["LOC100", "999999"], "key"]) == ["100", "999999"]
+
+
+def test_check_refuses_normalised_values(export_dataset, cache, gene_index):
+    exp = export_dataset["src"] / "export"
+    a = readers.read_10x_h5(exp / "counts.h5")
+    from conftest import write_10x_h5
+    X = a.X.astype(np.float32)
+    X.data = X.data / 3
+    write_10x_h5(exp / "counts.h5", X, list(a.obs_names), EXPORT_FEATURES, EXPORT_FEATURES)
+    import h5py
+    with h5py.File(exp / "counts.h5", "a") as h:
+        del h["matrix/data"]
+        h["matrix/data"] = X.T.tocsc().data.astype(np.float32)
+    _, _, report = checked(export_dataset, cache, gene_index)
+    assert any("not non-negative integers" in e for e in report["errors"])
+
+
+def test_spec_errors():
+    assert "missing `licence`" in dataset.spec_errors({"id": "x"})
+    assert any("id:" in e for e in dataset.spec_errors({"id": "Bad_ID"}))
+
+
+def test_build_export(export_dataset, cache, gene_index, tmp_path):
+    spec, cells, report = checked(export_dataset, cache, gene_index)
+    rel = build.build(spec, cells, report, gene_index, tmp_path / "out")
+    X = export_dataset["X"].toarray().astype(float)
+    clusters = export_dataset["clusters"]
+    log = np.log1p(X / X.sum(1, keepdims=True) * 1e4)
+
+    # stats: the mean and share expressing of gene0 in cluster 0, and per timepoint
+    j = EXPORT_FEATURES.index("gene0")
+    (mean, frac, n), = q(f"SELECT mean, frac, n_cells FROM '{rel}/stats.parquet' WHERE label_set = 'author_clusters' "
+                         f"AND label = '0' AND condition = '' AND feature_id = 'gene0'")
+    assert n == 80 and mean == pytest.approx(log[clusters == "0", j].mean(), rel=1e-5)
+    assert frac == pytest.approx((X[clusters == "0", j] > 0).mean())
+    t1 = np.array([s.startswith("T1") for s in export_dataset["samples"]])
+    (m1,), = q(f"SELECT mean FROM '{rel}/stats.parquet' WHERE label_set = 'cell_type' AND label = 'pavement cell' "
+               f"AND condition = 'timepoint' AND level = 'T1FW' AND feature_id = 'gene0'")
+    assert m1 == pytest.approx(log[(clusters == "0") & t1, j].mean(), rel=1e-5)
+
+    # pseudobulk: per sample x label sums equal the counts; groups carry the cell counts and the sample's condition
+    total = q(f"SELECT label_set, sum(count) FROM '{rel}/pseudobulk.parquet' GROUP BY 1 ORDER BY 1")
+    assert all(s == int(X.sum()) for _, s in total) and [t for t, _ in total] == ["all", "author_clusters", "cell_type"]
+    (c,), = q(f"SELECT count FROM '{rel}/pseudobulk.parquet' WHERE label_set = 'author_clusters' AND sample = 'T2_A3' "
+              f"AND label = '1' AND feature_id = 'gene1'")
+    s = np.array(export_dataset["samples"]) == "T2_A3"
+    assert c == X[s & (clusters == "1"), EXPORT_FEATURES.index("gene1")].sum()
+    assert q(f"SELECT n_cells, timepoint FROM '{rel}/pseudobulk_groups.parquet' WHERE label_set = 'all' AND sample = 'T2_A3'") == [(60, "T8FW")]
+
+    # markers: each cluster's planted gene comes first
+    for cl, jj in EXPORT_MARKERS.items():
+        (fid, key, padj), = q(f"SELECT feature_id, key, padj FROM '{rel}/markers.parquet' WHERE label_set = 'author_clusters' "
+                              f"AND label = '{cl}' AND rank = 1")
+        assert fid == EXPORT_FEATURES[jj] and key == str(1000 + jj - 6) and padj < 1e-10
+
+    # the browser's store: dense X by gene, equal to the log-normalised values; genes detected in < 3 cells left out
+    g = zarr.open_group(rel / "cells.zarr", mode="r")
+    assert g["X"].chunks == (240, 10) and g.metadata.zarr_format == 2
+    assert json.loads((rel / "cells.zarr" / "X" / ".zarray").read_text())["compressor"]["id"] == "gzip"
+    a = ad.read_zarr(rel / "cells.zarr")
+    k = list(a.var_names).index("gene0")
+    assert np.allclose(np.asarray(a.X[:, k]).ravel(), log[:, j], atol=1e-5)
+    assert "X_umap" in a.obsm and list(a.obs["timepoint"].cat.categories) == ["T1FW", "T8FW"]
+    assert (rel / "cells.zarr" / ".zmetadata").exists()
+
+    # the download keeps the raw counts
+    h = ad.read_h5ad(rel / "download" / "test-export.h5ad")
+    assert np.array_equal(h.layers["counts"].toarray(), X.astype(np.int32))
+
+    m = json.loads((rel / "manifest.json").read_text())
+    assert m["counts"]["cells"] == 240 and m["label_sets"]["author_clusters"] == {"0": 80, "1": 80, "2": 80}
+    assert m["metadata"]["licence"] == "CC-BY-4.0" and m["genes"] == "salmon-test"
+    assert check_sums(rel) == []
+
+
+def test_build_spaceranger(spaceranger_dataset, cache, gene_index, tmp_path):
+    spec, cells, report = checked(spaceranger_dataset, cache, gene_index)
+    assert report["errors"] == [] and report["facts"]["spatial_sections"] == ["head1", "body1"]
+    assert list(cells.obs["spaceranger_graphclust"].cat.categories) == ["body1:1", "body1:2", "head1:1", "head1:2"]
+    sec = spaceranger_dataset["sections"]["body1"]
+    b = sec["barcodes"][7]
+    assert np.allclose(cells[f"body1_{b}"].obsm["spatial"][0], sec["centres"][b])
+    assert list(cells.obs["region"].cat.categories) == ["head", "body"]
+    rel = build.build(spec, cells, report, gene_index, tmp_path / "out")
+    for s in ("head1", "body1"):
+        assert (rel / "spatial" / s / "tissue_hires_image.png").exists()
+        assert (rel / "spatial" / s / "cell_segmentations.geojson.gz").exists()
+    m = json.loads((rel / "manifest.json").read_text())
+    assert m["spatial"]["sections"] == {"head1": {"cells": 50}, "body1": {"cells": 50}}
+    a = ad.read_zarr(rel / "cells.zarr")
+    assert a.obsm["spatial"].shape == (100, 2)
+
+
+def test_publish_and_catalog(export_dataset, cache, gene_index, genes_release, tmp_path):
+    spec, cells, report = checked(export_dataset, cache, gene_index)
+    rel1 = build.build(spec, cells, report, gene_index, tmp_path / "out")
+    root = tmp_path / "root"
+    publish.publish(genes_release, root)
+    publish.publish(rel1, root)
+    spec["version"] = 2
+    rel2 = build.build(spec, cells, report, gene_index, tmp_path / "out")
+    publish.publish(rel2, root)
+    cat = json.loads((root / "catalog.json").read_text())
+    assert [(d["version"], d["latest"]) for d in cat["datasets"]] == [(1, False), (2, True)]
+    assert cat["datasets"][1]["path"] == "datasets/test-export/2/" and cat["genes"][0]["version"] == "salmon-test"
+    (rel2 / "stats.parquet").write_bytes(b"damaged")
+    with pytest.raises(SystemExit):
+        publish.publish(rel2, root)
+
+
+def test_cli(export_dataset, genes_release, tmp_path, capsys):
+    main(["check", str(export_dataset["spec"]), "--src", str(export_dataset["src"]), "--genes", str(genes_release),
+          "--cache", str(tmp_path / "c")])
+    assert "  ok" in capsys.readouterr().out
+    spec = yaml.safe_load(export_dataset["spec"].read_text())
+    spec.pop("licence")
+    export_dataset["spec"].write_text(yaml.safe_dump(spec))
+    with pytest.raises(SystemExit):
+        main(["check", str(export_dataset["spec"]), "--src", str(export_dataset["src"]), "--genes", str(genes_release)])
+    assert "missing `licence`" in capsys.readouterr().out
+
+
+def _have_seurat():
+    if not shutil.which("Rscript"):
+        return False
+    r = subprocess.run(["Rscript", "-e", "library(SeuratObject); library(hdf5r)"], capture_output=True)
+    return r.returncode == 0
+
+
+@pytest.mark.r
+@pytest.mark.skipif(not _have_seurat(), reason="needs R with SeuratObject and hdf5r")
+def test_seurat_export(tmp_path):
+    rds = tmp_path / "obj.rds"
+    subprocess.run(["Rscript", "-e", f"""
+        suppressPackageStartupMessages(library(SeuratObject)); library(Matrix)
+        set.seed(1); m <- Matrix(rpois(600, 1), nrow = 20, sparse = TRUE)
+        rownames(m) <- c("LOC100", paste0("gene", 1:19)); colnames(m) <- paste0("S", rep(1:2, 15), "_c", 1:30)
+        o <- CreateSeuratObject(counts = m, assay = "RNA")
+        o$clust <- factor(rep(c("b", "a"), 15), levels = c("b", "a"))
+        o[["umap"]] <- CreateDimReducObject(embeddings = matrix(rnorm(60), 30, 2, dimnames = list(colnames(m), c("u_1", "u_2"))), key = "u_", assay = "RNA")
+        saveRDS(o, "{rds}")"""], check=True, capture_output=True)
+    a = readers.read_seurat(rds, "RNA", tmp_path / "export")
+    assert a.shape == (30, 20) and a.var_names[0] == "LOC100"
+    assert list(a.obs["clust"].cat.categories) == ["b", "a"] and a.obsm["umap"].shape == (30, 2)
+    assert np.issubdtype(a.X.dtype, np.integer)
