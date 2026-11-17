@@ -58,7 +58,7 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - the atp1b1b copies peak in the gill ionocyte clusters 3 and 18 at every timepoint;
   - myl1 marks the trunk muscle, a col1a1a copy the skin and connective tissue, and mbpa the brain and spinal cord.
 - [x] Tests: 9 for the portal and 12 for celldata (`bash tools/check.sh`). CI now installs both packages and Node.
-- [ ] The NREC demo at `test.salmobase.org/cells/` (deploy scripts as salmo-snp's; only when G asks)
+- [ ] The NREC demo at `https://158-39-75-9.sslip.io/cells/` (`cellportal/deploy/nrec.sh`; only when G asks)
 - [ ] Not done in P2, for later:
   - cell-level "selection vs rest" markers;
   - precomputed DE for declared contrasts;
@@ -66,7 +66,7 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - a favicon.
 
 ## Next
-- The NREC demo at `test.salmobase.org/cells/` (deploy as salmo-snp's).
+- The NREC demo at `https://158-39-75-9.sslip.io/cells/` (`cellportal/deploy/nrec.sh`).
 - P4: the atlas. Cell type vocabulary v0, crosswalks of the two datasets' labels, cell type pages, curated and
   computed markers, CAS import and export, the local editor.
 - Follow-ups:

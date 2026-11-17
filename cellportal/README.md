@@ -45,7 +45,24 @@ which is where the explorer's browser code fetches cells.zarr from.
 | `CELLPORTAL_DATA_ROOT` | `../data/published` | The data root the server reads |
 | `CELLPORTAL_DATA_URL` | `/cells/data/` | Where the browser fetches the data root's files |
 | `CELLPORTAL_SERVE_DATA` | `1` | Whether the portal serves the data root itself (set `0` when Apache does) |
+| `CELLPORTAL_DUCKDB_MEMORY`, `CELLPORTAL_DUCKDB_THREADS` | DuckDB's | Limits for each query, on a small shared server (the demo: `256MB`, `2`) |
 | `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_STATIC_URL`, `DJANGO_STATIC_ROOT` | | As in salmo-snp |
+
+## The NREC demo
+The demo runs on salmo-snp's NREC VM, beside the SNP portal, on the same sites:
+`https://158-39-75-9.sslip.io/cells/`. From a Mac with the data root built, and the VM as `nrec` in `~/.ssh/config`:
+```bash
+bash cellportal/deploy/nrec.sh nrec
+```
+It sends main's code (`git archive`, so the VM needs no key to the private repository) and `data/published` to
+`/srv/salmo-cells`. It then runs the portal with gunicorn on 127.0.0.1:8091 (systemd unit `salmo-cells`, DuckDB
+capped at 256 MB and 2 threads; the VM has 2 GB) and adds the `/cells/` routes to Caddy:
+- the routes are in `/etc/caddy/salmo-cells.caddy`, imported into each site that salmo-snp's `nrec.sh` wrote;
+- the Caddyfile is checked before Caddy reloads, and the previous one is put back if the check fails;
+- salmo-snp's `nrec.sh` rewrites the Caddyfile, so rerun this script after it.
+
+The same command sends new code or a new data root. Settings for the demo, as for salmobase: `CELLPORTAL_SERVE_DATA=0`
+(Caddy serves the data root), `CELLPORTAL_DUCKDB_MEMORY` and `CELLPORTAL_DUCKDB_THREADS`.
 
 ## Behind Apache (salmobase, later)
 Apache serves the data root as static files: byte ranges, no on-the-fly compression (the chunks are gzip already),

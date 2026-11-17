@@ -25,7 +25,7 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
    single-cell libraries live in celldata and cellmap.
 3. The public site is the main product: all the cell data is assumed public (G, 2026-11-17). The local install is for
    annotating big queries, for curators' atlas edits and for development. Where it runs: development (clone, conda),
-   the NREC demo (`test.salmobase.org/cells/`, a manual deploy when G asks, as salmo-snp), then a container behind
+   the NREC demo (`https://158-39-75-9.sslip.io/cells/` on salmo-snp's VM, deployed from G's Mac when G asks), then a container behind
    salmobase's Apache at `/cells/`.
 4. Gene key: the NCBI GeneID, with Ssal_v3.1 as the main assembly (G, 2026-11-17). Moving to the newest assembly, and
    re-processing datasets to one reference, come later (P8).
@@ -106,5 +106,6 @@ the explorer's state and views.
 
 ## Publishing
 `rsync -a --delete data/published/ <server>:<data folder>/`. Apache serves that folder at `/cells/data/` and proxies
-the rest of `/cells/` to the portal; cellportal/README.md has the lines. The NREC demo is not set up yet: it is
-deployed only when G asks, as with salmo-snp.
+the rest of `/cells/` to the portal; cellportal/README.md has the lines. The NREC demo, beside salmo-snp's on its VM:
+`bash cellportal/deploy/nrec.sh nrec` sends main's code and `data/published` (cellportal/README.md "The NREC demo").
+Deploy only when G asks (G asked on 2026-11-17 for the first prototype).
