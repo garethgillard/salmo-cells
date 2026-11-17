@@ -17,6 +17,22 @@ salmo-cells serve --data data/published          # http://127.0.0.1:8000/cells/ 
 In a clone, `--data` defaults to `data/published`. The portal serves the data root's files itself at `/cells/data/`,
 which is where the explorer's browser code fetches cells.zarr from.
 
+## The atlas editor (a local install)
+```bash
+salmo-cells serve --edit          # in a clone: writes celldata/atlas (or --atlas FOLDER); this computer only
+```
+The dataset pages then offer "Edit the atlas mappings", and the cell type pages an "edit" link per label. The editor
+shows one label at a time:
+- its markers in the data, with a tick for each gene to save as the evidence;
+- the cell types whose markers it shares: each type's curated markers and its 25 best computed markers in the atlas
+  release, with the share of the label's cells that express each one;
+- a form for the cell type, the match, the status (a curator's save is "reviewed" unless changed), the rationale, the
+  source and the curator.
+
+Saving rewrites the label's row of `celldata/atlas/crosswalk/<dataset>.tsv` in place. Commit it and open a pull
+request for G to review, then rebuild the atlas (`celldata atlas build`) to see it on the cell type pages. Without
+`--edit` there is no editor, and forms are protected against other sites (CSRF) in any case.
+
 ## What runs where
 - **The server** (Django) renders the pages and their SVG charts (`svg.py`) from the release tables. It reads them
   with DuckDB (`data.py`); every table is sorted by gene key, so a gene page reads a small part of each. It never

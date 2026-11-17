@@ -104,3 +104,18 @@ svg.chart .hit:hover circle:last-child { stroke: var(--sc-ink); }
 .sc-selection:not(:empty) { border-top: 1px solid var(--sc-grid); margin-top: 0.6rem; padding-top: 0.6rem; }
 .sc-mini td { padding: 0.05rem 0.4rem 0.05rem 0; font-variant-numeric: tabular-nums; }
 .sc-violin { margin-top: 0.75rem; }
+
+/* The atlas editor (local install) */
+.sc-editor { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: 1.5rem; }
+@media (max-width: 767.98px) { .sc-editor { grid-template-columns: minmax(0, 1fr); } }
+.sc-editor-labels ul { list-style: none; margin: 0; padding: 0; max-height: 75vh; overflow-y: auto; font-size: 0.85rem; }
+.sc-editor-labels a { display: block; padding: 0.15rem 0.4rem; border-radius: 4px; color: var(--sc-ink); text-decoration: none; }
+.sc-editor-labels a.on { background: var(--sc-grid); font-weight: 600; }
+.sc-editor-labels a:hover { background: var(--sc-grid); }
+.sc-editor-labels .sc-muted { display: block; padding-left: 1rem; font-size: 0.78rem; }
+.sc-status { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 50%; vertical-align: baseline; }
+.sc-status-reviewed { background: var(--sc-ink); border: 1px solid var(--sc-ink); }
+.sc-status-suggested { border: 1.5px solid var(--sc-ink-2); }
+.sc-status-none { width: 0.6rem; height: 0; border-radius: 0; border-top: 2px solid var(--sc-muted); }
+.sc-editor-note { background: var(--sc-surface); border-left: 3px solid var(--sc-ring); padding: 0.4rem 0.6rem; }
+

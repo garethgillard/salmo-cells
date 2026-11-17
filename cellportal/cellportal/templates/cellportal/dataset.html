@@ -6,7 +6,8 @@
 <h1 class="h3">{{ ds.meta.title }}
   {% if ds.meta.status == "provisional" %}<span class="badge sc-badge" title="Its description is still to be confirmed">provisional</span>{% endif %}</h1>
 {% if ds.meta.description %}<p class="sc-prose">{{ ds.meta.description }}</p>{% endif %}
-<p><a class="btn btn-primary" href="{{ explore_url }}">Open the explorer</a></p>
+<p><a class="btn btn-primary" href="{{ explore_url }}">Open the explorer</a>
+  {% if editing %}<a class="btn btn-outline-primary ms-1" href="{% url 'cellportal:edit' ds.id ds.version %}">Edit the atlas mappings</a>{% endif %}</p>
 {% if sections %}
 <h2 class="h5">Sections</h2>
 <p class="sc-small">Each opens on its tissue image in the explorer, with its UMAP beside it.</p>

@@ -33,6 +33,15 @@ term). The plan is PLAN.md 3.8 and 3.9; the decisions behind it are DECISIONS #1
 - **Curated markers:** six, from the West et al. text.
 - **Status:** every term is provisional and every mapping is suggested until G reviews them.
 
+## Editing
+The crosswalks can be edited by hand, or label by label with the portal's editor:
+```bash
+salmo-cells serve --edit
+```
+For each label it shows the label's markers and the cell types whose markers it shares, and it writes the label's row
+(cellportal/README.md "The atlas editor"). The vocabulary and the curated markers are edited by hand. Every change goes
+through a pull request that G reviews.
+
 ## Commands
 ```bash
 celldata atlas check                                   # the sources against the published datasets (data/published)

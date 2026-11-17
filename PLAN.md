@@ -16,8 +16,8 @@ salmo-snp is built, released and deployed. The evidence and sources are in [docs
 the decisions, answered and open, are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 Progress (2026-11-17): P1 (the builder), P2 (the portal) and P3 (the tissue view) are on main, and the prototype to
-share runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM. P4, the atlas, is built
-but for its editor: vocabulary v0, both datasets' labels mapped to it (suggested, for G to review), cell type pages,
+share runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM. P4, the atlas, is built,
+with its editor: vocabulary v0, both datasets' labels mapped to it (suggested, for G to review), cell type pages,
 curated and computed markers, and CAS files. What is done and what is next are in [docs/TRACKER.md](docs/TRACKER.md).
 
 ## 1. Who it is for and what they do

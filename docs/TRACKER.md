@@ -4,19 +4,19 @@ What's next, then what was built (ticked when built and tested). The specs are i
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
 ## Where things stand (2026-11-17)
-- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P3 and the demo's deploy script. P4, the
-  atlas, is on branch `p4-atlas`.
+- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P4: the builder, the portal, the tissue
+  view, the demo's deploy script and the atlas with its editor.
 - The prototype (P1 to P3) runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM.
   Redeploy from G's Mac with `bash cellportal/deploy/nrec.sh nrec` when G asks, and again after salmo-snp's own nrec.sh.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17`, the gill dataset versions 1 and 2
   (v2: the paper's cluster names), the HD sections version 1, and atlas release 0.1.
 - Next:
-  - G reviews the atlas: the vocabulary (celldata/atlas/celltypes.yaml), the 84 suggested mappings, the gill cluster
-    names (#26a), and #36 to #39;
-  - the editor (#39), then P5 (automatic annotation from the atlas);
+  - G reviews the atlas, the mappings with the editor (`salmo-cells serve --edit`): the vocabulary
+    (celldata/atlas/celltypes.yaml), the 84 suggested mappings, the gill cluster names (#26a), and #36 to #39;
+  - P5 (automatic annotation from the atlas);
   - G answers #26, #27 and #32 to #34; the Loupe file with the manual HD annotations.
 
-## P4: the atlas (2026-11-17, branch p4-atlas)
+## P4: the atlas (2026-11-17)
 - [x] G's answers: vocabulary from CL and ZFA drafted by Claude (#12), CAS rules for curated markers (#19), the gill
   clusters matched to the paper's names (#26a), suggested terms for the HD clusters (#35).
 - [x] The gill's 20 clusters named from West et al. 2021 (Figure 1C: each name's marker and count), as the label set
@@ -40,7 +40,11 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
 - [x] Checked in the browser: haemoglobins and ferritin (fth1a) mark erythrocytes in both datasets, their Ss4R copies
   too; the head2 section coloured by atlas lineage shows the brain (neural), muscle and connective tissue.
 - [x] Tests: 16 for celldata (4 for the atlas: release, checks, CAS round trip, import) and 12 for the portal.
-- [ ] The editor (#39); AUROC for the computed markers (#36); validating the CAS files (#38); G's review.
+- [x] The editor (#39): `salmo-cells serve --edit` (a local install). For one label at a time: its markers in the
+  data, ticked to save as evidence; the cell types whose markers it shares; a form whose save rewrites the label's
+  crosswalk row in place (CSRF-protected; off without --edit). Tried on a copy of the real atlas: for the gill's
+  "Lymphatic cells" it ranks dendritic cell first (6 of its 25 markers shared), as the rationale suspected.
+- [ ] AUROC for the computed markers (#36); validating the CAS files (#38); G's review.
 
 ## P3: the tissue view (2026-11-17)
 - [x] The H&E under each section's cells: Space Ranger's lowres image first, then the hires one (2.5 µm per pixel),

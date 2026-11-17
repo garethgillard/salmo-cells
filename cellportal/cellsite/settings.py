@@ -11,7 +11,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h != "*"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 INSTALLED_APPS = ["django.contrib.staticfiles", "cellportal"]
-MIDDLEWARE = ["django.middleware.common.CommonMiddleware"]
+MIDDLEWARE = ["django.middleware.common.CommonMiddleware", "django.middleware.csrf.CsrfViewMiddleware"]  # the editor posts
 ROOT_URLCONF = "cellsite.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -31,6 +31,9 @@ CELLPORTAL_DATA_URL = os.environ.get("CELLPORTAL_DATA_URL", "/cells/data/")
 # DuckDB's limits per query, for a small server shared with other sites (e.g. "256MB" and 2); unset: DuckDB's defaults
 CELLPORTAL_DUCKDB_MEMORY = os.environ.get("CELLPORTAL_DUCKDB_MEMORY", "")
 CELLPORTAL_DUCKDB_THREADS = int(os.environ.get("CELLPORTAL_DUCKDB_THREADS", "0"))
+# The atlas editor (local install only): the atlas sources it writes, celldata/atlas in a clone. Unset, the editor is
+# off and the site read-only (salmobase and the demo). `salmo-cells serve --edit` sets it.
+CELLPORTAL_ATLAS_DIR = os.environ.get("CELLPORTAL_ATLAS_DIR", "")
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 LOGGING = {

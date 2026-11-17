@@ -10,6 +10,7 @@ urlpatterns = [
     path("datasets/<slug:id>/<str:version>/markers/", views.dataset_markers, name="dataset_markers"),
     path("explore/<slug:id>/", views.explorer, name="explorer_latest"),
     path("explore/<slug:id>/<str:version>/", views.explorer, name="explorer"),
+    path("edit/<slug:id>/<str:version>/", views.edit, name="edit"),
     path("celltypes/", views.celltypes, name="celltypes"),
     path("celltypes/<slug:term>/", views.celltype, name="celltype"),
     path("genes/", views.gene_search, name="genes"),
