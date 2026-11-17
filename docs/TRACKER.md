@@ -8,8 +8,10 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   view, the demo's deploy script, the atlas with its editor, five public datasets (P6) and the redesign (P7).
 - The local data root `data/published/` holds genes release `salmon-2026-11-17`, seven datasets (the gill, the HD
   sections, the liver, the spleen and three head kidney sets: 339,006 cells and nuclei) and atlas release 0.2 (44
-  cell types, 155 mapped labels, 68 curated markers). The P6 data are on G's Mac only: the NREC demo still has P1 to
-  P3's data and code, and is redeployed when G asks (`bash cellportal/deploy/nrec.sh nrec`; about 3 GB more data).
+  cell types, 155 mapped labels, 68 curated markers).
+- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp) runs commit 9d2b5bb with this data root,
+  deployed on 2026-11-18 at G's word: 3.6 GB of data (7.4 GB of the disk left), salmo-cells using about 100 MB of
+  memory. On its one CPU a gene found in many datasets takes about 3 s to page (0.7 s on the Mac).
 - Next:
   - G reviews the cell type names of the five public datasets and DECISIONS #40 to #43, then the atlas's mappings
     with the editor (`salmo-cells serve --edit`);
