@@ -4,11 +4,14 @@
   manifest.json  SHA256SUMS
   cells.zarr/              AnnData-Zarr for the browser: X log-normalised float32, dense, stored by gene
                            (chunks of n_obs x chunk_genes); obs; var; obsm (embeddings, spatial). No raw counts.
-  var.parquet              the features: feature_id, feature_name, key, symbol, label, how, n_cells_detected, in_web_store
+  var.parquet              the features: feature_id, feature_name, key, symbol, label, how, n_cells_detected,
+                           in_web_store, web_index (the feature's column in cells.zarr's X; -1 when left out)
   stats.parquet            label_set, label, condition, level, feature_id, key, mean, frac, n_cells (frac > 0 only;
-                           condition '' = all cells of the label)
-  pseudobulk.parquet       label_set, sample, label, feature_id, key, count (count > 0 only); label_set 'all' = whole sample
-  pseudobulk_groups.parquet  label_set, sample, label, n_cells, and each condition's value for the sample
+                           condition '' = all cells of the label); sorted by key, so one gene reads one row group
+  pseudobulk.parquet       label_set, sample, label, feature_id, key, count (count > 0 only); label_set 'all' = whole
+                           sample; sorted by key
+  pseudobulk_groups.parquet  label_set, sample, label, n_cells, total_counts (the group's library size), and each
+                           condition's value for the sample
   markers.parquet          label_set, label, rank, feature_id, key, symbol, log2fc, pct_in, pct_out, mean_in, mean_out, t, p, padj
   download/<id>.h5ad       counts (layers['counts']), log-normalised X, all cell columns, embeddings
   spatial/<section>/       tissue_hires_image.png, scalefactors_json.json, cell_segmentations.geojson.gz
@@ -38,10 +41,13 @@ def onehot(codes, n_groups):
     return sp.csr_matrix((np.ones(len(rows), np.float64), (rows, codes[ok])), shape=(len(codes), n_groups))
 
 
-def write_parquet(df, path):
+def write_parquet(df, path, order=None):
+    """A DataFrame to Parquet (zstd); `order` sorts it (e.g. by key, so a lookup by key reads few row groups)."""
     con = duckdb.connect()
+    con.execute("SET enable_progress_bar = false")
     con.register("t", df)
-    con.execute(f"COPY t TO {lit(str(path))} (FORMAT parquet, COMPRESSION zstd)")
+    src = f"(SELECT * FROM t ORDER BY {order})" if order else "t"
+    con.execute(f"COPY {src} TO {lit(str(path))} (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000)")
     con.close()
 
 
@@ -110,6 +116,7 @@ def stats_table(log, obs, label_sets, conditions, var):
 def pseudobulk_tables(counts, obs, label_sets, conditions, var):
     """Summed raw counts per sample x label (and per sample), with the groups' cell counts and conditions."""
     rows, groups = [], []
+    cell_totals = np.asarray(counts.sum(axis=1), dtype=np.float64).ravel()
     sample = obs["sample"]
     sc = sample.cat.codes.to_numpy().astype(np.int64)
     ns = len(sample.cat.categories)
@@ -134,7 +141,8 @@ def pseudobulk_tables(counts, obs, label_sets, conditions, var):
         df = _long([C], {"sample": gs, "label": gl}, var, ["count"], {})
         df.insert(0, "label_set", ls)
         rows.append(df)
-        g = pd.DataFrame({"label_set": ls, "sample": gs, "label": gl, "n_cells": n})
+        g = pd.DataFrame({"label_set": ls, "sample": gs, "label": gl, "n_cells": n,
+                          "total_counts": np.rint(G.T @ cell_totals).astype(np.int64)})
         si = np.repeat(np.arange(ns), len(labels)) if ls != "all" else np.arange(ns)
         for cond in conditions:
             g[cond] = sample_cond[cond][si]
@@ -223,13 +231,15 @@ def write_web_store(path, log, obs, var, obsm):
     a = ad.AnnData(obs=_plain_obs(obs), var=v)
     for k, m in obsm.items():
         a.obsm[k if k == "spatial" else f"X_{k}"] = np.asarray(m, np.float32)
+    # gzip for every array: 3x smaller than zarr's default (Blosc lz4) on the mostly-zero expression columns, and
+    # browsers decode it natively, so the portal's own reader (static/cellportal/zarr.js) needs no codec library
+    gz = numcodecs.GZip(level=6)
+    g = zarr.open_group(path, mode="w", zarr_format=cfg["zarr_format"])
     with ad.settings.override(zarr_write_format=cfg["zarr_format"]):
-        a.write_zarr(path)
-    g = zarr.open_group(path, mode="a", zarr_format=cfg["zarr_format"])
+        ad.io.write_elem(g, "/", a, dataset_kwargs={"compressor": gz})
     k = cfg["chunk_genes"]
-    # gzip: 3x smaller than zarr's default (Blosc lz4) on these mostly-zero columns, and browsers decode it natively
     X = g.create_array("X", shape=(a.n_obs, a.n_vars), chunks=(a.n_obs, k), dtype="float32", fill_value=0.0,
-                       compressors=numcodecs.GZip(level=6))
+                       compressors=gz)
     X.attrs.update({"encoding-type": "array", "encoding-version": "0.2.0"})
     csc = log[:, np.flatnonzero(keep)].tocsc()
     for j in range(0, a.n_vars, k):
@@ -256,13 +266,15 @@ def build(spec, cells, report, genes, out_root):
     keep = write_web_store(rel / "cells.zarr", log, obs, var, cells.obsm)
     v = var.reset_index()[["feature_id", "feature_name", "key", "symbol", "label", "how", "n_cells_detected"]]
     v["in_web_store"] = keep
+    v["web_index"] = np.where(keep, np.cumsum(keep) - 1, -1).astype(np.int32)
     write_parquet(v, rel / "var.parquet")
-    write_parquet(stats_table(log, obs, label_sets, conditions, var), rel / "stats.parquet")
+    write_parquet(stats_table(log, obs, label_sets, conditions, var), rel / "stats.parquet",
+                  "key, feature_id, label_set, condition, level, label")
     pb, pbg = pseudobulk_tables(counts, obs, label_sets, conditions, var)
-    write_parquet(pb, rel / "pseudobulk.parquet")
+    write_parquet(pb, rel / "pseudobulk.parquet", "key, feature_id, label_set, sample, label")
     write_parquet(pbg, rel / "pseudobulk_groups.parquet")
     mk = markers_table(norm, log, obs, label_sets, var)
-    write_parquet(mk, rel / "markers.parquet")
+    write_parquet(mk, rel / "markers.parquet", "label_set, label, rank")
 
     (rel / "download").mkdir()
     full = ad.AnnData(X=log, obs=_plain_obs(obs), var=var.assign(key=var["key"].fillna("")),
@@ -287,6 +299,14 @@ def build(spec, cells, report, genes, out_root):
 
     meta_keys = ["title", "description", "species", "technology", "unit", "tissue", "stage", "reference",
                  "publication", "raw_reads", "licence", "contact", "status"]
+    primary = spec.get("primary_label_set") or next((lab["name"] for lab in spec.get("labels") or []), None) \
+        or (label_sets[0] if label_sets else None)
+    qc = {}
+    for s_name, idx in obs.groupby("sample", observed=True).indices.items():
+        nc, ng = obs["n_counts"].to_numpy()[idx], obs["n_genes"].to_numpy()[idx]
+        qc[str(s_name)] = {"cells": int(len(idx)),
+                           "counts": [int(x) for x in np.percentile(nc, [10, 50, 90])],
+                           "genes": [int(x) for x in np.percentile(ng, [10, 50, 90])]}
     manifest = {
         "kind": "dataset", "schema": 1, "id": spec["id"], "version": spec["version"], "built": today(),
         "celldata": __version__, "genes": genes.manifest["version"],
@@ -297,7 +317,14 @@ def build(spec, cells, report, genes, out_root):
         "samples": report["facts"]["samples"],
         "conditions": {c: [str(x) for x in obs[c].cat.categories] for c in conditions},
         "label_sets": {ls: {str(k): int(n) for k, n in obs[ls].value_counts(sort=False).items()} for ls in label_sets},
+        "primary_label_set": primary,
+        "condition_kinds": {c: "ordinal" if (spec.get("conditions") or {}).get(c, {}).get("ordinal") else "nominal"
+                            for c in conditions},
+        "qc": qc,
         "embeddings": [k for k in cells.obsm if k != "spatial"],
+        # Space Ranger computes a UMAP per section: those coordinates only make sense section by section
+        "embedding_facets": {k: "section" for k in cells.obsm if k != "spatial"}
+        if spec["input"]["format"] == "spaceranger_segmented" and len(spec["input"].get("sections") or {}) > 1 else {},
         "spatial": {"sections": sections} if sections else None,
         "gene_mapping": report["facts"]["gene_mapping"],
         "expressed_features_mapped": report["facts"]["expressed_features_mapped"],

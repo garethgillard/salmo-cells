@@ -10,7 +10,10 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
 - `celldata/`: builds the releases. `celldata genes` makes the identity layer; `check`, `build` and `publish` make
   each dataset's release. Its README's "Release format" is the contract with the portal. `celldata/datasets/<id>.yaml`
   describes each dataset (the contract of PLAN.md section 4); the input files stay on the build machine.
-- `cellmap/` (P5): the annotation engine. `cellportal/` (P2): the Django portal. Neither exists yet.
+- `cellportal/`: the Django portal (the `salmo-cells` package). It reads a data root, renders the catalogue,
+  dataset, gene and explorer pages, and runs no database. Its README says what runs on the server and what in the
+  browser. `salmo-cells serve` runs it locally.
+- `cellmap/` (P5): the annotation engine. It does not exist yet.
 - `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17).
 - `tools/check.sh`: what CI runs (pyflakes, then the tests).
 
@@ -35,8 +38,17 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
   `celldata/tests/fixture/`, and never `data/` (inputs, builds, the local data root). CI refuses them. A dataset
   comes in as its yaml.
 - Keep it small: few files, little code, readable over clever. Ask G before adding a dependency.
-- Versions: Python 3.12 or newer for celldata (anndata 0.13 needs it; the dev environment is 3.13). anndata stays
-  below 0.14 until the browser reads Zarr v3 (0.14 stops writing v2). DuckDB 2: SQL lambdas are `lambda x: ...`.
+- Versions: Python 3.12 or newer for celldata (anndata 0.13 needs it; the dev environment is 3.13); the portal
+  needs 3.11 or newer and Django 5.2 LTS. anndata stays below 0.14 until the browser reads Zarr v3 (0.14 stops
+  writing v2). DuckDB 2: SQL lambdas are `lambda x: ...`.
+- The portal's dependencies are Django, DuckDB and PyYAML only. Its JavaScript is vendored (no CDN):
+  - Bootstrap and htmx are salmo-snp's files;
+  - regl-scatterplot is bundled by `cellportal/js` (`npm ci && npm run build`).
+- Charts follow the dataviz method (palette.py):
+  - categorical colours in the fixed order, at most three at once on a scatter;
+  - one-hue blue for magnitude;
+  - ordinal steps for ordered conditions;
+  - a legend, hover titles and a table twin for every chart.
 - Changes go through pull requests. Anything touching the biology files (CODEOWNERS lists them) needs G's OK in the
   chat before it is merged.
 
@@ -55,6 +67,11 @@ Provisional (chosen by Claude on 2026-11-17 so the prototype works; G to confirm
   from Ssal_v3.1 (`ncbi_gene_id_not_in_main`).
 - The browser's store leaves out genes detected in fewer than 3 cells.
 - The Visium HD sections are published from the Ensembl run; the NCBI fSalSal1 run waits (#11).
+- The portal (2026-11-17, DECISIONS #28 to #31):
+  - the explorer colours at most three labels at once and names every label on the plot;
+  - pseudobulk groups under 10 cells are not plotted;
+  - a gene page shows each dataset's 24 labels with the most expression (the table view has all);
+  - a gene set's score is the mean of its genes' log-normalised values.
 
 ## Development
 ```bash
@@ -73,8 +90,14 @@ celldata build celldata/datasets/gill-smolt-west2021.yaml && celldata publish da
 celldata build celldata/datasets/sections-visiumhd-2025.yaml && celldata publish data/build/datasets/sections-visiumhd-2025/1
 ```
 That takes about 10 s for the genes, 20 s for the gill and 45 s for the four sections. `data/published/` is then the
-data root to serve or rsync.
+data root to serve or rsync. The portal on it:
+```bash
+salmo-cells serve --data data/published --port 8010    # http://127.0.0.1:8010/cells/
+```
+Showing a change: start it in the background and open it in the Claude app's browser pane (`preview_start` with
+the URL). The pane's launch.json lookup used the session's first folder on 2026-11-17, so a URL was used.
 
-## Publishing (from P2)
-`rsync -a --delete data/published/ <server>:<data folder>/`, with Apache serving that folder at `/data/cells/`:
-range requests, no on-the-fly compression of Zarr chunks, long caching (versioned paths), no directory listing.
+## Publishing
+`rsync -a --delete data/published/ <server>:<data folder>/`. Apache serves that folder at `/cells/data/` and proxies
+the rest of `/cells/` to the portal; cellportal/README.md has the lines. The NREC demo is not set up yet: it is
+deployed only when G asks, as with salmo-snp.

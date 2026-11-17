@@ -1,0 +1,22 @@
+<div id="gd-{{ ds.id }}">
+  <form class="sc-inline mb-2" hx-get="{{ url }}" hx-target="#gd-{{ ds.id }}" hx-swap="outerHTML" hx-trigger="change">
+    {% if label_sets|length > 1 %}<label class="sc-small">Labels
+      <select class="form-select form-select-sm d-inline-block w-auto" name="labels">{% for k, n in label_sets %}<option value="{{ k }}" {% if k == label_set %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>{% endif %}
+    {% if conditions|length > 1 %}<label class="sc-small ms-2">by
+      <select class="form-select form-select-sm d-inline-block w-auto" name="condition">{% for c in conditions %}<option value="{{ c }}" {% if c == condition %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>{% endif %}
+  </form>
+  <div class="row g-4">
+    {% if by_cond %}<div class="col-xl-6"><h3 class="h6">By {{ condition }}</h3>
+      <p class="sc-small">Each label at each {{ condition }}{% if names|length > 1 %}, the gene above its Ss4R copy{% endif %}: dot size = share expressing, colour = mean.</p>
+      <div class="sc-scroll">{{ by_cond }}</div></div>{% endif %}
+    {% if strip %}<div class="col-xl-6"><h3 class="h6">Pseudobulk by sample</h3>
+      <p class="sc-small">{{ names.0 }}'s summed counts per sample and label, as log2(CPM + 1) of the group's library; one dot per
+        sample{% if condition %}, coloured by {{ condition }}, with a tick at each level's mean{% endif %}. Groups under 10 {{ ds.units }} are left out.</p>
+      <div class="sc-scroll">{{ strip }}</div>
+      <details class="sc-tableview"><summary>Table</summary><div class="table-responsive"><table class="table table-sm sc-table sc-num">
+        <thead><tr><th scope="col">Label</th><th scope="col">Sample</th>{% if condition %}<th scope="col">{{ condition }}</th>{% endif %}<th scope="col">{{ ds.units|capfirst }}</th><th scope="col">log2(CPM+1)</th></tr></thead>
+        <tbody>{% for r in pb_rows %}{% for p in r.points %}<tr><td>{{ r.label }}</td><td>{{ p.sample }}</td>{% if condition %}<td>{{ p.level }}</td>{% endif %}<td>{{ p.n_cells }}</td><td>{{ p.value|floatformat:2 }}</td></tr>{% endfor %}{% endfor %}</tbody>
+      </table></div></details></div>{% endif %}
+  </div>
+  <p class="sc-small sc-muted mt-2">Feature {{ feature.feature_id }}{% if feature.feature_name != feature.feature_id %} ({{ feature.feature_name }}){% endif %}, detected in {{ feature.n_cells_detected|floatformat:"0g" }} {{ ds.units }}; mapped by {{ feature.how }}.</p>
+</div>

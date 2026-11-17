@@ -1,0 +1,28 @@
+{% extends "cellportal/base.html" %}
+{% block title %}Genes{% endblock title %}
+{% block page %}
+<h1 class="h3">Genes</h1>
+<form class="sc-bigsearch mb-3" action="{% url 'cellportal:genes' %}" method="get" role="search">
+  <input class="form-control" name="q" value="{{ q }}" aria-label="Search genes" autofocus
+         placeholder="A gene: symbol, NCBI GeneID, LOC ID, Ensembl ID, or a zebrafish or human gene name">
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+{% if q %}
+  {% if rows %}
+  <p class="sc-small">{{ rows|length }} gene{{ rows|length|pluralize }} for <strong>{{ q }}</strong>, the closest matches first
+    (ID or symbol, then ortholog names, then names starting with it, then descriptions).</p>
+  <div class="table-responsive"><table class="table table-sm sc-table">
+    <thead><tr><th scope="col">Gene</th><th scope="col">Description</th><th scope="col">Location</th><th scope="col">Zebrafish</th>
+      <th scope="col">Human</th><th scope="col">Datasets</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td><a href="{% url 'cellportal:gene' r.key %}">{{ r.label }}</a></td><td class="sc-desc">{{ r.description|default:"" }}</td>
+      <td>{{ r.chrom|default:"" }}</td><td>{{ r.zebrafish|default:"" }}</td><td>{{ r.human|default:"" }}</td>
+      <td>{% if r.datasets %}{{ r.datasets }}{% else %}<span class="sc-muted">not detected</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No gene matches <strong>{{ q }}</strong>.</p>{% endif %}
+{% else %}
+  <p class="sc-prose">Search by salmon symbol (<a href="?q=vgll3">vgll3</a>), NCBI GeneID or LOC ID, Ensembl ID, or by a
+    zebrafish or human ortholog's name (<a href="?q=atp1a1a">atp1a1a</a>, <a href="?q=PTPRC">PTPRC</a>). Several
+    salmon genes often match one zebrafish name: the salmonid genome duplication (Ss4R) left two copies of many genes.</p>
+{% endif %}
+{% endblock page %}

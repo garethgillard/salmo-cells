@@ -1,0 +1,22 @@
+{% extends "salmobase/base.html" %}{% load static %}
+{% block head %}<link href="{% static 'cellportal/style.css' %}?v={{ portal_version }}" rel="stylesheet">{% block page_head %}{% endblock page_head %}{% endblock head %}
+{% block content %}
+<nav class="navbar navbar-expand-md navbar-light sc-nav">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'cellportal:home' %}">salmo-cells</a>
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:home' %}#datasets">Datasets</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:genes' %}">Genes</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:about' %}">About</a></li>
+    </ul>
+    <form class="d-flex sc-search" action="{% url 'cellportal:genes' %}" method="get" role="search">
+      <input class="form-control form-control-sm" name="q" value="{{ q|default:'' }}" aria-label="Search genes"
+             placeholder="Gene: symbol, GeneID, Ensembl ID or zebrafish name">
+      <input type="hidden" name="go" value="1">
+      <button class="btn btn-sm btn-primary ms-2" type="submit">Search</button>
+    </form>
+  </div>
+</nav>
+<main class="{% block main_class %}container py-4{% endblock main_class %}">{% block page %}{% endblock page %}</main>
+{% endblock content %}
+{% block scripts %}<script src="{% static 'cellportal/vendor/htmx-2.0.11.min.js' %}"></script>{% block page_scripts %}{% endblock page_scripts %}{% endblock scripts %}

@@ -1,0 +1,68 @@
+# cellportal
+
+The salmo-cells web portal (Django; the `salmo-cells` package). It reads a data root that `celldata publish` made
+(celldata/README.md, "Release format") and has no database. The pages are:
+- the catalogue;
+- each dataset's page: design, QC, composition, markers, downloads;
+- the explorer;
+- gene search and gene pages, with each gene's Ss4R copy beside it.
+
+## Run it
+```bash
+salmo-cells serve --data data/published          # http://127.0.0.1:8000/cells/ (this computer only)
+```
+In a clone, `--data` defaults to `data/published`. The portal serves the data root's files itself at `/cells/data/`,
+which is where the explorer's browser code fetches cells.zarr from.
+
+## What runs where
+- **The server** (Django) renders the pages and their SVG charts (`svg.py`) from the release tables. It reads them
+  with DuckDB (`data.py`); every table is sorted by gene key, so a gene page reads a small part of each. It never
+  loads a matrix.
+- **The browser** runs the explorer (`static/cellportal/explorer.js`):
+  - regl-scatterplot draws the cells on WebGL;
+  - `zarr.js` reads the cell metadata, the embeddings and one gene's column (one 10-gene gzip chunk) straight from
+    the release's `cells.zarr`;
+  - the server answers only gene look-ups (`/cells/api/datasets/<id>/<version>/features/`).
+- **Colours** (`palette.py`) are the dataviz method's validated palette:
+  - at most three categorical colours on a scatter, so a label set with more labels is drawn neutral, with names on
+    the plot and up to three labels coloured on request;
+  - one-hue blue for expression;
+  - ordinal steps for ordered conditions (`ordinal: true` in the dataset's yaml).
+
+  Every chart has a hover title and a table twin.
+
+## Settings (environment variables)
+| Variable | Default | What |
+|---|---|---|
+| `CELLPORTAL_DATA_ROOT` | `../data/published` | The data root the server reads |
+| `CELLPORTAL_DATA_URL` | `/cells/data/` | Where the browser fetches the data root's files |
+| `CELLPORTAL_SERVE_DATA` | `1` | Whether the portal serves the data root itself (set `0` when Apache does) |
+| `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_STATIC_URL`, `DJANGO_STATIC_ROOT` | | As in salmo-snp |
+
+## Behind Apache (salmobase, later)
+Apache serves the data root as static files: byte ranges, no on-the-fly compression (the chunks are gzip already),
+long caching (the paths are versioned) and no directory listing. It proxies the rest to the portal:
+```apache
+Alias /cells/data /srv/salmo-cells/data
+<Directory /srv/salmo-cells/data>
+    Require all granted
+    Options -Indexes
+    Header set Cache-Control "public, max-age=604800"
+    SetEnv no-gzip 1
+</Directory>
+ProxyPass /cells/data !
+ProxyPass /cells/ http://127.0.0.1:8091/cells/
+```
+The portal then runs with `CELLPORTAL_SERVE_DATA=0` and the same data folder mounted read-only.
+
+## The vendored JavaScript
+`static/cellportal/vendor/` holds Bootstrap and htmx (the same files as salmo-snp) and one bundle,
+regl-scatterplot-1.16.0, built by `js/`:
+```bash
+cd cellportal/js && npm ci && npm run build
+```
+`vendor/README.txt` lists versions, licences and checksums.
+
+## Tests
+`python -m pytest -q` here. The tests build a data root from celldata's synthetic test data. One test runs zarr.js in
+Node against a celldata store and compares it with anndata (skipped without Node).

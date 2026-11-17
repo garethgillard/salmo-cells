@@ -20,6 +20,9 @@ jobs:
                 | grep -v '^celldata/tests/fixture/' || true)
           big=$(git ls-files -z | xargs -0 du -k | awk '$1 > 1024 {print $2}')
           if [ -n "$bad$big" ]; then echo "Not allowed outside celldata/tests/fixture, or over 1 MB:"; echo "$bad $big"; exit 1; fi
-      - run: pip install pyflakes -e "celldata[test]"  # the newest versions the package allows
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"  # the portal's zarr.js test
+      - run: pip install pyflakes -e "celldata[test]" -e "cellportal[test]"  # the newest versions the packages allow
       - name: pyflakes and the test suites
         run: bash tools/check.sh

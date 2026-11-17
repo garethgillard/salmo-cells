@@ -1,0 +1,44 @@
+{% extends "cellportal/base.html" %}
+{% block page %}
+<section class="sc-intro">
+  <h1>Salmonid cells</h1>
+  <p class="lead">Single-cell and spatial transcriptomics of Atlantic salmon: find where a gene is expressed, in which
+    cell types, tissues and conditions, and how its Ss4R duplicate compares.</p>
+  <form class="sc-bigsearch" action="{% url 'cellportal:genes' %}" method="get" role="search">
+    <input class="form-control" name="q" aria-label="Search genes" autofocus
+           placeholder="A gene: symbol, NCBI GeneID, LOC ID, Ensembl ID, or a zebrafish or human gene name">
+    <input type="hidden" name="go" value="1">
+    <button class="btn btn-primary" type="submit">Find gene</button>
+  </form>
+  <p class="sc-muted">{{ datasets|length }} dataset{{ datasets|length|pluralize }}, {{ n_cells|floatformat:"0g" }} cells
+    {% if genes %}· genes release {{ genes }}{% endif %}</p>
+</section>
+
+<h2 id="datasets" class="h4 mt-4">Datasets</h2>
+<div class="row g-3">
+  {% for d in datasets %}
+  <div class="col-lg-6">
+    <article class="sc-card">
+      <h3 class="h5"><a href="{% url 'cellportal:dataset' d.id d.version %}">{{ d.meta.title }}</a>
+        {% if d.meta.status == "provisional" %}<span class="badge sc-badge" title="Its description is still to be confirmed">provisional</span>{% endif %}</h3>
+      <p class="sc-chips">
+        {% for t in d.meta.tissue %}<span>{{ t }}</span>{% endfor %}
+        {% for s in d.meta.stage %}<span>{{ s }}</span>{% endfor %}
+        <span>{{ d.units }}</span>
+      </p>
+      <p class="sc-muted mb-2">{{ d.meta.technology }} · {{ d.manifest.counts.cells|floatformat:"0g" }} {{ d.units }}
+        · {{ d.manifest.counts.samples }} sample{{ d.manifest.counts.samples|pluralize }}
+        · {{ d.meta.reference.assembly }}</p>
+      {% if d.meta.description %}<p class="sc-clamp">{{ d.meta.description }}</p>{% endif %}
+      <p class="mb-0">
+        <a class="btn btn-sm btn-primary" href="{% url 'cellportal:explorer' d.id d.version %}">Explore</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'cellportal:dataset' d.id d.version %}">Details and downloads</a>
+        {% if d.meta.publication.doi %}<a class="ms-2 sc-small" href="https://doi.org/{{ d.meta.publication.doi }}" rel="noreferrer">doi:{{ d.meta.publication.doi }}</a>{% endif %}
+      </p>
+    </article>
+  </div>
+  {% empty %}
+  <p>No datasets are published yet (the data root has no catalog.json entries).</p>
+  {% endfor %}
+</div>
+{% endblock page %}

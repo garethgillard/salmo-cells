@@ -1,0 +1,101 @@
+import json
+import re
+
+from django.conf import settings
+
+from celldata.testdata import ens
+from cellportal import data
+
+
+def page(client, url, status=200):
+    r = client.get(url)
+    assert r.status_code == status, (url, r.status_code)
+    return r.content.decode() if not getattr(r, "streaming", False) else b"".join(r.streaming_content)
+
+
+def config(html):
+    m = re.search(r'<script id="explorer-config" type="application/json">(.*?)</script>', html, re.S)
+    return json.loads(m.group(1))
+
+
+def test_home_and_health(client):
+    html = page(client, "/cells/")
+    assert "Test export" in html and "Test sections" in html and "nuclei" in html
+    assert page(client, "/cells/health/").startswith("ok: 2 dataset versions")
+
+
+def test_dataset_page(client):
+    html = page(client, "/cells/datasets/test-export/")
+    assert "Composition: cell types" in html and "pavement cell" in html and "T1FW" in html
+    assert "doi:10.0000/test" in html and "download/test-export.h5ad" in html
+    part = page(client, "/cells/datasets/test-export/1/markers/?labels=cell_type&label=ionocyte")
+    assert 'href="/cells/genes/1001/"' in part  # gene1 is the ionocytes' planted marker
+    page(client, "/cells/datasets/nope/1/", 404)
+
+
+def test_gene_search(client):
+    for q in ("vgll3", "VGLL3", "LOC100", "100", ens(1)):
+        r = client.get("/cells/genes/", {"q": q, "go": "1"})
+        assert r.status_code in (200, 302)
+        assert ("/cells/genes/100/" in r.get("Location", "")) or ">vgll3<" in r.content.decode(), q
+    html = page(client, "/cells/genes/?q=atp1a1a")  # a zebrafish ortholog's name, by prefix
+    assert 'href="/cells/genes/1000/"' in html
+    assert "No gene matches" in page(client, "/cells/genes/?q=zzzz")
+
+
+def test_gene_page_with_its_copy(client):
+    html = page(client, "/cells/genes/100/")
+    assert 'href="/cells/genes/200/"' in html and "AORe" in html  # the Ss4R copy, LOC200
+    assert html.count("<svg") >= 3  # the dot plot, and a copy-against-copy scatter per dataset
+    assert "Test export · cell types" in html and "Test sections" in html
+    part = page(client, "/cells/genes/100/in/test-export/1/")
+    assert "By timepoint" in part and "T8FW" in part and "Pseudobulk by sample" in part
+    part = page(client, "/cells/genes/100/in/test-sections/1/?condition=region")
+    assert "By region" in part
+    page(client, f"/cells/genes/{ens(4)}/in/test-export/1/", 404)  # an Ensembl-only gene the export doesn't have
+    assert "Test sections" in page(client, f"/cells/genes/{ens(4)}/")  # ... but the sections do
+
+
+def test_pseudobulk_cpm(root):
+    ds = data.dataset("test-export")
+    rows = data.pseudobulk(ds, "LOC100", "100", "cell_type")
+    r = next(r for r in rows if r["sample"] == "T1_A1" and r["label"] == "ionocyte")
+    assert r["n_cells"] == 20 and r["timepoint"] == "T1FW"
+    assert abs(r["log2cpm"] - __import__("math").log2(r["count"] * 1e6 / r["total_counts"] + 1)) < 1e-9
+
+
+def test_explorer_config(client):
+    cfg = config(page(client, "/cells/explore/test-export/1/?gene=200&gene2=100&hl=ionocyte"))
+    assert cfg["store"] == "/cells/data/datasets/test-export/1/cells.zarr/"
+    assert cfg["primary"] == "cell_type" and cfg["dataset"]["units"] == "nuclei"
+    cols = {c["name"]: c for c in cfg["columns"]}
+    assert cols["cell_type"]["categories"] == ["pavement cell", "ionocyte", "T cell"]
+    assert cols["timepoint"]["ordinal"] is True and cols["sample"]["kind"] == "sample"
+    assert cfg["initial"]["gene"]["feature_id"] == "LOC200" and cfg["initial"]["highlight"] == ["ionocyte"]
+    assert len(cfg["palette"]["categorical"]) == 8 and cfg["palette"]["scatter_max"] == 3
+    cfg = config(page(client, "/cells/explore/test-sections/1/"))
+    emb = {e["name"]: e for e in cfg["embeddings"]}
+    assert emb["spatial"]["facet"] == "section" and emb["umap"]["facet"] == "section"  # Space Ranger's own UMAPs
+    assert client.get("/cells/explore/test-export/").status_code == 302
+
+
+def test_feature_api(client):
+    got = json.loads(page(client, "/cells/api/datasets/test-export/1/features/?q=vgll3"))["features"]
+    assert got[0]["feature_id"] == "LOC100" and got[0]["web_index"] >= 0
+    got = json.loads(page(client, "/cells/api/datasets/test-export/1/features/?genes=vgll3%0AVGLL3%0Anotagene"))
+    assert [f["feature_id"] for f in got["features"]] == ["LOC100", "LOC100"] and got["missing"] == ["notagene"]
+    got = json.loads(page(client, "/cells/api/datasets/test-export/1/features/?q=mystery"))["features"]
+    assert got and got[0]["key"] is None  # unmapped, but found by its own name
+    assert json.loads(page(client, "/cells/api/genes/?q=vgll3"))["genes"][0]["key"] == "100"
+
+
+def test_data_files(client, root):
+    body = page(client, "/cells/data/datasets/test-export/1/cells.zarr/.zmetadata")
+    assert b'"X/.zarray"' in body
+    page(client, "/cells/data/../catalog.json", 404)
+    page(client, "/cells/data/%2e%2e/%2e%2e/etc/passwd", 404)
+    settings.CELLPORTAL_SERVE_DATA = False
+    try:
+        page(client, "/cells/data/catalog.json", 404)
+    finally:
+        settings.CELLPORTAL_SERVE_DATA = True

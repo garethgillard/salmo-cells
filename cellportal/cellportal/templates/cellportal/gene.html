@@ -1,0 +1,51 @@
+{% extends "cellportal/base.html" %}
+{% block title %}{{ labels.0 }}{% endblock title %}
+{% block page %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small"><li class="breadcrumb-item"><a href="{% url 'cellportal:genes' %}">Genes</a></li>
+  <li class="breadcrumb-item active">{{ labels.0 }}</li></ol></nav>
+<h1 class="h3">{{ g.label|default:key }} {% if g.description %}<small class="sc-muted fw-normal">{{ g.description }}</small>{% endif %}</h1>
+<table class="table table-sm sc-table sc-gene-meta">
+  {% if g %}
+  <tr><th scope="row">Location</th><td>{{ g.chrom }}:{{ g.start|floatformat:"0g" }}–{{ g.end|floatformat:"0g" }} ({{ g.strand }}), Ssal_v3.1 · {{ g.biotype|default:"" }}</td></tr>
+  <tr><th scope="row">IDs</th><td>{% if g.ncbi_gene_id %}NCBI GeneID <a href="https://www.ncbi.nlm.nih.gov/gene/{{ g.ncbi_gene_id }}" rel="noreferrer">{{ g.ncbi_gene_id }}</a>{% endif %}
+    {% if g.ensembl_id %}· Ensembl {% for e in g.ensembl_id_list %}<a href="https://www.ensembl.org/Salmo_salar/Gene/Summary?g={{ e }}" rel="noreferrer">{{ e }}</a> {% endfor %}{% endif %}</td></tr>
+  <tr><th scope="row">Orthologs</th><td>{% if g.zebrafish %}zebrafish {{ g.zebrafish }}{% endif %}{% if g.zebrafish and g.human %} · {% endif %}{% if g.human %}human {{ g.human }}{% endif %}
+    {% if not g.zebrafish and not g.human %}<span class="sc-muted">none in Ensembl Compara</span>{% endif %}</td></tr>
+  <tr><th scope="row">Ss4R copy</th><td>{% for c in copies %}<a href="{% url 'cellportal:gene' c.key %}">{{ c.display }}</a> ({{ c.chrom }}{% if c.class %}, {{ c.class }}{% endif %}){% if not forloop.last %} · {% endif %}{% empty %}<span class="sc-muted">none recorded (AQUA-FAANG salmon-trout clades)</span>{% endfor %}</td></tr>
+  {% else %}
+  <tr><td>Key {{ key }} is not in the current genes release (an older annotation's GeneID, or an unmapped feature); the
+    datasets that measured it are shown below.</td></tr>
+  {% endif %}
+</table>
+
+{% if missing %}
+<p>This gene is not detected in any published dataset.</p>
+{% else %}
+<h2 class="h5 mt-4">Across datasets{% if copies %}, with its Ss4R copy{% endif %}</h2>
+<p class="sc-small">Each dataset's cell types (its primary label set). Dot size: share of cells expressing the gene; colour: mean
+  log-normalised expression, on one scale for the whole plot so the two copies compare directly.</p>
+<div class="sc-scroll">{{ atlas }}</div>
+<details class="sc-tableview"><summary>Table</summary>
+  <div class="table-responsive"><table class="table table-sm sc-table sc-num">
+    <thead><tr><th scope="col">Dataset</th><th scope="col">Label</th><th scope="col">Cells</th>
+      {% for l in labels %}<th scope="col">{{ l }}: % expressing</th><th scope="col">{{ l }}: mean</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in table %}<tr><td>{{ r.dataset.id }}</td><td>{{ r.label }}</td><td>{{ r.n }}</td>
+      {% for v in r.values %}<td>{% if v %}{% widthratio v.1 1 100 %}{% else %}–{% endif %}</td><td>{% if v %}{{ v.0|floatformat:2 }}{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+
+{% if pairs %}
+<h2 class="h5 mt-4">The two copies, cell type by cell type</h2>
+<p class="sc-small">One dot per cell type: mean expression of {{ labels.0 }} (across) against {{ labels.1 }} (up). Cell types off
+  the diagonal express one copy more than the other; the three furthest from it are named.</p>
+<div class="d-flex flex-wrap gap-4">{% for p in pairs %}<figure class="m-0"><figcaption class="sc-small">{{ p.ds.meta.title }}</figcaption>{{ p.svg }}</figure>{% endfor %}</div>
+{% endif %}
+
+{% for s in sections %}
+<section class="mt-4 sc-section">
+  <h2 class="h5">{{ s.ds.meta.title }} <a class="btn btn-sm btn-outline-primary ms-2" href="{{ s.explore }}">Open in the explorer</a></h2>
+  <div hx-get="{{ s.url }}" hx-trigger="revealed" hx-swap="outerHTML"><p class="sc-small sc-muted">Loading…</p></div>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock page %}
