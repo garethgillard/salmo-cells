@@ -163,9 +163,11 @@ def test_atlas_editor(client, root, tmp_path, monkeypatch):
 def test_home_examples_and_thumbnails(client, monkeypatch):
     from cellportal import views
     monkeypatch.setattr(views, "EXAMPLES", [("Ionocytes", "gene1 marks them", "test-export", {"gene": "1001"}),
-                                            ("Unpublished", "dropped", "no-such-dataset", {"gene": "1"})])
+                                            ("Unpublished", "dropped", "no-such-dataset", {"gene": "1"}),
+                                            ("vgll3", "a gene's page", None, "100")])
     html = page(client, "/cells/")
     assert 'href="/cells/explore/test-export/1/?gene=1001"' in html and "Unpublished" not in html
+    assert 'href="/cells/genes/100/"' in html
     assert 'src="/cells/datasets/test-export/1/thumb.svg"' in html and "curated markers" in html
     r = client.get("/cells/datasets/test-export/1/thumb.svg")
     assert r.status_code == 200 and r["Content-Type"] == "image/svg+xml"

@@ -37,8 +37,10 @@ def _common(request):
 
 
 # The home page's examples: a gene in a dataset that shows a result at once (G, 2026-11-18: show off the explorer).
-# Each is (title, what it shows, dataset, explorer query); a dataset that is not published drops its example.
+# Each is (title, what it shows, dataset, explorer query), or (title, what it shows, None, gene key) for a gene's page
+# across the datasets; a dataset that is not published drops its example.
 EXAMPLES = [
+    ("T cells in five tissues", "cd3e across the datasets, beside its Ss4R copy", None, "100136516"),
     ("Interrenal cells", "cyp11c1, the cortisol enzyme, marks them in the head kidney", "headkidney-nuclei-andresen2024",
      {"gene": "100136945"}),
     ("ISA virus", "the virus's HE gene: which head kidney cells carry it", "headkidney-isav-andresen2025",
@@ -58,9 +60,11 @@ def home(request):
     have = {d.id: d for d in ds}
     examples = []
     for title, what, dsid, q in EXAMPLES:
-        if dsid in have:
+        if dsid is None:
+            examples.append({"title": title, "what": what, "icon": "gene", "url": reverse("cellportal:gene", args=[q])})
+        elif dsid in have:
             d = have[dsid]
-            examples.append({"title": title, "what": what,
+            examples.append({"title": title, "what": what, "icon": "explore",
                              "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q, doseq=True)})
     terms = data.terms()
     return render(request, "cellportal/home.html", {
