@@ -16,6 +16,10 @@ a { color: #1c5cab; }
 .sc-nav { background: var(--sc-surface); border-bottom: 1px solid var(--sc-grid); }
 .sc-nav .navbar-brand { font-weight: 600; }
 .sc-search input { min-width: 18rem; }
+@media (max-width: 767.98px) {  /* a narrow window: the links stay in one row, the search goes below them */
+  .sc-search { flex: 1 1 100%; margin-top: 0.25rem; }
+  .sc-search input { min-width: 0; flex: 1; }
+}
 .sc-small { font-size: 0.85rem; }
 .sc-muted { color: var(--sc-muted); }
 .sc-prose { max-width: 52rem; }
@@ -53,6 +57,11 @@ svg.chart .hit:hover circle:last-child { stroke: var(--sc-ink); }
 .sc-field { display: block; font-size: 0.85rem; color: var(--sc-ink-2); margin-bottom: 0.6rem; }
 .sc-field select, .sc-field input, .sc-field textarea { margin-top: 0.15rem; }
 .sc-main { min-width: 0; }
+.sc-tree .sc-depth-0 td:first-child { font-weight: 600; }
+.sc-tree .sc-depth-1 td:first-child { padding-left: 1.5rem; }
+.sc-tree .sc-depth-2 td:first-child { padding-left: 3rem; }
+.sc-badge-suggested { background: var(--sc-surface); color: var(--sc-ink-2); border: 1px solid var(--sc-ring); font-weight: 400; }
+.sc-genes a { white-space: nowrap; }
 .sc-sections { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .sc-section-card { display: flex; flex-direction: column; gap: 0.25rem; width: 15rem; font-size: 0.85rem; color: var(--sc-ink);
   text-decoration: none; }

@@ -4,21 +4,43 @@ What's next, then what was built (ticked when built and tested). The specs are i
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
 ## Where things stand (2026-11-17)
-- The repository is `garethgillard/salmo-cells` (private). `main` has P1, P2 (PR #1), P3, the tissue view (PR #2), and
-  the demo's deploy script (PRs #3 and #5).
-- The prototype runs at https://158-39-75-9.sslip.io/cells/ (deployed 2026-11-17 from main at c68aec4). It sits
-  beside salmo-snp's demo on its NREC VM. salmo-snp kept its routes and service and answered as fast as before the
-  deploy (health in about 40 ms). salmo-cells yields to it: Nice=10, at most 600 MB (about 115 MB in use), and
-  DuckDB at 256 MB and one thread. Redeploy from G's Mac with `bash cellportal/deploy/nrec.sh nrec`, and again after
-  salmo-snp's own nrec.sh, which rewrites the Caddyfile.
-- salmo-snp's portal process had used about two-thirds of the VM's single CPU over the 32 hours to 2026-11-17
-  (21 h of CPU), with no jobs queued: worth a look in salmo-snp.
-- The local data root `data/published/` holds genes release `salmon-2026-11-17` and both example datasets, version 1.
-  The sections were rebuilt for P3 (outlines in `cells.zarr`, both tissue images).
+- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P3 and the demo's deploy script. P4, the
+  atlas, is on branch `p4-atlas`.
+- The prototype (P1 to P3) runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM.
+  Redeploy from G's Mac with `bash cellportal/deploy/nrec.sh nrec` when G asks, and again after salmo-snp's own nrec.sh.
+- The local data root `data/published/` holds genes release `salmon-2026-11-17`, the gill dataset versions 1 and 2
+  (v2: the paper's cluster names), the HD sections version 1, and atlas release 0.1.
 - Next:
-  - G and colleagues try the demo; G answers #26 to #34 where possible, and finds the Loupe file with the manual HD
-    annotations (#27);
-  - then the atlas (P4).
+  - G reviews the atlas: the vocabulary (celldata/atlas/celltypes.yaml), the 84 suggested mappings, the gill cluster
+    names (#26a), and #36 to #39;
+  - the editor (#39), then P5 (automatic annotation from the atlas);
+  - G answers #26, #27 and #32 to #34; the Loupe file with the manual HD annotations.
+
+## P4: the atlas (2026-11-17, branch p4-atlas)
+- [x] G's answers: vocabulary from CL and ZFA drafted by Claude (#12), CAS rules for curated markers (#19), the gill
+  clusters matched to the paper's names (#26a), suggested terms for the HD clusters (#35).
+- [x] The gill's 20 clusters named from West et al. 2021 (Figure 1C: each name's marker and count), as the label set
+  `cell_type` (dataset version 2). The evidence for each match is in the dataset's yaml; four rest on weaker evidence.
+- [x] Vocabulary v0 (`celldata/atlas/celltypes.yaml`): 34 terms in 6 lineages (epithelial, endothelial, connective
+  tissue, muscle, neural, hematopoietic), CL and ZFA IDs checked at EBI's OLS. Pavement, pillar and accessory cells,
+  and the freshwater and seawater ionocytes, are salmonid or teleost terms without a CL match.
+- [x] Crosswalks: the gill's 20 labels and the HD sections' 64 graph clusters mapped to terms, each with its markers
+  in the data, a rationale and a match (exact, broader, narrower, uncertain); all suggested, none reviewed.
+- [x] Curated markers: six, from the West et al. text (cd3e, flt3, csf1ra, slc12a2 twice, slc26a6l2), each with its
+  DOI and evidence type.
+- [x] `celldata atlas check | build | import-cas`; atlas release 0.1: terms, crosswalk, curated and computed markers,
+  and each dataset's annotation as a CAS file (`cas/<dataset>.cas.json`); `catalog.json` lists atlas releases.
+- [x] The portal:
+  - "Cell types": the vocabulary as a tree;
+  - a page per cell type: its definition, links, the labels mapped to it and below it (with their evidence and a
+    link to them in the explorer), curated markers, computed markers with their Ss4R copies, and references;
+  - the dataset page names each label's atlas cell type;
+  - the explorer colours, names and splits violins by "atlas cell type" and "atlas lineage";
+  - the nav stays in one row on a narrow screen.
+- [x] Checked in the browser: haemoglobins and ferritin (fth1a) mark erythrocytes in both datasets, their Ss4R copies
+  too; the head2 section coloured by atlas lineage shows the brain (neural), muscle and connective tissue.
+- [x] Tests: 16 for celldata (4 for the atlas: release, checks, CAS round trip, import) and 12 for the portal.
+- [ ] The editor (#39); AUROC for the computed markers (#36); validating the CAS files (#38); G's review.
 
 ## P3: the tissue view (2026-11-17)
 - [x] The H&E under each section's cells: Space Ranger's lowres image first, then the hires one (2.5 µm per pixel),

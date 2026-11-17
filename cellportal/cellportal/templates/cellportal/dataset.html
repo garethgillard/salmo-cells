@@ -54,8 +54,9 @@
 <p class="sc-small">Share of each sample's {{ ds.units }} in each label (darker = larger share).
   {% if label_sets|length > 1 %}Label set: {% for k, name in label_sets %}{% if k == label_set %}<strong>{{ name }}</strong>{% else %}<a href="?labels={{ k }}#composition">{{ name }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}{% endif %}</p>
 <div class="table-responsive sc-scroll"><table class="table table-sm sc-heat">
-  <thead><tr><th scope="col">Label</th>{% for s in samples %}<th scope="col">{{ s }}</th>{% endfor %}<th scope="col">All</th></tr></thead>
+  <thead><tr><th scope="col">Label</th>{% if mapped %}<th scope="col">Atlas cell type</th>{% endif %}{% for s in samples %}<th scope="col">{{ s }}</th>{% endfor %}<th scope="col">All</th></tr></thead>
   <tbody>{% for r in composition %}<tr><th scope="row">{{ r.label }}</th>
+    {% if mapped %}<td class="sc-small">{% if r.term %}<a href="{% url 'cellportal:celltype' r.term.0 %}">{{ r.term.1 }}</a>{% endif %}</td>{% endif %}
     {% for c in r.cells %}<td style="background:{{ c.fill }};color:{{ c.ink }}" title="{{ r.label }}: {{ c.n }} {{ ds.units }}">{{ c.pct }}</td>{% endfor %}
     <td class="sc-muted">{{ r.n|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
 </table></div>

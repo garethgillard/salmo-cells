@@ -1,8 +1,9 @@
 """`celldata publish` and `celldata catalog`: put releases into a data root, the folder Apache serves.
 
-<root>/catalog.json            every dataset version and genes release, with the catalogue fields (the portal reads it)
+<root>/catalog.json            every dataset version, genes release and atlas release (the portal reads it)
 <root>/datasets/<id>/<version>/
 <root>/genes/<version>/
+<root>/atlas/<version>/
 A release is checked against its SHA256SUMS before it is copied, and the copy after. To put a local root on the
 server: rsync -a --delete <root>/ <server>:<data folder>/ (AGENTS.md "Publishing").
 """
@@ -24,8 +25,10 @@ def publish(release, root):
     bad = check_sums(release)
     if bad:
         raise SystemExit(f"{release}: {len(bad)} files don't match SHA256SUMS (e.g. {bad[0]}): rebuild it")
-    dest = root / ("datasets" if m["kind"] == "dataset" else "genes")
-    dest = dest / m["id"] / str(m["version"]) if m["kind"] == "dataset" else dest / str(m["version"])
+    if m["kind"] == "dataset":
+        dest = root / "datasets" / m["id"] / str(m["version"])
+    else:  # genes or atlas
+        dest = root / m["kind"] / str(m["version"])
     if dest.resolve() != release.resolve():
         if dest.exists():
             shutil.rmtree(dest)
@@ -60,8 +63,9 @@ def catalog(root):
             latest[d["id"]] = d
     for d in datasets:
         d["latest"] = latest[d["id"]] is d
-    genes = [{"version": json.loads(mf.read_text())["version"], "path": mf.parent.relative_to(root).as_posix() + "/"}
-             for mf in sorted(root.glob("genes/*/manifest.json"))]
-    cat = {"schema": 1, "updated": today(), "datasets": datasets, "genes": genes}
+    genes, atlas = ([{"version": json.loads(mf.read_text())["version"], "path": mf.parent.relative_to(root).as_posix() + "/"}
+                     for mf in sorted(root.glob(f"{kind}/*/manifest.json"), key=lambda p: _natural(p.parent.name))]
+                    for kind in ("genes", "atlas"))
+    cat = {"schema": 1, "updated": today(), "datasets": datasets, "genes": genes, "atlas": atlas}
     (root / "catalog.json").write_text(json.dumps(cat, indent=1) + "\n")
     return cat

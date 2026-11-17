@@ -1,0 +1,13 @@
+# Curated (canonical) markers of the atlas terms: genes known to mark a cell type from the literature or from
+# experiments, kept apart from the markers found in each dataset (CAS's canonical_marker_genes; G, 2026-11-17:
+# DECISIONS #19). Each needs a DOI and an evidence type: salmonid_in_situ, salmonid_ihc, teleost_literature,
+# zebrafish_homology or mammal_homology. key is the gene key (NCBI GeneID, or the Ensembl ID for an Ensembl-only gene);
+# symbol is for people. direction: + (expressed) or - (absent). Seeded on 2026-11-17 with the markers the West et al.
+# 2021 text names as classical or typical for its cell types; G and curators add the rest.
+term	key	symbol	direction	evidence	doi	note	curator	date
+t-cell	100136516	cd3e	+	teleost_literature	10.3389/fimmu.2021.669889	West et al. 2021: the classical T cell marker by which they identified their gill T cells (Atlantic salmon, snRNA-seq)	Claude	2026-11-17
+dendritic-cell	106579503	flt3	+	teleost_literature	10.3389/fimmu.2021.669889	West et al. 2021: a marker by which they identified their dendritic-like cells (Atlantic salmon gill)	Claude	2026-11-17
+monocyte	106611874	csf1ra	+	teleost_literature	10.3389/fimmu.2021.669889	West et al. 2021: a monocyte marker (csf1r) by which they identified their monocyte-like cells (Atlantic salmon gill)	Claude	2026-11-17
+freshwater-ionocyte	100136908	slc12a2	+	teleost_literature	10.3389/fimmu.2021.669889	West et al. 2021: NKCC1, shared by their freshwater and seawater mitochondrion-rich cells (Atlantic salmon gill)	Claude	2026-11-17
+seawater-ionocyte	100136908	slc12a2	+	teleost_literature	10.3389/fimmu.2021.669889	West et al. 2021: NKCC1, shared by their freshwater and seawater mitochondrion-rich cells (Atlantic salmon gill)	Claude	2026-11-17
+accessory-cell	106600630	slc26a6l2	+	teleost_literature	10.3389/fimmu.2021.669889	West et al. 2021: an apical Cl-/HCO3- exchanger marks their accessory cells (Atlantic salmon gill); slc26a6l2 is the exchanger these cells express here (Claude's match: the gene's name is not in the text)	Claude	2026-11-17

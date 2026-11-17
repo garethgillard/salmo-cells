@@ -1,0 +1,262 @@
+# The salmo-cells cell type vocabulary: the atlas terms, as lineage -> type -> subtype.
+#
+# Version 0 was drafted by Claude on 2026-11-17 (G, 2026-11-17: DECISIONS #12). It holds the cell types that the two
+# example datasets need, taken from the Cell Ontology (CL) and the zebrafish anatomy ontology (ZFA), with the
+# salmonid or teleost gill cell types those ontologies lack (pavement, pillar and accessory cells, and the freshwater
+# and seawater types of ionocyte) added under a CL term. Every term is provisional until G reviews it.
+#
+# Each term:
+#   id          a stable slug, never reused (a renamed term keeps its id)
+#   name        the name shown on the portal
+#   parent      the term above it; a lineage has none
+#   cl, zfa     the matching CL and ZFA terms, only where they are the same cell type (IDs and labels checked at
+#               EBI's Ontology Lookup Service on 2026-11-17). Their own definitions are on their pages
+#   definition  short, in our words
+#   synonyms    other names, including the abbreviations papers use
+#   status      provisional or reviewed (G)
+version: 0
+terms:
+  # Epithelial cells
+  - id: epithelial-cell
+    name: epithelial cell
+    cl: CL:0000066
+    zfa: ZFA:0009034
+    definition: A cell of an epithelium, the sheets of cells that cover the body and line its surfaces and cavities.
+    status: provisional
+  - id: epidermal-cell
+    name: epidermal cell
+    parent: epithelial-cell
+    cl: CL:0000362
+    zfa: ZFA:0009183
+    definition: A cell of the epidermis, the skin's outer epithelium, which in fish is living to the surface and covered in mucus.
+    synonyms: [cell of epidermis]
+    status: provisional
+  - id: pavement-cell
+    name: pavement cell
+    parent: epithelial-cell
+    definition: The flat epithelial cell that covers most of the gill filaments and lamellae, where gases are exchanged.
+    synonyms: [PVC, gill pavement cell]
+    status: provisional
+  - id: ionocyte
+    name: ionocyte
+    parent: epithelial-cell
+    cl: CL:0005006
+    zfa: ZFA:0005323
+    definition: An epithelial cell rich in mitochondria and ion pumps that moves ions between the water and the blood.
+    synonyms: [mitochondrion-rich cell, MRC, chloride cell]
+    status: provisional
+  - id: freshwater-ionocyte
+    name: freshwater-type ionocyte
+    parent: ionocyte
+    definition: A gill ionocyte of the freshwater type, which takes ions up from the water (Na+ in exchange for H+, for example).
+    synonyms: [MRC (FW), freshwater mitochondrion-rich cell]
+    status: provisional
+  - id: seawater-ionocyte
+    name: seawater-type ionocyte
+    parent: ionocyte
+    definition: A gill ionocyte of the seawater type, which secretes Cl- through apical CFTR channels; it becomes common through smoltification.
+    synonyms: [MRC (SW), seawater mitochondrion-rich cell]
+    status: provisional
+  - id: accessory-cell
+    name: accessory cell
+    parent: epithelial-cell
+    definition: A gill epithelial cell that sits beside an ionocyte, at the base of the lamellae.
+    synonyms: [AC]
+    status: provisional
+  - id: goblet-cell
+    name: goblet cell
+    parent: epithelial-cell
+    cl: CL:0000160
+    zfa: ZFA:0009094
+    definition: An epithelial cell that secretes mucus.
+    synonyms: [mucous cell, GC]
+    status: provisional
+  - id: neuroepithelial-cell
+    name: neuroepithelial cell
+    parent: epithelial-cell
+    cl: CL:0000098
+    definition: A chemosensory epithelial cell of the gill filaments that senses oxygen and other stimuli and is innervated.
+    synonyms: [NEC, sensory epithelial cell]
+    status: provisional
+  - id: basal-cell
+    name: basal cell
+    parent: epithelial-cell
+    cl: CL:0000646
+    definition: An undifferentiated cell of an epithelium's basal layer that renews the epithelium.
+    synonyms: [non-differentiated cell, NDC]
+    status: provisional
+  - id: hepatocyte
+    name: hepatocyte
+    parent: epithelial-cell
+    cl: CL:0000182
+    zfa: ZFA:0009111
+    definition: The main cell of the liver.
+    status: provisional
+  - id: kidney-epithelial-cell
+    name: kidney epithelial cell
+    parent: epithelial-cell
+    cl: CL:0002518
+    definition: An epithelial cell of the kidney's tubules.
+    status: provisional
+
+  # Endothelial cells
+  - id: endothelial-cell
+    name: endothelial cell
+    cl: CL:0000115
+    zfa: ZFA:0009065
+    definition: A cell of the endothelium, which lines the blood and lymph vessels.
+    status: provisional
+  - id: pillar-cell
+    name: pillar cell
+    parent: endothelial-cell
+    definition: The structural cell of the gill lamellae whose flanges line the blood spaces and hold the lamella's two sides apart (not CL's pillar cell, which is of the cochlea).
+    synonyms: [PC, gill pillar cell]
+    status: provisional
+  - id: lymphatic-endothelial-cell
+    name: lymphatic endothelial cell
+    parent: endothelial-cell
+    cl: CL:0002138
+    definition: An endothelial cell of a lymphatic vessel.
+    synonyms: [endothelial cell of lymphatic vessel, LEC]
+    status: provisional
+
+  # Connective tissue cells
+  - id: connective-tissue-cell
+    name: connective tissue cell
+    cl: CL:0002320
+    definition: A cell of the connective tissues, which support and bind the other tissues.
+    status: provisional
+  - id: fibroblast
+    name: fibroblast
+    parent: connective-tissue-cell
+    cl: CL:0000057
+    zfa: ZFA:0009026
+    definition: A connective tissue cell that makes the extracellular matrix, collagens above all.
+    status: provisional
+  - id: chondrocyte
+    name: chondrocyte
+    parent: connective-tissue-cell
+    cl: CL:0000138
+    zfa: ZFA:0009084
+    definition: A cell of cartilage.
+    synonyms: [cartilage cell]
+    status: provisional
+  - id: osteoblast
+    name: osteoblast
+    parent: connective-tissue-cell
+    cl: CL:0000062
+    zfa: ZFA:0009031
+    definition: A cell that makes bone matrix.
+    status: provisional
+
+  # Muscle cells
+  - id: muscle-cell
+    name: muscle cell
+    cl: CL:0000187
+    definition: A contractile cell.
+    synonyms: [myocyte, muscle fibre]
+    status: provisional
+  - id: fast-muscle-cell
+    name: fast muscle cell
+    parent: muscle-cell
+    cl: CL:0000190
+    zfa: ZFA:0009117
+    definition: A fast-twitch (white) skeletal muscle fibre; in fish it makes up most of the myotome.
+    synonyms: [white muscle fibre, fast muscle fibre]
+    status: provisional
+  - id: slow-muscle-cell
+    name: slow muscle cell
+    parent: muscle-cell
+    cl: CL:0000189
+    zfa: ZFA:0009116
+    definition: A slow-twitch (red) skeletal muscle fibre, rich in mitochondria; in fish it forms a thin layer under the skin.
+    synonyms: [red muscle fibre, slow muscle fibre]
+    status: provisional
+  - id: cardiac-muscle-cell
+    name: cardiac muscle cell
+    parent: muscle-cell
+    cl: CL:0000746
+    zfa: ZFA:0009316
+    definition: A muscle cell of the heart.
+    synonyms: [cardiomyocyte]
+    status: provisional
+
+  # Neural cells
+  - id: neural-cell
+    name: neural cell
+    cl: CL:0002319
+    definition: A cell of the nervous system.
+    status: provisional
+  - id: neuron
+    name: neuron
+    parent: neural-cell
+    cl: CL:0000540
+    zfa: ZFA:0009248
+    definition: An electrically excitable cell that signals to other cells through synapses.
+    synonyms: [nerve cell]
+    status: provisional
+  - id: glial-cell
+    name: glial cell
+    parent: neural-cell
+    cl: CL:0000125
+    definition: A non-neuronal cell of the nervous system that supports neurons.
+    synonyms: [glia]
+    status: provisional
+  - id: radial-glial-cell
+    name: radial glial cell
+    parent: glial-cell
+    cl: CL:0000681
+    zfa: ZFA:0009292
+    definition: A glial cell with a long radial process that is also a neural stem cell; in fish many persist in the adult brain.
+    status: provisional
+  - id: myelinating-glial-cell
+    name: myelinating glial cell
+    parent: glial-cell
+    cl: CL:4023154
+    definition: A glial cell that wraps axons in myelin (oligodendrocytes in the brain and spinal cord, Schwann cells in nerves).
+    status: provisional
+
+  # Blood and immune cells
+  - id: hematopoietic-cell
+    name: hematopoietic cell
+    cl: CL:0000988
+    definition: A blood cell, or a cell that gives rise to blood cells.
+    status: provisional
+  - id: erythrocyte
+    name: erythrocyte
+    parent: hematopoietic-cell
+    cl: CL:0000232
+    zfa: ZFA:0009256
+    definition: A red blood cell; in fish it keeps its nucleus.
+    synonyms: [red blood cell, RBC]
+    status: provisional
+  - id: leukocyte
+    name: leukocyte
+    parent: hematopoietic-cell
+    cl: CL:0000738
+    definition: A white blood cell (an immune cell).
+    synonyms: [white blood cell, immune cell]
+    status: provisional
+  - id: t-cell
+    name: T cell
+    parent: leukocyte
+    cl: CL:0000084
+    zfa: ZFA:0009046
+    definition: A lymphocyte that matures in the thymus and carries a T cell receptor.
+    synonyms: [T lymphocyte]
+    status: provisional
+  - id: dendritic-cell
+    name: dendritic cell
+    parent: leukocyte
+    cl: CL:0000451
+    zfa: ZFA:0009209
+    definition: An antigen-presenting immune cell that activates T cells.
+    synonyms: [DC]
+    status: provisional
+  - id: monocyte
+    name: monocyte
+    parent: leukocyte
+    cl: CL:0000576
+    zfa: ZFA:0009265
+    definition: A myeloid white blood cell that gives rise to macrophages.
+    status: provisional

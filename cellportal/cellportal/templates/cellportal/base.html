@@ -1,11 +1,12 @@
 {% extends "salmobase/base.html" %}{% load static %}
 {% block head %}<link href="{% static 'cellportal/style.css' %}?v={{ portal_version }}" rel="stylesheet">{% block page_head %}{% endblock page_head %}{% endblock head %}
 {% block content %}
-<nav class="navbar navbar-expand-md navbar-light sc-nav">
+<nav class="navbar navbar-expand navbar-light sc-nav">
   <div class="container-fluid">
     <a class="navbar-brand" href="{% url 'cellportal:home' %}">salmo-cells</a>
     <ul class="navbar-nav me-auto">
       <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:home' %}#datasets">Datasets</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:celltypes' %}">Cell types</a></li>
       <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:genes' %}">Genes</a></li>
       <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:about' %}">About</a></li>
     </ul>

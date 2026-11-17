@@ -1,8 +1,9 @@
 # West et al. 2021: Atlantic salmon gill single-nucleus RNA-seq through smoltification and a seawater challenge.
 # The files: West_et_al_snRNAseq.rds (the authors' Seurat object), read from data/submissions/gill-smolt-west2021/.
-# status: provisional. The cluster names (the paper's 20 clusters), the timepoint names and the licence are to confirm.
+# status: provisional. The timepoint names and the licence are to confirm, and the cluster names below (DECISIONS #26).
+# Version 2 (2026-11-17) adds the paper's names for the 20 clusters as the label set `cell_type`.
 id: gill-smolt-west2021
-version: 1
+version: 2
 status: provisional
 title: Atlantic salmon gill through smoltification and seawater transfer (snRNA-seq)
 description: >-
@@ -21,6 +22,39 @@ conditions:
   timepoint: {column: orig.ident, order: [T1, T2, T3, T4], ordinal: true}
 labels:
   - {name: author_clusters, column: seurat_clusters}
+  # The paper's names for the clusters (West et al. 2021, Figure 1C: its 20 cell types, each with a marker gene and a
+  # nucleus count), matched to seurat_clusters by Claude on 2026-11-17 (DECISIONS #26a; G to confirm). Each cluster
+  # carries the figure's marker for its name in more nuclei than any other cluster (share expressing), and most match
+  # the figure's count to within 25 nuclei. Clusters 5, 6, 9 and 16 rest on weaker evidence (noted below). The order is
+  # the figure's (its dendrogram).
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: Pavement cells             # the largest cluster (figure: an uncharacterised marker); rhcgl1, abca12
+      1: Erythrocytes               # haemoglobins in 81% (hbb)
+      2: T cells                    # cd3e; falls with smoltification, as the paper's immune clusters do
+      3: MRCs (FW)                  # slc12a2 (NKCC1) in 61%, Na+/K+-ATPase and slc9a3 (NHE3)
+      4: Vascular cells (1)         # sema5b; 1,499 nuclei (figure 1,500)
+      5: Epithelial cells (1)       # gdpd2 in 26% (weaker: 10% in cluster 6)
+      6: Non-differentiated cells   # basal keratins (krt15, krt4, krt1-19d); the paper's desmosome signature (weaker)
+      7: Goblet cells               # gne in 76%, agr2
+      8: Vascular cells (2)         # psd2 in 52%; rises from T2 to T3, as the paper reports
+      9: Pillar cells               # col5a1 in 66% and many collagens (weaker: col5a1 also in 74% of cluster 16)
+      10: Vascular cells (3)        # cldn5a, rhag
+      11: Neuroepithelial cells     # trpv6 in 92%
+      12: Lymphatic cells           # crfb4 (il10rb) in 44%; falls with smoltification
+      13: Monocytes                 # csf1ra in 55%
+      14: Dendritic cells           # flt3 in 48%
+      15: Epithelial cells (2)      # sox8 in 62%; 404 nuclei (figure 403)
+      16: MRCs (SW)                 # col4a1 (15%) and slc12a2 (14%), both highest outside cluster 3 (weaker)
+      17: Fibrocytes                # otospiralin (otos), as the paper describes
+      18: Accessory cells           # clcn2b in 65%, slc26a6l2 (the Cl-/HCO3- exchanger the paper names)
+      19: Vascular cells (4)        # cdh5, ramp2 (endothelial)
+    order: [Epithelial cells (2), Epithelial cells (1), Dendritic cells, T cells, Monocytes, Goblet cells,
+            Neuroepithelial cells, Vascular cells (4), Erythrocytes, Vascular cells (3), MRCs (SW), MRCs (FW),
+            Lymphatic cells, Accessory cells, Vascular cells (2), Pavement cells, Vascular cells (1), Fibrocytes,
+            Pillar cells, Non-differentiated cells]
+primary_label_set: cell_type
 embeddings: {umap: umap}
 publication:
   doi: 10.3389/fimmu.2021.669889
