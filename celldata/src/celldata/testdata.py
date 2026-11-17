@@ -227,9 +227,40 @@ def spaceranger_dataset(folder):
     return {"spec": path, "src": src, "sections": sections}
 
 
+def atlas_sources(folder):
+    """Atlas sources (celldata/atlas's layout) for the two test datasets: six terms in three lineages, both crosswalks
+    and one curated marker; returns the folder."""
+    folder = Path(folder)
+    (folder / "crosswalk").mkdir(parents=True, exist_ok=True)
+    terms = [
+        {"id": "epithelial-cell", "name": "epithelial cell", "cl": "CL:0000066", "definition": "A cell of an epithelium.", "status": "provisional"},
+        {"id": "pavement-cell", "name": "pavement cell", "parent": "epithelial-cell", "definition": "The gill's flat cell.", "status": "provisional"},
+        {"id": "ionocyte", "name": "ionocyte", "parent": "epithelial-cell", "cl": "CL:0005006", "zfa": "ZFA:0005323",
+         "synonyms": ["MRC", "chloride cell"], "definition": "An ion-pumping epithelial cell.", "status": "provisional"},
+        {"id": "hematopoietic-cell", "name": "hematopoietic cell", "cl": "CL:0000988", "definition": "A blood cell.", "status": "provisional"},
+        {"id": "t-cell", "name": "T cell", "parent": "hematopoietic-cell", "cl": "CL:0000084", "definition": "A lymphocyte.", "status": "reviewed"},
+        {"id": "muscle-cell", "name": "muscle cell", "cl": "CL:0000187", "definition": "A contractile cell.", "status": "provisional"},
+    ]
+    (folder / "celltypes.yaml").write_text(yaml.safe_dump({"version": 0, "terms": terms}, sort_keys=False))
+    head = "label_set\tlabel\tterm\tmatch\tstatus\tmarkers\trationale\tsource\tcurator\tdate\n"
+    src = "Test et al. (doi:10.0000/test)"
+    (folder / "crosswalk" / "test-export.tsv").write_text("# the test export's labels\n" + head + "".join(
+        f"cell_type\t{lab}\t{t}\texact\t{st}\t{mk}\tplanted\t{src}\ttester\t2026-11-17\n" for lab, t, st, mk in (
+            ("pavement cell", "pavement-cell", "suggested", "1000"), ("ionocyte", "ionocyte", "suggested", "1001,100"),
+            ("T cell", "t-cell", "reviewed", "1002,200"))))
+    (folder / "crosswalk" / "test-sections.tsv").write_text(head + "".join(
+        f"spaceranger_graphclust\t{lab}\t{t}\t{m}\tsuggested\t\tfrom the markers\tClaude\tClaude\t2026-11-17\n" for lab, t, m in (
+            ("head1:1", "muscle-cell", "exact"), ("body1:1", "muscle-cell", "exact"),
+            ("head1:2", "epithelial-cell", "uncertain"), ("body1:2", "epithelial-cell", "uncertain"))))
+    (folder / "markers.tsv").write_text("term\tkey\tsymbol\tdirection\tevidence\tdoi\tnote\tcurator\tdate\n"
+                                        "ionocyte\t1001\tgene1\t+\tteleost_literature\t10.0000/test\tplanted\ttester\t2026-11-17\n")
+    return folder
+
+
 def data_root(folder):
-    """A published data root with the test genes release and both test datasets; returns its path."""
-    from . import build, dataset, genes, publish  # here, so importing testdata stays light
+    """A published data root with the test genes release, both test datasets and an atlas release (0.1); returns its
+    path."""
+    from . import atlas, build, dataset, genes, publish  # here, so importing testdata stays light
     folder = Path(folder)
     genes_dir = folder / "genes" / "salmon-test"
     genes.build(gene_sources(folder / "raw"), genes_dir, "salmon-test")
@@ -240,4 +271,5 @@ def data_root(folder):
         spec = dataset.load_spec(fx["spec"])
         cells, report = dataset.check(spec, fx["src"], folder / "cache", gi)
         publish.publish(build.build(spec, cells, report, gi, folder / "build"), root)
+    publish.publish(atlas.build(atlas.load(atlas_sources(folder / "atlas")), root, folder / "build" / "atlas", "0.1"), root)
     return root

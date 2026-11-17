@@ -13,6 +13,9 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
 - `cellportal/`: the Django portal (the `salmo-cells` package). It reads a data root, renders the catalogue,
   dataset, gene and explorer pages, and runs no database. Its README says what runs on the server and what in the
   browser. `salmo-cells serve` runs it locally.
+- `celldata/atlas/`: the atlas sources (the vocabulary, each dataset's crosswalk of labels to terms, curated
+  markers), changed by PR and reviewed by G (CODEOWNERS); `celldata atlas build` makes an atlas release. Its README
+  says what each file holds.
 - `cellmap/` (P5): the annotation engine. It does not exist yet.
 - `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17).
 - `tools/check.sh`: what CI runs (pyflakes, then the tests).
@@ -57,7 +60,9 @@ Don't invent cell type names, hierarchies, marker evidence rules or thresholds. 
 and in docs/DECISIONS.md. Settings that are judgement calls live in `celldata/src/celldata/settings.yaml`; each
 release's manifest records the settings it was built with.
 
-Decided (G, 2026-11-17): DECISIONS.md "Answered" (#1 to #6, #8, #10).
+Decided (G, 2026-11-17): DECISIONS.md "Answered" (#1 to #6, #8, #10, #12, #19, #26a, #35). For the atlas (P4): the
+vocabulary is drafted by Claude from CL and ZFA and stays provisional until G reviews it; canonical markers follow CAS
+(a DOI and an evidence type each); Claude's mappings of clusters to terms are marked "suggested" until G reviews them.
 
 Provisional (chosen by Claude on 2026-11-17 so the prototype works; G to confirm, DECISIONS.md #11, #17, #18, #21 to #25
 and #28 to #34):
@@ -90,10 +95,12 @@ The real data (G's Mac, 2026-11-17). The gene sources were copied from salmo-snp
 ~/Desktop/salmobase/West_scRNA, `sections-visiumhd-2025` -> ~/Desktop/spatial):
 ```bash
 celldata genes build --version salmon-2026-11-17 && celldata publish data/build/genes/salmon-2026-11-17
-celldata build celldata/datasets/gill-smolt-west2021.yaml && celldata publish data/build/datasets/gill-smolt-west2021/1
+celldata build celldata/datasets/gill-smolt-west2021.yaml && celldata publish data/build/datasets/gill-smolt-west2021/2
 celldata build celldata/datasets/sections-visiumhd-2025.yaml && celldata publish data/build/datasets/sections-visiumhd-2025/1
+celldata atlas check && celldata atlas build --version 0.1 && celldata publish data/build/atlas/0.1
 ```
-That takes about 10 s for the genes, 20 s for the gill and 45 s for the four sections. `data/published/` is then the
+The gill is at version 2 (the paper's cluster names); version 1 stays published beside it. That takes about 10 s for
+the genes, 20 s for the gill, 90 s for the four sections and a few seconds for the atlas. `data/published/` is then the
 data root to serve or rsync. The portal on it:
 ```bash
 salmo-cells serve --data data/published --port 8010    # http://127.0.0.1:8010/cells/

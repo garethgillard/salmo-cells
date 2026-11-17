@@ -297,3 +297,113 @@ def downloads(ds):
     files = ds.manifest.get("files") or {}
     return [{"name": f, "size": n, "url": f"{ds.url}{f}"} for f, n in files.items()
             if f.startswith("download/") or f.endswith(".parquet") or f == "manifest.json"]
+
+
+# The atlas (P4: celldata atlas build) --------------------------------------------------------------------------------
+
+def atlas_dir():
+    """The newest atlas release in the root, or None."""
+    rels = sorted(catalog().get("atlas") or [], key=lambda a: _natural(a["version"]))
+    return root() / rels[-1]["path"] if rels else None
+
+
+def _a(name):
+    return lit(str(atlas_dir() / f"{name}.parquet"))
+
+
+def atlas_manifest():
+    d = atlas_dir()
+    return _json(d / "manifest.json") if d else None
+
+
+def gene_labels(keys):
+    """{key: the gene's label for people} from the genes release."""
+    keys = [k for k in keys if k]
+    if not keys or genes_dir() is None:
+        return {}
+    rows = sql(f"""SELECT g.key, g.label, o.zebrafish, o.human FROM read_parquet({_g('genes')}) g
+                   LEFT JOIN read_parquet({_g('orthologs')}) o USING (key) WHERE g.key IN (SELECT unnest($keys))""",
+               {"keys": keys})
+    return {r["key"]: display(r["label"], r["zebrafish"], r["human"]) for r in rows}
+
+
+def terms():
+    """{id: term} in the vocabulary's order. Each term has its children, and its labels and cells, counting those
+    mapped to the terms below it."""
+    if atlas_dir() is None:
+        return {}
+    rows = {r["id"]: r for r in sql(f"SELECT * FROM read_parquet({_a('terms')})")}
+    own = {r["term"]: r for r in sql(f"""SELECT term, count(*) AS labels, sum(n_cells)::BIGINT AS cells
+                                         FROM read_parquet({_a('crosswalk')}) GROUP BY term""")}
+    for r in rows.values():
+        r["children"] = [c for c in rows if rows[c]["parent"] == r["id"]]
+
+    def total(t):
+        labels, cells = own.get(t, {}).get("labels", 0), own.get(t, {}).get("cells", 0) or 0
+        for c in rows[t]["children"]:
+            a, b = total(c)
+            labels, cells = labels + a, cells + b
+        return labels, cells
+    for t, r in rows.items():
+        r["labels"], r["cells"] = total(t)
+        r["own_labels"] = own.get(t, {}).get("labels", 0)
+    return rows
+
+
+def below(term, rows):
+    """The term and every term under it."""
+    out = [term]
+    for c in rows[term]["children"]:
+        out += below(c, rows)
+    return out
+
+
+def term_labels(ids):
+    """The dataset labels mapped to these terms (the crosswalk), with their evidence genes' labels."""
+    rows = sql(f"SELECT * FROM read_parquet({_a('crosswalk')}) WHERE term IN (SELECT unnest($ids)) "
+               "ORDER BY dataset, label_set", {"ids": list(ids)})
+    names = gene_labels({k for r in rows for k in r["markers"].split(",")})
+    for r in rows:
+        r["genes"] = [(k, names.get(k, k)) for k in r["markers"].split(",") if k]
+    return rows
+
+
+def labels_to_terms(dataset_id, label_set):
+    """{label: (term id, term name, lineage name)} of one label set of a dataset, from the atlas."""
+    if atlas_dir() is None:
+        return {}
+    return {r["label"]: (r["term"], r["name"], r["lineage_name"]) for r in sql(f"""
+        SELECT x.label, x.term, t.name, l.name AS lineage_name FROM read_parquet({_a('crosswalk')}) x
+        JOIN read_parquet({_a('terms')}) t ON t.id = x.term JOIN read_parquet({_a('terms')}) l ON l.id = t.lineage
+        WHERE x.dataset = $ds AND x.label_set = $ls""", {"ds": dataset_id, "ls": label_set})}
+
+
+def curated_markers(ids):
+    rows = sql(f"SELECT * FROM read_parquet({_a('curated_markers')}) WHERE term IN (SELECT unnest($ids)) ORDER BY term, symbol",
+               {"ids": list(ids)})
+    names = gene_labels({r["key"] for r in rows})
+    for r in rows:
+        r["display"] = names.get(r["key"], r["symbol"])
+        r["evidence_text"] = r["evidence"].replace("_", " ")  # teleost_literature -> teleost literature
+    return rows
+
+
+def computed_markers(term, limit=40):
+    """The term's computed markers, best first (found in more datasets, then in more of its labels, then larger
+    fold change), one row per gene with the datasets it marks the term in, and its Ss4R copy."""
+    rows = sql(f"""SELECT key, max(n_datasets) AS n_datasets, list(dataset ORDER BY dataset) AS datasets,
+                          max(share) AS share, max(log2fc) AS log2fc, max(pct_in) AS pct_in, min(pct_out) AS pct_out
+                   FROM read_parquet({_a('computed_markers')}) WHERE term = $t GROUP BY key
+                   ORDER BY n_datasets DESC, share DESC, log2fc DESC LIMIT {int(limit)}""", {"t": term})
+    keys = [r["key"] for r in rows]
+    copies = {}
+    if genes_dir() is not None and keys:
+        for r in sql(f"SELECT key, ohnolog_key FROM read_parquet({_g('ohnologs')}) WHERE key IN (SELECT unnest($k))", {"k": keys}):
+            copies.setdefault(r["key"], r["ohnolog_key"])
+    marked = {r["key"] for r in sql(f"SELECT DISTINCT key FROM read_parquet({_a('computed_markers')}) WHERE term = $t", {"t": term})}
+    names = gene_labels(keys + list(copies.values()))
+    for r in rows:
+        r["display"] = names.get(r["key"], r["key"])
+        c = copies.get(r["key"])
+        r["copy"] = {"key": c, "display": names.get(c, c), "also": c in marked} if c else None
+    return rows

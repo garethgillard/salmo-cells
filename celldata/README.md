@@ -57,4 +57,14 @@ A dataset release, `datasets/<id>/<version>/`:
 | `spatial/<section>/` | Space Ranger's tissue_hires_image.png and tissue_lowres_image.png (the explorer draws them under the cells), scalefactors_json.json, cell_segmentations.geojson.gz |
 | `SHA256SUMS` | every file, in sha256sum's format |
 
-The data root's `catalog.json` lists every dataset version (with `latest`) and every genes release.
+An atlas release, `atlas/<version>/` (`celldata atlas build`; the sources are in `atlas/`, whose README says what each
+holds):
+| File | What it holds |
+|---|---|
+| `terms.parquet` | id, name, parent, lineage, level (1 for a lineage), cl, zfa, definition, synonyms, status |
+| `crosswalk.parquet` | dataset, version, label_set, label, term, match, status, markers (gene keys), rationale, source, curator, date, n_cells |
+| `curated_markers.parquet` | term, key, symbol, direction, evidence, doi, note, curator, date |
+| `computed_markers.parquet` | term, key, dataset, version, label_set, labels (mapped to the term), n_labels (where the gene is a marker), share, log2fc, pct_in, pct_out, best_rank, n_datasets |
+| `cas/<dataset>.cas.json` | the dataset's annotation in the Cell Annotation Schema (CAS 1.1) |
+
+The data root's `catalog.json` lists every dataset version (with `latest`), every genes release and every atlas release.

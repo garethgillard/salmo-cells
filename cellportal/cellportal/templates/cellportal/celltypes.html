@@ -1,0 +1,29 @@
+{% extends "cellportal/base.html" %}
+{% block title %}Cell types{% endblock title %}
+{% block page %}
+<h1 class="h3">Cell types</h1>
+{% if not tree %}
+<p class="sc-prose">No atlas release is published yet (<code>celldata atlas build</code>, then <code>celldata publish</code>).</p>
+{% else %}
+<p class="sc-prose">The atlas's vocabulary: lineage, type and subtype, each linked to the Cell Ontology (CL) and the
+  zebrafish anatomy ontology (ZFA) where they have the same cell type. Each dataset's labels are mapped to these terms,
+  with the evidence for each mapping, so a cell type gathers its cells from every dataset. Version {{ atlas.vocabulary }}
+  of the vocabulary is <strong>provisional</strong>: it was drafted from CL and ZFA for the first two datasets, and
+  every mapping is a suggestion until it is reviewed.</p>
+<div class="table-responsive"><table class="table table-sm sc-table sc-tree">
+  <thead><tr><th scope="col">Cell type</th><th scope="col">Ontology</th><th scope="col" class="text-end">Labels</th>
+    <th scope="col" class="text-end">Cells</th></tr></thead>
+  <tbody>{% for t in tree %}
+    <tr class="sc-depth-{{ t.depth }}">
+      <td><a href="{% url 'cellportal:celltype' t.id %}">{{ t.name }}</a>
+        {% if t.status != "reviewed" %}<span class="sc-muted sc-small">provisional</span>{% endif %}</td>
+      <td class="sc-small">{% for l in t.links %}<a href="{{ l.url }}" rel="noopener">{{ l.id }}</a>{% if not forloop.last %} · {% endif %}{% empty %}<span class="sc-muted">salmonid or teleost</span>{% endfor %}</td>
+      <td class="text-end">{{ t.labels|default:"" }}</td>
+      <td class="text-end">{% if t.cells %}{{ t.cells|floatformat:"0g" }}{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+<p class="sc-small sc-muted">Labels and cells count the dataset labels mapped to a term or to a term below it. Atlas
+  release {{ atlas.version }}, built {{ atlas.built }} from {% for d, v in atlas.datasets.items %}{{ d }} {{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+{% endif %}
+{% endblock page %}

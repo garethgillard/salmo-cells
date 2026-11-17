@@ -1,0 +1,87 @@
+{% extends "cellportal/base.html" %}
+{% block title %}{{ t.name }} · Cell types{% endblock title %}
+{% block page %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small">
+  <li class="breadcrumb-item"><a href="{% url 'cellportal:celltypes' %}">Cell types</a></li>
+  {% for c in chain %}{% if forloop.last %}<li class="breadcrumb-item active">{{ c.name }}</li>
+  {% else %}<li class="breadcrumb-item"><a href="{% url 'cellportal:celltype' c.id %}">{{ c.name }}</a></li>{% endif %}{% endfor %}
+</ol></nav>
+<h1 class="h3">{{ t.name }}
+  {% if t.status != "reviewed" %}<span class="badge sc-badge" title="Drafted for the atlas; to be reviewed">provisional</span>{% endif %}</h1>
+<p class="sc-prose">{{ t.definition }}</p>
+<table class="table table-sm sc-table w-auto">
+  {% if synonyms %}<tr><th scope="row">Also called</th><td>{{ synonyms|join:", " }}</td></tr>{% endif %}
+  <tr><th scope="row">Ontology</th><td>{% for l in links %}<a href="{{ l.url }}" rel="noopener">{{ l.id }}</a>{% if not forloop.last %} · {% endif %}{% empty %}none: a salmonid or teleost cell type that CL and ZFA lack{% endfor %}</td></tr>
+  {% if children %}<tr><th scope="row">Types below it</th><td>{% for c in children %}<a href="{% url 'cellportal:celltype' c.id %}">{{ c.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
+  <tr><th scope="row">In the datasets</th><td>{% if labels %}{{ labels|length }} label{{ labels|length|pluralize }}, {{ t.cells|floatformat:"0g" }} cells{% else %}none mapped yet{% endif %}</td></tr>
+</table>
+
+{% if labels %}
+<h2 class="h5 mt-4">In the datasets</h2>
+<p class="sc-small">Each dataset label mapped to this cell type{% if children %} or a type below it{% endif %}, with the
+  markers found in that dataset that support it. <em>Match</em> says how the cell type stands to the label (exact,
+  broader or narrower than it, or uncertain); <em>suggested</em> mappings are not yet reviewed.</p>
+<div class="table-responsive"><table class="table table-sm sc-table">
+  <thead><tr><th scope="col">Dataset</th><th scope="col">Label</th>{% if children %}<th scope="col">Cell type</th>{% endif %}
+    <th scope="col">Match</th><th scope="col" class="text-end">Cells</th><th scope="col">Evidence in the data</th><th scope="col">Why</th></tr></thead>
+  <tbody>{% for r in labels %}
+    <tr><td class="sc-small"><a href="{{ r.page }}">{{ r.title }}</a></td>
+      <td><a href="{{ r.explore }}" title="Open in the explorer, this label coloured">{{ r.label }}</a>
+        {% if r.status != "reviewed" %}<span class="badge sc-badge sc-badge-suggested">suggested</span>{% endif %}</td>
+      {% if children %}<td class="sc-small"><a href="{% url 'cellportal:celltype' r.term %}">{{ r.term_name }}</a></td>{% endif %}
+      <td class="sc-small">{{ r.match }}</td>
+      <td class="text-end">{{ r.n_cells|floatformat:"0g" }}</td>
+      <td class="sc-small sc-genes">{% for k, name in r.genes %}<a href="{% url 'cellportal:gene' k %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td class="sc-small">{{ r.rationale }} <span class="sc-muted">({{ r.curator }}, {{ r.date }})</span></td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+
+<h2 class="h5 mt-4">Curated markers</h2>
+{% if curated %}
+<p class="sc-small">Genes known from experiments or the literature to mark this cell type, each with its evidence and
+  reference (the Cell Annotation Schema's canonical markers).</p>
+<div class="table-responsive"><table class="table table-sm sc-table">
+  <thead><tr><th scope="col">Gene</th><th scope="col"></th><th scope="col">Evidence</th><th scope="col">Reference</th><th scope="col">Note</th></tr></thead>
+  <tbody>{% for m in curated %}
+    <tr><td><a href="{% url 'cellportal:gene' m.key %}">{{ m.display }}</a></td><td>{{ m.direction }}</td>
+      <td class="sc-small">{{ m.evidence_text }}</td>
+      <td class="sc-small"><a href="https://doi.org/{{ m.doi }}" rel="noopener">doi:{{ m.doi }}</a></td>
+      <td class="sc-small">{{ m.note }} <span class="sc-muted">({{ m.curator }}, {{ m.date }})</span></td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="sc-small sc-muted">None recorded yet. A curated marker needs a reference (DOI) and an evidence type: in situ or
+  immunostaining in a salmonid, the teleost literature, or zebrafish or mammal knowledge by homology.</p>
+{% endif %}
+
+<h2 class="h5 mt-4">Computed markers</h2>
+{% if computed %}
+<p class="sc-small">Genes that are markers of most of this cell type's labels in a dataset (each label against the
+  rest of its label set), best first: found in more datasets, then in more of the labels, then with a larger fold
+  change. Uncertain mappings are left out. Ss4R copy: the gene's duplicate from the salmonid genome duplication, ticked
+  when it is a computed marker too.</p>
+<div class="table-responsive"><table class="table table-sm sc-table sc-num">
+  <thead><tr><th scope="col">Gene</th><th scope="col">Datasets</th><th scope="col" class="text-end">Labels</th>
+    <th scope="col" class="text-end">log2 FC</th><th scope="col" class="text-end">In</th><th scope="col" class="text-end">Out</th><th scope="col">Ss4R copy</th></tr></thead>
+  <tbody>{% for m in computed %}
+    <tr><td><a href="{% url 'cellportal:gene' m.key %}">{{ m.display }}</a></td>
+      <td class="sc-small">{{ m.datasets|join:", " }}</td>
+      <td class="text-end">{% widthratio m.share 1 100 %}%</td>
+      <td class="text-end">{{ m.log2fc|floatformat:2 }}</td>
+      <td class="text-end">{% widthratio m.pct_in 1 100 %}%</td>
+      <td class="text-end">{% widthratio m.pct_out 1 100 %}%</td>
+      <td class="sc-small">{% if m.copy %}<a href="{% url 'cellportal:gene' m.copy.key %}">{{ m.copy.display }}</a>{% if m.copy.also %} ✓{% endif %}{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="sc-small sc-muted">None: no label is mapped to this cell type with an exact, broader or narrower match yet.</p>
+{% endif %}
+
+{% if dois %}
+<h2 class="h5 mt-4">References</h2>
+<ul class="sc-small">{% for d in dois %}<li><a href="https://doi.org/{{ d }}" rel="noopener">doi:{{ d }}</a></li>{% endfor %}</ul>
+{% endif %}
+<p class="sc-small sc-muted mt-3">Atlas release {{ atlas.version }} (vocabulary {{ atlas.vocabulary }}), built {{ atlas.built }}.</p>
+{% endblock page %}

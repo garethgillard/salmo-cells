@@ -15,6 +15,10 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 6 | Where automatic annotation runs | The local install, plus small uploads to the public site (≤500 MB, deleted after 7 days) |
 | 8 | How a new dataset gets in | Build on the Mac or the HPC (`celldata check`, `build`), then `celldata publish`; no deploy needed |
 | 10 | Unpublished or embargoed data | Public data only: all the cell data is assumed to be fine for public access, unlike salmo-snp's industry SNPs. So the public site is the main product |
+| 12 | What the cell type vocabulary is built on (P4) | Claude drafts v0 from the CL and ZFA terms the datasets need (their IDs, and CL's hierarchy as lineage → type → subtype), adding the salmonid or teleost cell types the ontologies lack under a CL term. Every term is provisional until G reviews it (G, 2026-11-17) |
+| 19 | What counts as a canonical (curated) marker (P4) | The Cell Annotation Schema's rules: markers found in the data are kept apart from canonical markers, and a canonical marker needs a DOI and an evidence type: salmonid in situ or IHC, teleost literature, or zebrafish or mammal knowledge by homology (marked so) (G, 2026-11-17) |
+| 26a | How the West gill clusters get names (P4) | Claude matches clusters 0-19 to the paper's 20 cell types, from its markers and its Figure 1C, records how, and G confirms (G, 2026-11-17) |
+| 35 | The Visium HD graph clusters in P4 | Claude suggests an atlas term for each cluster from its markers, with the evidence, marked "suggested" (not reviewed), for G to accept or change (G, 2026-11-17) |
 
 ## Open: data (P1; provisional until answered)
 | # | Question | Options | Recommendation (provisional) |
@@ -22,7 +26,6 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 7 | Server for annotation uploads (P5) | The salmo-snp VM (2 GB); a second NREC VM of 8 to 16 GB; salmobase's server | A second NREC VM, from P5 |
 | 9 | Stage vocabulary | Named life stages (embryo, eyed egg, alevin, fry, parr, smolt, post-smolt, adult) plus degree-days; Gorodilov's embryonic stages plus life stages; hours or days post-fertilisation with temperature | Named stages plus degree-days, with Gorodilov's numbers for embryos where known |
 | 11 | Which Visium HD run to publish | The Ensembl Ssal_v3.1 run (gene level); the NCBI fSalSal1 run (transcript level, summed to genes by GeneID); both | Ensembl now: it is on the main assembly, and its genes join by GeneID through Ensembl's xrefs. The fSalSal1 run comes with the move to the newest assembly (#20) |
-| 12 | What the cell type vocabulary is built on | A salmon vocabulary mapped to CL and ZFA; CL terms only; ZFA terms only | A salmon vocabulary mapped to CL and ZFA |
 | 16 | GitHub repository visibility | Private until the prototype, then public; public from the start | Private until the prototype, as salmo-snp did |
 | 17 | The Ss4R pair table | The AQUA-FAANG `SalmonTroutOrthologs.tsv` (salmo-snp's `ss4r` layer); Ensembl Compara paralogs; OrthoFinder | AQUA-FAANG's, as salmo-snp. Its Ensembl IDs are mapped to GeneIDs |
 | 20 | Re-processing to one reference: which reference and pipeline, when to move the main assembly to the newest, which datasets first | Ssal_v3.1 RefSeq now, fSalSal1 later; Cell Ranger or Space Ranger, or STARsolo through nf-core/scrnaseq | Decide at P8, after the prototype |
@@ -34,7 +37,6 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 14 | Ohnolog divergence classes: the measures (profile correlation, tau, log ratio) and their cut-offs | v1 (the pair panel in P2 shows the measures without classes) |
 | 15 | Annotation confidence: when a suggestion counts as "assigned", and the minimum share of genes mapped | P5 |
 | 18 | Minimum cells for a label: now 10 for markers (settings.yaml `min_cells_per_label`); pseudobulk keeps every group, with its cell count | P1 (provisional) |
-| 19 | Marker evidence types and what counts as "canonical" for salmon | P4 |
 
 ## Open: the builder's provisional settings (P1, 2026-11-17; `celldata/src/celldata/settings.yaml`)
 | # | Question | Now (provisional) | Options | Recommendation |
@@ -48,7 +50,7 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 ## Open: the example datasets (needed before they are shown to others)
 | # | Dataset | What is missing |
 |---|---|---|
-| 26 | gill-smolt-west2021 | The paper's names for clusters 0-19 (a `labels.tsv`: cluster, name); whether T1-T4 are T1FW, T8FW, T12FW and T12SW; the licence (CC-BY 4.0?) |
+| 26 | gill-smolt-west2021 | Whether T1-T4 are T1FW, T8FW, T12FW and T12SW; the licence (CC-BY 4.0?); and G's check of the cluster names Claude matched to the paper (#26a; celldata/datasets/gill-smolt-west2021.yaml says how each was matched) |
 | 27 | sections-visiumhd-2025 | The fish (stage, size, rearing), what the sections are (planes, fish per section), a better id and title, licence, contact; the manual annotations as Loupe CSV exports (one per section: Loupe > the annotation category > Export). The eight `.cloupe` files in `~/Desktop/spatial` hold only Space Ranger's graph-based and K-means clusterings (checked 2026-11-17: none has a category of its own), so the manual annotations are in another Loupe file, or still to make. The build reads the CSVs (`labels: [{name: manual, csv: {head1: ..., ...}}]`) |
 
 ## Open: the portal's provisional choices (P2, 2026-11-17)
@@ -65,4 +67,12 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 32 | Where the tissue image and the cell outlines are drawn (revisits #3) | In our own explorer: the image on a canvas under the cells, the outlines once a 10 µm cell is 7 pixels across, with the explorer's colours, selection and linked UMAP | as now; an embedded Vitessce view (#3, PLAN 6.2); both | As now. The sharpest image Space Ranger writes is the hires PNG (6,000 px across, 2.5 µm per pixel), which one canvas draws without an image pyramid, and the explorer keeps one look and one selection. Vitessce (or a tile pyramid) comes back for full-resolution images: the original microscope images (20,592 px across, 0.7 µm per pixel, kept only in the Loupe files here) or Xenium |
 | 33 | The tissue images' format | Space Ranger's PNGs as they are: hires (about 10 MB per section) and lowres (about 0.1 MB, drawn first) | as now; JPEG or WebP cropped to the cells (about 1 to 2 MB per section), which needs Pillow in celldata (a new dependency: AGENTS.md says ask G) | JPEG with Pillow before the demo is shared widely: the four HD sections cost about 38 MB of PNG now |
 | 34 | How the tissue looks under the cells | the H&E at 60% opacity (a slider, 0 to 100%); cells with no value (neutral) at 12% opacity over it, so the tissue shows; points hidden where outlines are drawn | as now; the image off by default; neutral cells hidden | As now |
+
+## Open: the atlas's provisional choices (P4, 2026-11-17)
+| # | Question | Now (provisional) | Options | Recommendation |
+|---|---|---|---|---|
+| 36 | A term's computed markers | The genes that are markers (the dataset's Welch test, #22) of at least half the labels mapped to the term in a dataset, uncertain mappings left out; ranked by the number of datasets, then the share of labels, then the fold change | as now; AUROC per term against the rest of each dataset (cell-level, PLAN 3.8); a cross-dataset meta-analysis | As now while the atlas has two datasets; AUROC at P5, when the centroids are built from the cells |
+| 37 | How a label maps to a term | match: exact, broader (the label is a kind of the term), narrower (the term is a kind of the label) or uncertain; status: suggested or reviewed (only G reviews) | as now; SSSOM's skos match types; a confidence score | As now: it reads plainly, and CAS export carries it in author_annotation_fields |
+| 38 | Checking the CAS export | Written to CAS 1.1's fields without the official validator (the `cell-annotation-schema` package would be a new builder dependency) | as now; add the package and validate at build time; validate by uploading to CAP | Add the package (G's OK) before the first real CAP exchange |
+| 39 | What the editor does (PLAN 3.9) | Not built yet: the crosswalk TSVs are edited by hand or by `celldata atlas import-cas` | a page in the local install that writes the crosswalk TSV (pick a label, see its markers and the candidate terms' markers, choose a term, tick the markers, write the rationale); a notebook; CAP | The local page, next in P4 |
 

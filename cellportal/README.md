@@ -5,7 +5,10 @@ The salmo-cells web portal (Django; the `salmo-cells` package). It reads a data 
 - the catalogue;
 - each dataset's page: design, QC, composition, markers, downloads;
 - the explorer;
-- gene search and gene pages, with each gene's Ss4R copy beside it.
+- gene search and gene pages, with each gene's Ss4R copy beside it;
+- the cell types (the atlas: celldata/atlas): the vocabulary as a tree, and a page per cell type with the dataset
+  labels mapped to it, their evidence, and its curated and computed markers. The dataset pages and the explorer name
+  each label's atlas cell type (the explorer's "atlas cell type" and "atlas lineage" columns).
 
 ## Run it
 ```bash

@@ -109,3 +109,25 @@ def test_data_files(client, root):
         page(client, "/cells/data/catalog.json", 404)
     finally:
         settings.CELLPORTAL_SERVE_DATA = True
+
+
+def test_cell_types(client):
+    html = page(client, "/cells/celltypes/")
+    assert 'href="/cells/celltypes/ionocyte/"' in html and "CL:0005006" in html
+    assert html.index("epithelial cell") < html.index("ionocyte") < html.index("hematopoietic cell")  # the tree's order
+    html = page(client, "/cells/celltypes/ionocyte/")
+    assert "chloride cell" in html and "ZFA:0005323" in html and "Test export" in html
+    assert 'href="/cells/genes/1001/"' in html and "doi:10.0000/test" in html  # evidence, curated marker, reference
+    assert "suggested" in html and "teleost literature" in html
+    assert "?colour=cell_type&amp;hl=ionocyte" in html  # the label, highlighted in the explorer
+    html = page(client, "/cells/celltypes/epithelial-cell/")  # a lineage gathers the labels of the terms below it
+    assert "pavement cell" in html and "head1:2" in html and "emb=spatial" in html
+    page(client, "/cells/celltypes/nope/", 404)
+    assert 'href="/cells/celltypes/t-cell/"' in page(client, "/cells/datasets/test-export/1/")  # the composition table
+
+
+def test_explorer_atlas_columns(client):
+    cfg = config(page(client, "/cells/explore/test-export/1/"))
+    cols = {c["name"]: c for c in cfg["columns"]}
+    assert cols["atlas_term"]["from"] == "cell_type" and cols["atlas_term"]["map"]["ionocyte"] == "ionocyte"
+    assert cols["atlas_lineage"]["categories"] == ["epithelial cell", "hematopoietic cell"]

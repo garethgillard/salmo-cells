@@ -84,7 +84,14 @@ const RAMP64 = Array.from({ length: 64 }, (_, i) => (i === 0 ? P.neutral : rampC
 
 // Data ---------------------------------------------------------------------------------------------------------------
 async function loadColumn(name) {
-  if (!obs[name]) obs[name] = await store.obsColumn(name);
+  if (!obs[name]) {
+    const c = columns[name];
+    if (c?.from) { // an atlas column: the label set's labels mapped to atlas terms (or their lineages)
+      const src = await loadColumn(c.from);
+      const to = src.categories.map((lab) => c.categories.indexOf(c.map[lab] ?? ""));
+      obs[name] = { categories: c.categories, codes: Int32Array.from(src.codes, (k) => (k >= 0 ? to[k] : -1)) };
+    } else obs[name] = await store.obsColumn(name);
+  }
   return obs[name];
 }
 async function loadNumeric(name) {

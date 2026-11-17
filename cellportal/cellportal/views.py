@@ -1,6 +1,8 @@
 """The portal's pages. Everything is read from the data root (data.py); the explorer's per-cell values are fetched by
 the browser from the datasets' cells.zarr (static/cellportal/zarr.js)."""
 import mimetypes
+import re
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
@@ -43,6 +45,7 @@ def dataset_page(request, id, version=None):
     design = [{"sample": s, "cells": ds.manifest["samples"][s], "qc": (ds.manifest.get("qc") or {}).get(s),
                "conditions": [groups.get(s, {}).get(c) for c in ds.conditions]} for s in samples]
     comp_rows = []
+    terms = data.labels_to_terms(ds.id, ls) if ls else {}  # label -> (atlas term, its name, its lineage's name)
     if ls:
         comp = {(r["sample"], r["label"]): r["n_cells"] for r in data.composition(ds, ls)}
         totals = {s: ds.manifest["samples"][s] for s in samples}
@@ -54,7 +57,7 @@ def dataset_page(request, id, version=None):
                 fill = palette.ramp(share / top) if share else palette.SURFACE
                 cells.append({"share": share, "fill": fill, "ink": palette.text_on(fill), "n": comp.get((s, lab), 0),
                               "pct": f"{share * 100:.1f}%" if share else ""})
-            comp_rows.append({"label": lab, "n": n, "cells": cells})
+            comp_rows.append({"label": lab, "n": n, "cells": cells, "term": terms.get(lab)})
     first = next(iter(ds.label_sets.get(ls, {})), None) if ls else None
     explore = reverse("cellportal:explorer", args=[ds.id, ds.version])
     beside = f"&beside={ds.manifest['embeddings'][0]}" if ds.manifest["embeddings"] else ""
@@ -66,7 +69,7 @@ def dataset_page(request, id, version=None):
         "label_sets": [(k, _label_name(k)) for k in ds.label_sets], "design": design, "samples": samples,
         "composition": comp_rows, "versions": data.versions(ds.id), "downloads": data.downloads(ds),
         "markers": data.markers(ds, ls, first) if first else [], "marker_label": first,
-        "explore_url": explore, "sections": sections,
+        "explore_url": explore, "sections": sections, "mapped": bool(terms),
     })
 
 
@@ -94,6 +97,12 @@ def explorer(request, id, version=None):
     columns += [{"name": c, "kind": "condition", "title": c.replace("_", " "), "categories": v,
                  "ordinal": ds.condition_kind(c) == "ordinal"} for c, v in ds.conditions.items()]
     columns.append({"name": "sample", "kind": "sample", "title": "sample", "categories": list(ds.manifest["samples"])})
+    mapped = data.labels_to_terms(ds.id, ds.primary) if ds.primary else {}
+    for name, title, i in (("atlas_term", "atlas cell type", 1), ("atlas_lineage", "atlas lineage", 2)):
+        if mapped:  # derived in the browser from the primary label set, through the atlas's crosswalk
+            names = {lab: t[i] for lab, t in mapped.items()}
+            columns.append({"name": name, "kind": "label", "title": title, "from": ds.primary, "map": names,
+                            "categories": list(dict.fromkeys(names[lab] for lab in ds.label_sets[ds.primary] if lab in names))})
     secs = (ds.manifest.get("spatial") or {}).get("sections") or {}
     sections = list(secs)
     if sections:
@@ -318,3 +327,62 @@ def health(request):
     return HttpResponse(f"{'ok' if ok else 'no data'}: {len(cat['datasets'])} dataset versions, "
                         f"genes {(cat.get('genes') or [{}])[-1].get('version')}\n",
                         status=200 if ok else 503, content_type="text/plain")
+
+
+# The atlas: cell types (P4) -----------------------------------------------------------------------------------------
+
+OLS = "https://www.ebi.ac.uk/ols4/ontologies/{onto}/classes?obo_id={id}"
+
+
+def _term_links(t):
+    return [{"id": t[k], "url": OLS.format(onto=k, id=t[k])} for k in ("cl", "zfa") if t.get(k)]
+
+
+def celltypes(request):
+    """The vocabulary as a tree: lineage, type, subtype, with each term's labels and cells (its own and below it)."""
+    rows = data.terms()
+    tree = []
+
+    def walk(t, depth):
+        tree.append({**rows[t], "depth": depth, "links": _term_links(rows[t])})
+        for c in rows[t]["children"]:
+            walk(c, depth + 1)
+    for t, r in rows.items():
+        if not r["parent"]:
+            walk(t, 0)
+    return render(request, "cellportal/celltypes.html", {**_common(request), "tree": tree, "atlas": data.atlas_manifest()})
+
+
+def celltype(request, term):
+    """A cell type's page: its place in the vocabulary, the dataset labels mapped to it (and to the terms below it)
+    with their evidence, its curated and computed markers, and the references."""
+    rows = data.terms()
+    if term not in rows:
+        raise Http404("no such cell type")
+    t = rows[term]
+    chain, p = [], t
+    while p:
+        chain.insert(0, p)
+        p = rows.get(p["parent"]) if p["parent"] else None
+    ids = data.below(term, rows)
+    labels = data.term_labels(ids)
+    for r in labels:
+        ds = data.dataset(r["dataset"], r["version"])
+        r["title"] = ds.meta.get("title") if ds else r["dataset"]
+        r["term_name"] = rows[r["term"]]["name"]
+        r["units"] = ds.units if ds else "cells"
+        q = {"colour": r["label_set"], "hl": r["label"]}
+        if ds and (ds.manifest.get("spatial") or {}).get("sections") and ":" in r["label"]:
+            q |= {"emb": "spatial", "section": r["label"].split(":")[0]}
+            if ds.manifest["embeddings"]:
+                q["beside"] = ds.manifest["embeddings"][0]
+        r["explore"] = reverse("cellportal:explorer", args=[r["dataset"], r["version"]]) + "?" + urlencode(q)
+        r["page"] = reverse("cellportal:dataset", args=[r["dataset"], r["version"]])
+    curated = data.curated_markers(ids)
+    dois = sorted({d for r in labels for d in re.findall(r"10\.\d{4,9}/[^\s);,]+", r["source"] + " " + r["rationale"])}
+                  | {r["doi"] for r in curated})
+    return render(request, "cellportal/celltype.html", {
+        **_common(request), "t": t, "chain": chain, "links": _term_links(t),
+        "children": [rows[c] for c in t["children"]], "labels": labels, "curated": curated,
+        "computed": data.computed_markers(term), "dois": dois, "atlas": data.atlas_manifest(),
+        "synonyms": [s for s in (t["synonyms"] or "").split(", ") if s]})

@@ -4,17 +4,23 @@
   celldata genes build [--raw ...] [--out data/build/genes]   build the genes release (named after today)
   celldata check <datasets/id.yaml> [--src DIR] [--genes DIR] what the dataset holds, and what is missing
   celldata build <datasets/id.yaml> [--src DIR] [--genes DIR] [--out data/build/datasets]
+  celldata atlas check [--atlas DIR] [--root data/published]  the atlas sources against the published datasets
+  celldata atlas build --version V [--out data/build/atlas]   build an atlas release (then publish it)
+  celldata atlas import-cas <file.cas.json> --dataset ID      a CAS file's annotations into crosswalk/<ID>.tsv
   celldata publish <release folder> [--root data/published]  copy a release into the data root, update catalog.json
   celldata catalog [--root data/published]                    rewrite catalog.json
 
 A dataset's input files are read from --src (default data/submissions/<id>/). --genes defaults to the newest genes
-release under data/published/genes/.
+release under data/published/genes/. The atlas sources are celldata/atlas/ in the repository (--atlas).
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
+import pandas as pd
+
+from . import atlas as atlas_mod
 from . import build as build_mod
 from . import dataset, genes, publish
 from .util import today
@@ -56,6 +62,14 @@ def main(argv=None):
         c.add_argument("--cache", default="data/cache")
         if name == "build":
             c.add_argument("--out", default="data/build/datasets")
+    at = sub.add_parser("atlas", help="check, build or import into the atlas")
+    at.add_argument("action", choices=["check", "build", "import-cas"])
+    at.add_argument("file", nargs="?", help="the CAS file (import-cas)")
+    at.add_argument("--atlas", default=None, help="the atlas sources (default: celldata/atlas in the repository)")
+    at.add_argument("--root", default="data/published")
+    at.add_argument("--version", default=None)
+    at.add_argument("--out", default="data/build/atlas")
+    at.add_argument("--dataset", default=None)
     pb = sub.add_parser("publish", help="copy a release into the data root")
     pb.add_argument("release")
     pb.add_argument("--root", default="data/published")
@@ -81,6 +95,33 @@ def main(argv=None):
         if a.cmd == "build":
             rel = build_mod.build(spec, cells, report, gi, a.out)
             print(f"built {rel}")
+    elif a.cmd == "atlas":
+        atl = atlas_mod.load(a.atlas)
+        if a.action == "check":
+            r = atlas_mod.check(atl, a.root)
+            for k, v in r["facts"].items():
+                print(f"  {k}: {v}")
+            for w in r["warnings"]:
+                print(f"  warning: {w}")
+            for e in r["errors"]:
+                print(f"  ERROR: {e}")
+            print("  ok" if not r["errors"] else f"  {len(r['errors'])} error(s)")
+            sys.exit(1 if r["errors"] else 0)
+        elif a.action == "build":
+            if not a.version:
+                raise SystemExit("give the atlas release a --version (e.g. 0.1)")
+            print(f"built {atlas_mod.build(atl, a.root, a.out, a.version)}")
+        else:
+            if not (a.file and a.dataset):
+                raise SystemExit("import-cas needs the CAS file and --dataset")
+            rows, problems = atlas_mod.from_cas(json.loads(Path(a.file).read_text()), atl, a.root, a.dataset, f"CAS file {Path(a.file).name}")
+            for p in problems:
+                print(f"  skipped: {p}")
+            path = atl["folder"] / "crosswalk" / f"{a.dataset}.tsv"
+            old = atlas_mod._read_tsv(path) if path.exists() else rows.iloc[0:0]
+            keep = old[~old.set_index(["label_set", "label"]).index.isin(rows.set_index(["label_set", "label"]).index)]
+            atlas_mod.write_crosswalk(pd.concat([keep, rows], ignore_index=True), path)
+            print(f"{len(rows)} labels from {a.file} into {path}")
     elif a.cmd == "publish":
         dest = publish.publish(a.release, a.root)
         print(f"published {dest}; {Path(a.root) / 'catalog.json'} updated")
