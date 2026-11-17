@@ -3,19 +3,38 @@
 What's next, then what was built (ticked when built and tested). The specs are in [../PLAN.md](../PLAN.md); questions
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
-## Where things stand (2026-11-17)
-- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P4: the builder, the portal, the tissue
-  view, the demo's deploy script and the atlas with its editor.
-- The prototype (P1 to P3) runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM.
-  Redeploy from G's Mac with `bash cellportal/deploy/nrec.sh nrec` when G asks, and again after salmo-snp's own nrec.sh.
-- The local data root `data/published/` holds genes release `salmon-2026-11-17`, the gill dataset versions 1 and 2
-  (v2: the paper's cluster names), the HD sections version 1, the five public datasets of P6 (liver, spleen, three
-  head kidney sets) and atlas releases 0.1 and 0.2.
+## Where things stand (2026-11-18)
+- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P7: the builder, the portal, the tissue
+  view, the demo's deploy script, the atlas with its editor, five public datasets (P6) and the redesign (P7).
+- The local data root `data/published/` holds genes release `salmon-2026-11-17`, seven datasets (the gill, the HD
+  sections, the liver, the spleen and three head kidney sets: 339,006 cells and nuclei) and atlas release 0.2 (44
+  cell types, 155 mapped labels, 68 curated markers). The P6 data are on G's Mac only: the NREC demo still has P1 to
+  P3's data and code, and is redeployed when G asks (`bash cellportal/deploy/nrec.sh nrec`; about 3 GB more data).
 - Next:
-  - G reviews the atlas, the mappings with the editor (`salmo-cells serve --edit`): the vocabulary
-    (celldata/atlas/celltypes.yaml), the 84 suggested mappings, the gill cluster names (#26a), and #36 to #39;
+  - G reviews the cell type names of the five public datasets and DECISIONS #40 to #43, then the atlas's mappings
+    with the editor (`salmo-cells serve --edit`);
+  - the datasets left out (#42): the AGD Visium gill, then the fin skin with EmptyDrops;
   - P5 (automatic annotation from the atlas);
   - G answers #26, #27 and #32 to #34; the Loupe file with the manual HD annotations.
+
+## P7: design (2026-11-18, overnight; G: fewer words, obvious buttons, icons, polished)
+- [x] Persona walk-throughs (a newcomer from salmobase, a fish immunologist with a gene, a bioinformatician after the
+  files, a student in the explorer, a curator): the home page was text without a picture or a first step; a gene page
+  put datasets without the gene first; the explorer lost the clusters' names once a gene coloured it; the dataset
+  page's marker menu listed label sets as raw dictionaries (a bug); the nav's search was cut off on a phone.
+- [x] Icons (inline SVG) in the nav, buttons and headings; the nav marks the current page.
+- [x] Home: one-line lead, a big search, "Try" examples that open the explorer on a result (interrenal cells, the ISA
+  virus in endothelium, hepcidin in the challenged liver, gill ionocytes through smoltification, NK-like cells, a
+  section on its tissue), figure tiles, dataset cards with a UMAP thumbnail and Explore / Details / paper buttons.
+- [x] Markers page: every curated marker by cell type, its evidence as an icon, its reference.
+- [x] Gene page: "where it is expressed most" first (six cell types, each opening the explorer with the gene and the
+  cell type picked out); datasets ordered by expression; details folded away.
+- [x] Explorer: the gene box first; names stay on the plot when a gene colours it; a picked cell type offers its best
+  markers as buttons; less text (a "More options" fold, a short help line, a Copy link button).
+- [x] Dataset page: a head with the thumbnail, chips and buttons (Explore, h5ad, Paper); cell types and cell type
+  pages: shorter text, "See them" buttons, marker counts; the about and gene search pages trimmed.
+- [x] Fixed: the marker menu; a gene restored from the URL by its feature ID when it has no key (the virus's genes).
+- [x] Tests: 17 for the portal (4 new).
 
 ## P6: public datasets (2026-11-17/18, overnight)
 - [x] GEO searched for salmonid single-cell series (12; RESEARCH 8 lists what each deposited). Five Atlantic salmon

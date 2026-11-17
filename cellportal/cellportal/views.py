@@ -26,15 +26,77 @@ def _label_name(name):
             "cell_type": "cell types"}.get(name, name.replace("_", " "))
 
 
+NAV = [("datasets", "/datasets/"), ("datasets", "/explore/"), ("celltypes", "/celltypes/"), ("markers", "/markers/"),
+       ("genes", "/genes/"), ("about", "/about/")]
+
+
 def _common(request):
-    return {"portal_version": __version__, "editing": atlas_edit.folder() is not None}
+    path = request.path if request else ""
+    nav = next((name for name, part in NAV if part in path), "")
+    return {"portal_version": __version__, "editing": atlas_edit.folder() is not None, "nav": nav}
+
+
+# The home page's examples: a gene in a dataset that shows a result at once (G, 2026-11-18: show off the explorer).
+# Each is (title, what it shows, dataset, explorer query); a dataset that is not published drops its example.
+EXAMPLES = [
+    ("Interrenal cells", "cyp11c1, the cortisol enzyme, marks them in the head kidney", "headkidney-nuclei-andresen2024",
+     {"gene": "100136945"}),
+    ("ISA virus", "the virus's HE gene: which head kidney cells carry it", "headkidney-isav-andresen2025",
+     {"gene": "seg6", "split": "infection"}),
+    ("Liver infection", "hepcidin (hamp) rises in hepatocytes after an Aeromonas challenge", "liver-aeromonas-taylor2022",
+     {"gene": "100195820", "split": "treatment"}),
+    ("Gill ionocytes", "NKCC1 (slc12a2) through smoltification", "gill-smolt-west2021", {"gene": "100136908", "split": "timepoint"}),
+    ("NK-like cells", "perforin (prf1.3) in the spleen", "spleen-aeromonas-sun2024", {"gene": "106600810"}),
+    ("Brain on the tissue", "a head section's cells on its H&E image, by atlas lineage", "sections-visiumhd-2025",
+     {"emb": "spatial", "section": "head2", "colour": "atlas_lineage",
+      "hl": ["neural cell", "muscle cell", "connective tissue cell"]}),
+]
 
 
 def home(request):
     ds = data.datasets()
+    have = {d.id: d for d in ds}
+    examples = []
+    for title, what, dsid, q in EXAMPLES:
+        if dsid in have:
+            d = have[dsid]
+            examples.append({"title": title, "what": what,
+                             "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q, doseq=True)})
+    terms = data.terms()
     return render(request, "cellportal/home.html", {
         **_common(request), "datasets": ds, "n_cells": sum(d.manifest["counts"]["cells"] for d in ds),
+        "n_terms": len(terms), "n_markers": len(data.curated_marker_table()), "examples": examples,
+        "tissues": sorted({t for d in ds for t in d.meta.get("tissue") or []}),
         "genes": (data.catalog().get("genes") or [{}])[-1].get("version")})
+
+
+_thumbs = {}
+
+
+def thumb(request, id, version):
+    """A dataset's first embedding as a small SVG for its card (releases do not change, so it is drawn once)."""
+    ds = _ds(id, version)
+    secs = (ds.manifest.get("spatial") or {}).get("sections") or {}
+    first = next(iter(secs.values()), {}).get("image") or {}
+    if first.get("small"):  # a spatial dataset: its first section's tissue image
+        return redirect(ds.url + first["small"])
+    if (ds.id, ds.version) not in _thumbs:
+        emb = (ds.manifest.get("embeddings") or [None])[0]
+        _thumbs[(ds.id, ds.version)] = svg.thumbnail(data.embedding_points(ds, emb) if emb else [])
+    resp = HttpResponse(_thumbs[(ds.id, ds.version)], content_type="image/svg+xml")
+    resp["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+def markers_page(request):
+    """Every curated marker, by cell type: the literature's markers that the atlas keeps (CAS canonical markers)."""
+    rows = data.curated_marker_table()
+    groups = {}
+    for r in rows:
+        groups.setdefault((r["term"], r["term_name"], r["lineage_name"]), []).append(r)
+    return render(request, "cellportal/markers.html", {
+        **_common(request), "groups": [{"term": t, "name": n, "lineage": l, "rows": v} for (t, n, l), v in groups.items()],
+        "n": len(rows), "n_genes": len({r["key"] for r in rows}), "atlas": data.atlas_manifest()})
 
 
 def dataset_page(request, id, version=None):
@@ -70,6 +132,7 @@ def dataset_page(request, id, version=None):
         "label_sets": [(k, _label_name(k)) for k in ds.label_sets], "design": design, "samples": samples,
         "composition": comp_rows, "versions": data.versions(ds.id), "downloads": data.downloads(ds),
         "markers": data.markers(ds, ls, first) if first else [], "marker_label": first,
+        "marker_labels": list(ds.label_sets.get(ls, {}).items()) if ls else [],
         "explore_url": explore, "sections": sections, "mapped": bool(terms),
     })
 
@@ -79,6 +142,7 @@ def dataset_markers(request, id, version):
     ls = request.GET.get("labels") if request.GET.get("labels") in ds.label_sets else ds.primary
     lab = request.GET.get("label") if request.GET.get("label") in ds.label_sets.get(ls, {}) else next(iter(ds.label_sets[ls]))
     return render(request, "cellportal/_markers.html", {"ds": ds, "label_set": ls, "marker_label": lab,
+                                                         "marker_labels": list(ds.label_sets[ls].items()),
                                                          "markers": data.markers(ds, ls, lab)})
 
 
@@ -136,6 +200,7 @@ def explorer(request, id, version=None):
         "numeric": [{"name": "n_counts", "title": "UMIs per cell"}, {"name": "n_genes", "title": "genes per cell"}],
         "palette": palette.for_js(), "initial": initial,
         "api": reverse("cellportal:api_dataset_genes", args=[ds.id, ds.version]),
+        "api_markers": reverse("cellportal:api_label_markers", args=[ds.id, ds.version]),
         "gene_page": reverse("cellportal:gene", args=["KEY"]),
     }
     return render(request, "cellportal/explorer.html", {**_common(request), "ds": ds, "config": config})
@@ -150,14 +215,16 @@ def gene_search(request):
     return render(request, "cellportal/genes.html", {**_common(request), "q": q, "rows": rows})
 
 
-MAX_ROWS = 24  # labels per dataset in the gene page's dot plot; the table view has them all
+MAX_ROWS = 12  # labels per dataset in the gene page's dot plot; the table view has them all
+FAINT = 0.05  # a dataset whose every label has the gene in fewer cells than this is listed, not plotted
 
 
 def _atlas(keys, labels):
     """The atlas dot plot over every (latest) dataset where any of `keys` is detected: rows = the dataset's primary
     labels (the MAX_ROWS expressing the genes most, in the label set's order, when there are more), columns = the
     keys. Returns (svg, table rows, per-dataset feature map)."""
-    groups, cells, table, per_ds = [], {}, [], []
+    groups, cells, table, per_ds, faint = [], {}, [], [], []
+    found = []
     for ds in data.datasets():
         if not ds.primary:
             continue
@@ -167,13 +234,20 @@ def _atlas(keys, labels):
         fids = [f["feature_id"] for f in feats.values() if f]
         st = data.stats(ds, fids, [k for k in keys if feats[k]], ds.primary)
         rows = [{"label": lab, "n": n} for lab, n in ds.label_sets[ds.primary].items() if n]
+        vals = [st.get((f["feature_id"], r["label"], "")) or (0, 0) for r in rows for f in feats.values() if f]
+        found.append((max(v[0] for v in vals), max(v[1] for v in vals), ds, feats, st, rows))
+    found.sort(key=lambda x: -x[0])  # the dataset that expresses the genes most first
+    for top_mean, top_frac, ds, feats, st, rows in found:
+        if top_frac < FAINT:  # detected, but in under 5% of every label: listed under the plot instead
+            faint.append(ds)
         top = lambda r: max((st.get((f["feature_id"], r["label"], "")) or (0,))[0] for f in feats.values() if f)  # noqa: E731
         shown = set(sorted((r["label"] for r in rows), key=lambda lab: -top({"label": lab}))[:MAX_ROWS])
-        plotted = [r for r in rows if r["label"] in shown]
+        plotted = [r for r in rows if r["label"] in shown] if top_frac >= FAINT else []
         gi = len(groups)
         hidden = len(rows) - len(plotted)
-        groups.append({"name": f"{ds.meta.get('title')} · {_label_name(ds.primary)}", "rows": plotted,
-                       "note": f"{hidden} more labels, with less expression, are in the table" if hidden else ""})
+        if plotted:
+            groups.append({"name": f"{ds.meta.get('title')} · {_label_name(ds.primary)}", "rows": plotted,
+                           "note": f"{hidden} more labels, with less expression, are in the table" if hidden else ""})
         for r in rows:
             vals = []
             for k in keys:
@@ -187,18 +261,36 @@ def _atlas(keys, labels):
                 v = st.get((f["feature_id"], r["label"], "")) if f else None
                 cells[(gi, ri, ci)] = (v[0], v[1]) if v else (0.0, 0.0) if f else None
         per_ds.append({"ds": ds, "features": feats, "rows": rows, "gi": gi})
-    if not groups:
-        return None, [], []
-    plot = svg.dotplot(groups, labels, lambda g, r, c: cells.get((g, r, c)), "Expression across datasets")
-    return mark_safe(plot), table, per_ds
+    if not per_ds:
+        return None, [], [], []
+    plot = svg.dotplot(groups, labels, lambda g, r, c: cells.get((g, r, c)), "Expression across datasets") if groups else ""
+    return mark_safe(plot), table, per_ds, faint
+
+
+def _top_labels(table, key, n=6):
+    """The labels that express the gene most, across datasets (mean log-normalised value, in 10% of cells or more),
+    each with a link to it in the explorer; Doublets and Unassigned are left out."""
+    rows = [r for r in table if r["values"][0] and r["values"][0][1] >= 0.10 and r["label"] not in ("Doublets", "Unassigned")]
+    rows.sort(key=lambda r: -r["values"][0][0])
+    out = []
+    for r in rows[:n]:
+        ds = r["dataset"]
+        q = urlencode([("gene", key), ("hl", r["label"])])
+        out.append({"label": r["label"], "ds": ds, "pct": round(100 * r["values"][0][1]), "mean": r["values"][0][0],
+                    "explore": reverse("cellportal:explorer", args=[ds.id, ds.version]) + "?" + q})
+    return out
 
 
 def gene_page(request, key):
     g = data.gene(key)
     copies = (g or {}).get("ohnologs", [])
     keys = [key] + [c["key"] for c in copies]
-    labels = [(g or {}).get("display") or key] + [c["display"] for c in copies]
-    plot, table, per_ds = _atlas(keys, labels)
+    name = (g or {}).get("display")
+    if not name:  # a feature without a gene key (a virus's gene, say): its name in the first dataset that has it
+        f = next((f for f in (data.best_feature(d, key) for d in data.datasets()) if f), None)
+        name = f"{f['feature_name']} ({key})" if f and f["feature_name"] and f["feature_name"] != key else key
+    labels = [name] + [c["display"] for c in copies]
+    plot, table, per_ds, faint = _atlas(keys, labels)
     pairs = []
     if copies and per_ds:
         for p in per_ds:
@@ -223,7 +315,7 @@ def gene_page(request, key):
                          "url": reverse("cellportal:gene_dataset", args=[key, p["ds"].id, p["ds"].version])})
     return render(request, "cellportal/gene.html", {
         **_common(request), "key": key, "g": g, "copies": copies, "labels": labels, "atlas": plot, "table": table,
-        "pairs": pairs, "sections": sections, "missing": not per_ds})
+        "pairs": pairs, "sections": sections, "missing": not per_ds, "faint": faint, "top": _top_labels(table, key)})
 
 
 def gene_dataset(request, key, id, version):
@@ -286,6 +378,19 @@ def api_genes(request):
                                                       "zebrafish", "datasets")} for r in rows]})
 
 
+def api_label_markers(request, id, version):
+    """A label's best markers, as explorer features (to colour by with one click): ?labels=<label set>&label=<label>."""
+    ds = _ds(id, version)
+    ls = request.GET.get("labels") if request.GET.get("labels") in ds.label_sets else ds.primary
+    label = request.GET.get("label", "")
+    keep = ("feature_id", "key", "label", "display", "symbol", "n_cells_detected", "web_index")
+    rows = data.markers(ds, ls, label, limit=20) if ls and label in ds.label_sets.get(ls, {}) else []
+    feats = {f["feature_id"]: f for f in data.features(ds, [r["key"] or r["feature_id"] for r in rows])}
+    out = [{k: feats[r["feature_id"]][k] for k in keep} for r in rows
+           if r["feature_id"] in feats and feats[r["feature_id"]]["web_index"] >= 0][:6]
+    return JsonResponse({"label": label, "features": out})
+
+
 def api_dataset_genes(request, id, version):
     """The dataset's features for a query (q) or for a list (genes: newline- or comma-separated): what the explorer
     needs to fetch a gene's column (web_index)."""
@@ -343,9 +448,12 @@ def celltypes(request):
     """The vocabulary as a tree: lineage, type, subtype, with each term's labels and cells (its own and below it)."""
     rows = data.terms()
     tree = []
+    n_markers = {}
+    for m in data.curated_marker_table():
+        n_markers[m["term"]] = n_markers.get(m["term"], 0) + 1
 
     def walk(t, depth):
-        tree.append({**rows[t], "depth": depth, "links": _term_links(rows[t])})
+        tree.append({**rows[t], "depth": depth, "links": _term_links(rows[t]), "n_markers": n_markers.get(t, 0)})
         for c in rows[t]["children"]:
             walk(c, depth + 1)
     for t, r in rows.items():
@@ -379,12 +487,25 @@ def celltype(request, term):
                 q["beside"] = ds.manifest["embeddings"][0]
         r["explore"] = reverse("cellportal:explorer", args=[r["dataset"], r["version"]]) + "?" + urlencode(q)
         r["page"] = reverse("cellportal:dataset", args=[r["dataset"], r["version"]])
+    see = {}  # one explorer link per dataset, its labels of this type picked out (the largest three)
+    for r in sorted(labels, key=lambda r: -r["n_cells"]):
+        see.setdefault((r["dataset"], r["version"], r["label_set"]), {"title": r["title"], "labels": [], "n": 0})
+        g = see[(r["dataset"], r["version"], r["label_set"])]
+        g["labels"].append(r["label"])
+        g["n"] += r["n_cells"]
+    see_them = []
+    for (dsid, v, ls), g in see.items():
+        if ":" in g["labels"][0]:  # spatial graph clusters: the label's own link opens its section
+            continue
+        q = [("colour", ls)] + [("hl", lab) for lab in g["labels"][:3]]
+        see_them.append({"title": g["title"], "n": g["n"],
+                         "url": reverse("cellportal:explorer", args=[dsid, v]) + "?" + urlencode(q)})
     curated = data.curated_markers(ids)
     dois = sorted({d for r in labels for d in re.findall(r"10\.\d{4,9}/[^\s);,]+", r["source"] + " " + r["rationale"])}
                   | {r["doi"] for r in curated})
     return render(request, "cellportal/celltype.html", {
         **_common(request), "t": t, "chain": chain, "links": _term_links(t),
-        "children": [rows[c] for c in t["children"]], "labels": labels, "curated": curated,
+        "children": [rows[c] for c in t["children"]], "labels": labels, "curated": curated, "see_them": see_them,
         "computed": data.computed_markers(term), "dois": dois, "atlas": data.atlas_manifest(),
         "synonyms": [s for s in (t["synonyms"] or "").split(", ") if s]})
 

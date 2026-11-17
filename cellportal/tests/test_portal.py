@@ -158,3 +158,42 @@ def test_atlas_editor(client, root, tmp_path, monkeypatch):
     assert (atlas / "crosswalk" / "test-export.tsv").read_text() == text
     from django.test import Client
     assert Client(enforce_csrf_checks=True).post(url, form).status_code == 403  # a form from another site
+
+
+def test_home_examples_and_thumbnails(client, monkeypatch):
+    from cellportal import views
+    monkeypatch.setattr(views, "EXAMPLES", [("Ionocytes", "gene1 marks them", "test-export", {"gene": "1001"}),
+                                            ("Unpublished", "dropped", "no-such-dataset", {"gene": "1"})])
+    html = page(client, "/cells/")
+    assert 'href="/cells/explore/test-export/1/?gene=1001"' in html and "Unpublished" not in html
+    assert 'src="/cells/datasets/test-export/1/thumb.svg"' in html and "curated markers" in html
+    r = client.get("/cells/datasets/test-export/1/thumb.svg")
+    assert r.status_code == 200 and r["Content-Type"] == "image/svg+xml"
+    assert r.content.decode().count("h0") == 240  # one dot per cell (under 2,500 cells: every one)
+    r = client.get("/cells/datasets/test-sections/1/thumb.svg")  # a spatial dataset: its first section's tissue
+    assert r.status_code == 302 and r["Location"].endswith("/spatial/head1/tissue_lowres_image.png")
+
+
+def test_markers_page_and_label_markers(client):
+    html = page(client, "/cells/markers/")
+    assert 'id="ionocyte"' in html and 'href="/cells/genes/1001/"' in html and "https://doi.org/10.0000/test" in html
+    j = json.loads(page(client, "/cells/api/datasets/test-export/1/markers/?labels=cell_type&label=ionocyte"))
+    assert j["features"][0]["key"] == "1001" and j["features"][0]["web_index"] >= 0  # gene1, the planted marker
+    assert json.loads(page(client, "/cells/api/datasets/test-export/1/markers/?labels=cell_type&label=nope"))["features"] == []
+    part = page(client, "/cells/datasets/test-export/1/markers/?labels=cell_type&label=ionocyte")
+    assert 'value="pavement cell"' in part and "{'" not in part  # the menu lists the labels, not the label sets
+
+
+def test_gene_page_leads_with_its_cell_types(client):
+    html = page(client, "/cells/genes/1001/")
+    assert "Where it is expressed most" in html and "?gene=1001&amp;hl=ionocyte" in html
+    html = page(client, "/cells/celltypes/ionocyte/")  # "see them": one explorer link per dataset
+    assert html.count("sc-try-chip") == 1
+
+
+def test_unmapped_feature_by_id(root):
+    ds = data.dataset("test-export")
+    f = data.best_feature(ds, "mystery")  # no gene key: found by its feature ID (a virus's genes are such features)
+    assert f["feature_id"] == "mystery" and f["key"] is None
+    st = data.stats(ds, ["mystery"], ["mystery"], "cell_type")  # and its expression, though it has no key
+    assert st and all(k[0] == "mystery" for k in st)

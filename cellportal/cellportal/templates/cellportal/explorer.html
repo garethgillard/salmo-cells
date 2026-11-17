@@ -1,29 +1,34 @@
-{% extends "cellportal/base.html" %}{% load static %}
+{% extends "cellportal/base.html" %}{% load static cells %}
 {% block title %}Explore · {{ ds.meta.title }}{% endblock title %}
 {% block main_class %}container-fluid py-3{% endblock main_class %}
 {% block page %}
 <div class="sc-explorer">
   <aside class="sc-side" aria-label="Explorer controls">
-    <p class="sc-small mb-2"><a href="{{ config.dataset.page }}">{{ ds.meta.title }}</a></p>
-    <label class="sc-field">Layout <select id="x-emb" class="form-select form-select-sm"></select></label>
-    <label class="sc-field">Beside it, linked <select id="x-emb2" class="form-select form-select-sm"></select></label>
-    <label class="sc-field" hidden>Sections <select id="x-only" class="form-select form-select-sm"></select></label>
-    <label class="sc-field">Colour by <select id="x-colour" class="form-select form-select-sm"></select></label>
-    <div class="sc-field position-relative"><label for="x-gene">Gene</label>
-      <input id="x-gene" class="form-control form-control-sm" autocomplete="off" placeholder="symbol, GeneID or zebrafish name">
+    <div class="sc-side-head">
+      <strong>{{ ds.meta.title|short_title }}</strong>
+      <a class="sc-iconlink" href="{{ config.dataset.page }}" title="The dataset: samples, cell types, markers, downloads">{% icon "info" "The dataset's page" %}</a>
+    </div>
+    <div class="sc-field position-relative sc-genebox"><label for="x-gene">{% icon "gene" %} Colour by a gene</label>
+      <div class="sc-input-icon">{% icon "search" %}<input id="x-gene" class="form-control form-control-sm" autocomplete="off" placeholder="cd3e, hamp, LOC…, zebrafish name"></div>
       <ul id="x-gene-list" class="sc-suggest" role="listbox"></ul></div>
-    <div class="sc-field position-relative"><label for="x-gene2">Compare with (an Ss4R copy, say)</label>
-      <input id="x-gene2" class="form-control form-control-sm" autocomplete="off" placeholder="a second gene">
-      <ul id="x-gene2-list" class="sc-suggest" role="listbox"></ul></div>
-    <details class="sc-field"><summary>Gene set score</summary>
-      <textarea id="x-set" rows="4" class="form-control form-control-sm mt-1" placeholder="genes, one per line"></textarea>
-      <button id="x-set-go" type="button" class="btn btn-sm btn-outline-primary mt-1">Score these genes</button>
-      <p id="x-set-msg" class="sc-small mt-1 mb-0"></p></details>
-    <label class="sc-field">Split into panels by <select id="x-split" class="form-select form-select-sm"></select></label>
-    <label class="sc-field">Point size <input id="x-size" type="range" min="1" max="10" step="0.5" class="form-range"></label>
-    <label class="sc-field" hidden>Tissue image <input id="x-image" type="range" min="0" max="100" step="5" class="form-range"></label>
+    <label class="sc-field">{% icon "explore" %} Colour by <select id="x-colour" class="form-select form-select-sm"></select></label>
+    <label class="sc-field">{% icon "split" %} Split by <select id="x-split" class="form-select form-select-sm"></select></label>
+    <label class="sc-field">{% icon "datasets" %} Layout <select id="x-emb" class="form-select form-select-sm"></select></label>
+    <label class="sc-field" hidden>{% icon "tissue" %} Sections <select id="x-only" class="form-select form-select-sm"></select></label>
+    <label class="sc-field" hidden>{% icon "tissue" %} Tissue image <input id="x-image" type="range" min="0" max="100" step="5" class="form-range"></label>
     <div id="x-legend" class="sc-legend" aria-live="polite"></div>
     <div id="x-selection" class="sc-selection" aria-live="polite"></div>
+    <details class="sc-field sc-moreopts"><summary>More options</summary>
+      <label class="sc-field mt-2">Beside it, linked <select id="x-emb2" class="form-select form-select-sm"></select></label>
+      <div class="sc-field position-relative"><label for="x-gene2">Compare with a second gene (its Ss4R copy, say)</label>
+        <input id="x-gene2" class="form-control form-control-sm" autocomplete="off" placeholder="a second gene">
+        <ul id="x-gene2-list" class="sc-suggest" role="listbox"></ul></div>
+      <div class="sc-field"><label for="x-set">Score a gene set</label>
+        <textarea id="x-set" rows="3" class="form-control form-control-sm mt-1" placeholder="genes, one per line"></textarea>
+        <button id="x-set-go" type="button" class="btn btn-sm btn-outline-primary mt-1">Score these genes</button>
+        <p id="x-set-msg" class="sc-small mt-1 mb-0"></p></div>
+      <label class="sc-field">Point size <input id="x-size" type="range" min="1" max="10" step="0.5" class="form-range"></label>
+    </details>
   </aside>
   <section class="sc-main">
     <div id="x-views" class="sc-views">
@@ -34,9 +39,10 @@
       <div id="x-tip" class="sc-tip" hidden></div>
       <div id="x-status" class="sc-status" role="status">Loading…</div>
     </div>
-    <p class="sc-small sc-muted mt-1">Scroll to zoom, drag to pan, shift-drag to select cells (double-click clears);
-      a selection in one view shows in the other. On the tissue, zoom in to see each cell's outline.
-      <a id="x-share" href="#">Copy a link to this view</a></p>
+    <div class="sc-toolbar">
+      <a id="x-share" class="btn btn-sm btn-outline-secondary sc-btn" href="#">{% icon "link" %} <span>Copy link</span></a>
+      <span class="sc-small sc-muted" title="Scroll to zoom, drag to pan, shift-drag to select cells (double-click clears); a selection in one view shows in the other. On the tissue, zoom in to see each cell's outline.">{% icon "info" %} Scroll to zoom · drag to pan · shift-drag to select</span>
+    </div>
     <div class="sc-field sc-violin-by" hidden><label>Violins by <select id="x-group" class="form-select form-select-sm d-inline-block w-auto"></select></label></div>
     <div id="x-violin" class="sc-violin sc-scroll"></div>
   </section>

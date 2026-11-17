@@ -1,10 +1,11 @@
-{% extends "cellportal/base.html" %}
+{% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}Genes{% endblock title %}
 {% block page %}
-<h1 class="h3">Genes</h1>
-<form class="sc-bigsearch mb-3" action="{% url 'cellportal:genes' %}" method="get" role="search">
+<div class="sc-head"><h1 class="h3">{% icon "gene" %} Genes</h1></div>
+<form class="sc-bigsearch mt-2 mb-2" action="{% url 'cellportal:genes' %}" method="get" role="search">
+  <span class="sc-bigsearch-icon">{% icon "search" %}</span>
   <input class="form-control" name="q" value="{{ q }}" aria-label="Search genes" autofocus
-         placeholder="A gene: symbol, NCBI GeneID, LOC ID, Ensembl ID, or a zebrafish or human gene name">
+         placeholder="Symbol, GeneID, LOC or Ensembl ID, zebrafish or human name">
   <button class="btn btn-primary" type="submit">Search</button>
 </form>
 {% if q %}
@@ -21,8 +22,11 @@
   </table></div>
   {% else %}<p>No gene matches <strong>{{ q }}</strong>.</p>{% endif %}
 {% else %}
-  <p class="sc-prose">Search by salmon symbol (<a href="?q=vgll3">vgll3</a>), NCBI GeneID or LOC ID, Ensembl ID, or by a
-    zebrafish or human ortholog's name (<a href="?q=atp1a1a">atp1a1a</a>, <a href="?q=PTPRC">PTPRC</a>). Several
-    salmon genes often match one zebrafish name: the salmonid genome duplication (Ss4R) left two copies of many genes.</p>
+  <div class="sc-try mb-2"><span class="sc-try-h">Try</span>
+    <a class="sc-try-chip" href="?q=cd3e">{% icon "gene" %}cd3e</a><a class="sc-try-chip" href="?q=hamp">{% icon "gene" %}hamp</a>
+    <a class="sc-try-chip" href="?q=vgll3">{% icon "gene" %}vgll3</a><a class="sc-try-chip" href="?q=atp1a1a">{% icon "gene" %}atp1a1a (zebrafish)</a>
+    <a class="sc-try-chip" href="?q=PTPRC">{% icon "gene" %}PTPRC (human)</a></div>
+  <p class="sc-small sc-muted">Several salmon genes often match one zebrafish or human name: the salmonid genome
+    duplication (Ss4R) left two copies of many genes.</p>
 {% endif %}
 {% endblock page %}

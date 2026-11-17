@@ -2,13 +2,20 @@
 
 The salmo-cells web portal (Django; the `salmo-cells` package). It reads a data root that `celldata publish` made
 (celldata/README.md, "Release format") and has no database. The pages are:
-- the catalogue;
+- the home page: a gene search, "Try" examples that open the explorer on a result (`views.EXAMPLES`; one whose
+  dataset is not published is left out), the figures, and a card per dataset with a thumbnail of its UMAP (drawn by
+  the server from `cells.zarr` with the standard library, `/datasets/<id>/<version>/thumb.svg`; a spatial dataset
+  shows its first section's tissue);
 - each dataset's page: design, QC, composition, markers, downloads;
 - the explorer;
-- gene search and gene pages, with each gene's Ss4R copy beside it;
+- gene search and gene pages: the cell types that express the gene most first, each opening the explorer, then the
+  datasets' dot plot (the most expressing first) with each gene's Ss4R copy beside it;
 - the cell types (the atlas: celldata/atlas): the vocabulary as a tree, and a page per cell type with the dataset
   labels mapped to it, their evidence, and its curated and computed markers. The dataset pages and the explorer name
-  each label's atlas cell type (the explorer's "atlas cell type" and "atlas lineage" columns).
+  each label's atlas cell type (the explorer's "atlas cell type" and "atlas lineage" columns);
+- the markers: every curated marker, by cell type, with its evidence and reference.
+
+Icons are inline SVG (`{% icon "name" %}`, templatetags/cells.py), so the pages need no icon font or file.
 
 ## Run it
 ```bash
@@ -45,7 +52,9 @@ request for G to review, then rebuild the atlas (`celldata atlas build`) to see 
   - on the tissue, a 2-D canvas under the WebGL one draws each section's H&E image, moved with the camera, every
     section at the same scale (micrometres) with a scale bar. Once a 10 µm cell is 7 pixels across, it draws the
     cells' outlines (`uns/outlines/<section>/`, loaded per section) in the cells' colours, instead of points;
-  - the server answers only gene look-ups (`/cells/api/datasets/<id>/<version>/features/`).
+  - the server answers only gene look-ups (`/cells/api/datasets/<id>/<version>/features/`) and a label's best
+    markers (`.../markers/?labels=&label=`), which the explorer offers as buttons once a label is picked;
+  - a gene colours the cells with the primary label set's names kept on the plot.
 
   The explorer's URL keeps its view: `emb` (layout), `beside` (the second view), `section`, `colour`, `split`,
   `gene`, `gene2`, `hl` (highlighted labels) and `img` (the image's opacity, in percent). In the browser's console,

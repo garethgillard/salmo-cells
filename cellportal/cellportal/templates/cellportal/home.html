@@ -1,46 +1,46 @@
-{% extends "cellportal/base.html" %}
+{% extends "cellportal/base.html" %}{% load cells %}
 {% block page %}
-<section class="sc-intro">
+<section class="sc-hero">
   <h1>Salmonid cells</h1>
-  <p class="lead">Single-cell and spatial transcriptomics of Atlantic salmon: find where a gene is expressed, in which
-    cell types, tissues and conditions, and how its Ss4R duplicate compares.</p>
+  <p class="sc-lead">Where is your gene expressed? Cell by cell, in Atlantic salmon tissues.</p>
   <form class="sc-bigsearch" action="{% url 'cellportal:genes' %}" method="get" role="search">
-    <input class="form-control" name="q" aria-label="Search genes" autofocus
-           placeholder="A gene: symbol, NCBI GeneID, LOC ID, Ensembl ID, or a zebrafish or human gene name">
+    <span class="sc-bigsearch-icon">{% icon "search" %}</span>
+    <input class="form-control form-control-lg" name="q" aria-label="Search genes" autofocus
+           placeholder="A gene: cd3e, hamp, LOC106600810, ENSSSAG00000076824">
     <input type="hidden" name="go" value="1">
-    <button class="btn btn-primary" type="submit">Find gene</button>
+    <button class="btn btn-primary btn-lg" type="submit">Search</button>
   </form>
-  <p class="sc-muted">{{ datasets|length }} dataset{{ datasets|length|pluralize }}, {{ n_cells|floatformat:"0g" }} cells
-    {% if genes %}· genes release {{ genes }}{% endif %}</p>
-  <p class="sc-small sc-muted">A first prototype: some datasets' details and some settings are still provisional (marked
-    so), and the cell atlas and automatic annotation are to come. <a href="{% url 'cellportal:about' %}">About</a></p>
+  {% if examples %}<div class="sc-try" aria-label="Examples"><span class="sc-try-h">Try</span>
+    {% for e in examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon "explore" %}{{ e.title }}</a>{% endfor %}
+  </div>{% endif %}
 </section>
 
-<h2 id="datasets" class="h4 mt-4">Datasets</h2>
-<div class="row g-3">
+<div class="sc-kpis">
+  <a class="sc-kpi" href="#datasets">{% icon "datasets" %}<b>{{ datasets|length }}</b><span>datasets</span></a>
+  <a class="sc-kpi" href="#datasets">{% icon "explore" %}<b>{{ n_cells|floatformat:"0g" }}</b><span>cells and nuclei</span></a>
+  <a class="sc-kpi" href="{% url 'cellportal:celltypes' %}">{% icon "celltype" %}<b>{{ n_terms }}</b><span>cell types</span></a>
+  <a class="sc-kpi" href="{% url 'cellportal:markers' %}">{% icon "marker" %}<b>{{ n_markers }}</b><span>curated markers</span></a>
+</div>
+
+<h2 id="datasets" class="sc-h2">Datasets</h2>
+<div class="sc-cards">
   {% for d in datasets %}
-  <div class="col-lg-6">
-    <article class="sc-card">
-      <h3 class="h5"><a href="{% url 'cellportal:dataset' d.id d.version %}">{{ d.meta.title }}</a>
-        {% if d.meta.status == "provisional" %}<span class="badge sc-badge" title="Its description is still to be confirmed">provisional</span>{% endif %}</h3>
-      <p class="sc-chips">
-        {% for t in d.meta.tissue %}<span>{{ t }}</span>{% endfor %}
-        {% for s in d.meta.stage %}<span>{{ s }}</span>{% endfor %}
-        <span>{{ d.units }}</span>
-      </p>
-      <p class="sc-muted mb-2">{{ d.meta.technology }} · {{ d.manifest.counts.cells|floatformat:"0g" }} {{ d.units }}
-        · {{ d.manifest.counts.samples }} sample{{ d.manifest.counts.samples|pluralize }}
-        · {{ d.meta.reference.assembly }}</p>
-      {% if d.meta.description %}<p class="sc-clamp">{{ d.meta.description }}</p>{% endif %}
-      <p class="mb-0">
-        <a class="btn btn-sm btn-primary" href="{% url 'cellportal:explorer' d.id d.version %}">Explore</a>
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'cellportal:dataset' d.id d.version %}">Details and downloads</a>
-        {% if d.meta.publication.doi %}<a class="ms-2 sc-small" href="https://doi.org/{{ d.meta.publication.doi }}" rel="noreferrer">doi:{{ d.meta.publication.doi }}</a>{% endif %}
-      </p>
-    </article>
-  </div>
+  <article class="sc-dcard">
+    <a class="sc-dcard-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true">
+      <img src="{% url 'cellportal:thumb' d.id d.version %}" alt="" loading="lazy" width="320" height="180"></a>
+    <div class="sc-dcard-body">
+      <h3><a href="{% url 'cellportal:dataset' d.id d.version %}">{{ d.meta.title|short_title }}</a></h3>
+      <p class="sc-chips">{% for t in d.meta.tissue %}<span>{{ t }}</span>{% endfor %}{% for s in d.meta.stage %}<span>{{ s }}</span>{% endfor %}{% for c in d.conditions %}<span title="Condition">{{ c|cut:"_" }}</span>{% endfor %}</p>
+      <p class="sc-dcard-meta">{{ d.manifest.counts.cells|floatformat:"0g" }} {{ d.units }} · {{ d.manifest.counts.samples }} sample{{ d.manifest.counts.samples|pluralize }}{% if d.meta.status == "provisional" %} · <span title="Its description and cell types are still to be confirmed">provisional</span>{% endif %}</p>
+      <div class="sc-dcard-actions">
+        <a class="btn btn-primary btn-sm" href="{% url 'cellportal:explorer' d.id d.version %}">{% icon "explore" %} Explore</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'cellportal:dataset' d.id d.version %}">{% icon "info" %} Details</a>
+        {% if d.meta.publication.doi %}<a class="sc-iconlink" href="https://doi.org/{{ d.meta.publication.doi }}" rel="noreferrer" title="The paper: doi:{{ d.meta.publication.doi }}">{% icon "paper" "The paper" %}</a>{% endif %}
+      </div>
+    </div>
+  </article>
   {% empty %}
-  <p>No datasets are published yet (the data root has no catalog.json entries).</p>
+  <p>No datasets are published yet.</p>
   {% endfor %}
 </div>
 {% endblock page %}

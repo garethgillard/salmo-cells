@@ -1,4 +1,4 @@
-{% extends "cellportal/base.html" %}
+{% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}{{ t.name }} · Cell types{% endblock title %}
 {% block page %}
 <nav aria-label="breadcrumb"><ol class="breadcrumb sc-small">
@@ -6,9 +6,12 @@
   {% for c in chain %}{% if forloop.last %}<li class="breadcrumb-item active">{{ c.name }}</li>
   {% else %}<li class="breadcrumb-item"><a href="{% url 'cellportal:celltype' c.id %}">{{ c.name }}</a></li>{% endif %}{% endfor %}
 </ol></nav>
-<h1 class="h3">{{ t.name }}
-  {% if t.status != "reviewed" %}<span class="badge sc-badge" title="Drafted for the atlas; to be reviewed">provisional</span>{% endif %}</h1>
-<p class="sc-prose">{{ t.definition }}</p>
+<div class="sc-head"><h1 class="h3">{% icon "celltype" %} {{ t.name|capfirst }}
+  {% if t.status != "reviewed" %}<span class="badge sc-badge" title="Drafted for the atlas; to be reviewed">provisional</span>{% endif %}</h1></div>
+<p class="sc-lead-sm">{{ t.definition }}</p>
+{% if see_them %}<div class="sc-try mb-3"><span class="sc-try-h">See them</span>
+  {% for g in see_them %}<a class="sc-try-chip" href="{{ g.url }}" title="{{ g.n }} cells, picked out in the explorer">{% icon "explore" %}{{ g.title|short_title }}</a>{% endfor %}
+</div>{% endif %}
 <table class="table table-sm sc-table w-auto">
   {% if synonyms %}<tr><th scope="row">Also called</th><td>{{ synonyms|join:", " }}</td></tr>{% endif %}
   <tr><th scope="row">Ontology</th><td>{% for l in links %}<a href="{{ l.url }}" rel="noopener">{{ l.id }}</a>{% if not forloop.last %} · {% endif %}{% empty %}none: a salmonid or teleost cell type that CL and ZFA lack{% endfor %}</td></tr>
@@ -17,10 +20,9 @@
 </table>
 
 {% if labels %}
-<h2 class="h5 mt-4">In the datasets</h2>
-<p class="sc-small">Each dataset label mapped to this cell type{% if children %} or a type below it{% endif %}, with the
-  markers found in that dataset that support it. <em>Match</em> says how the cell type stands to the label (exact,
-  broader or narrower than it, or uncertain); <em>suggested</em> mappings are not yet reviewed.</p>
+<h2 class="h5 mt-4">{% icon "datasets" %} In the datasets</h2>
+<p class="sc-small sc-muted">Each dataset's label mapped here{% if children %} or to a type below{% endif %}, with the
+  markers that support it in that dataset. <em>Suggested</em>: not yet reviewed.</p>
 <div class="table-responsive"><table class="table table-sm sc-table">
   <thead><tr><th scope="col">Dataset</th><th scope="col">Label</th>{% if children %}<th scope="col">Cell type</th>{% endif %}
     <th scope="col">Match</th><th scope="col" class="text-end">Cells</th><th scope="col">Evidence in the data</th><th scope="col">Why</th></tr></thead>
@@ -39,10 +41,9 @@
 </table></div>
 {% endif %}
 
-<h2 class="h5 mt-4">Curated markers</h2>
+<h2 class="h5 mt-4">{% icon "marker" %} Curated markers</h2>
 {% if curated %}
-<p class="sc-small">Genes known from experiments or the literature to mark this cell type, each with its evidence and
-  reference (the Cell Annotation Schema's canonical markers).</p>
+<p class="sc-small sc-muted">From the literature, each with its evidence and reference. <a href="{% url 'cellportal:markers' %}">All markers</a></p>
 <div class="table-responsive"><table class="table table-sm sc-table">
   <thead><tr><th scope="col">Gene</th><th scope="col"></th><th scope="col">Evidence</th><th scope="col">Reference</th><th scope="col">Note</th></tr></thead>
   <tbody>{% for m in curated %}
@@ -57,7 +58,7 @@
   immunostaining in a salmonid, the teleost literature, or zebrafish or mammal knowledge by homology.</p>
 {% endif %}
 
-<h2 class="h5 mt-4">Computed markers</h2>
+<h2 class="h5 mt-4">{% icon "explore" %} Markers found in the data</h2>
 {% if computed %}
 <p class="sc-small">Genes that are markers of most of this cell type's labels in a dataset (each label against the
   rest of its label set), best first: found in more datasets, then in more of the labels, then with a larger fold

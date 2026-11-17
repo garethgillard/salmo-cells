@@ -376,8 +376,13 @@ function placeLabels(v, view) {
     const [sx, sy] = toScreen(v, p.x, p.y, view);
     out.push(`<div class="sc-facet" style="left:${sx}px;top:${sy - 18}px">${esc(p.name)}</div>`);
   }
-  if (drawn.kind === "categorical") {
-    for (const a of labelAnchors(v)) {
+  // the labels' names: the coloured label set's, or, when a gene or number colours the cells, the primary label set's
+  // (so the clusters stay named; a picked label, from the URL's hl, in bold)
+  const prim = cfg.primary && obs[cfg.primary];
+  const src = drawn.kind === "categorical" ? drawn
+    : prim ? { col: prim, mode: "names", name: cfg.primary, highlighted: state.highlight.filter((h) => prim.categories.includes(h)) } : null;
+  if (src) {
+    for (const a of labelAnchors(v, src)) {
       const [sx, sy] = toScreen(v, a.x, a.y, view);
       out.push(`<div class="sc-label${a.hl ? " sc-label-hl" : ""}" style="left:${sx}px;top:${sy}px">${esc(a.name)}</div>`);
     }
@@ -395,13 +400,13 @@ function scaleBar(v, view) { // a round length that is 60 to 150 pixels long at 
   return um ? { px: um * pxPerUm, label: um >= 1000 ? `${um / 1000} mm` : `${um} µm` } : null;
 }
 
-function labelAnchors(v) {
+function labelAnchors(v, src) {
   // the median position of each label's cells, per panel when split (then only the highlighted labels are named)
-  const { col, mode, highlighted, name } = drawn, L = v.layout;
-  const key = `${L.key}|${name}|${highlighted.join(",")}`;
+  const { col, mode, highlighted, name } = src, L = v.layout;
+  const key = `${L.key}|${name}|${mode}|${highlighted.join(",")}`;
   if (v.anchors.key === key) return v.anchors.list;
   const k = col.categories.length, np = L.panels.length;
-  const named = mode === "highlight" && np > 1 ? new Set(highlighted.map((h) => col.categories.indexOf(h))) : null;
+  const named = (mode === "highlight" || mode === "names") && np > 1 ? new Set(highlighted.map((h) => col.categories.indexOf(h))) : null;
   const xs = Array.from({ length: k * np }, () => []), ys = Array.from({ length: k * np }, () => []);
   for (let i = 0; i < N; i++) {
     const c = col.codes[i], p = L.panel[i];
@@ -565,6 +570,8 @@ function legend() {
         <span class="sc-swatch" style="background:${colour}"></span>${esc(cat)} <span class="sc-muted">${d.counts[j].toLocaleString()}</span></button></li>`;
     });
     html += `</ul>`;
+    if (d.mode === "highlight" && d.highlighted.length && columns[d.name]?.kind === "label" && !columns[d.name]?.from)
+      html += `<div class="sc-mk" data-for="${esc(d.highlighted[d.highlighted.length - 1])}"></div>`;
   } else if (d.kind === "continuous") {
     const stops = P.ramp.map((c, i) => `${c} ${(100 * i) / (P.ramp.length - 1)}%`).join(",");
     html += `<p class="sc-small mb-1"><strong>${esc(d.title)}</strong>${d.unit ? ` <span class="sc-muted">${esc(d.unit)}</span>` : ""}</p>
@@ -580,6 +587,31 @@ function legend() {
     html += `</ul>`;
   }
   el.legend.innerHTML = html;
+  const mk = el.legend.querySelector(".sc-mk");
+  if (mk) labelMarkers(mk, d.name, mk.dataset.for);
+}
+
+// The last picked label's best markers, as buttons that colour the cells by them
+const markerCache = new Map();
+async function labelMarkers(box, labelSet, label) {
+  const key = `${labelSet}|${label}`;
+  if (!markerCache.has(key)) {
+    const q = new URLSearchParams({ labels: labelSet, label });
+    markerCache.set(key, fetch(`${cfg.api_markers}?${q}`).then((r) => r.json()).then((j) => j.features).catch(() => []));
+  }
+  const feats = await markerCache.get(key);
+  if (!box.isConnected || !feats.length) return;
+  box.innerHTML = `<p class="sc-small mb-1">Markers of <strong>${esc(label)}</strong>: colour by</p>` +
+    feats.map((f, i) => `<button type="button" class="sc-chip-btn" data-mk="${i}" title="Colour the ${esc(units)} by ${esc(nm(f))}">${esc(nm(f))}</button>`).join("");
+  box.onclick = (ev) => {
+    const b = ev.target.closest("[data-mk]");
+    if (!b) return;
+    state.gene = feats[Number(b.dataset.mk)];
+    state.colour = state.gene2 ? "pair" : "gene";
+    el.gene.value = nm(state.gene);
+    syncControls();
+    render();
+  };
 }
 
 el.legend.addEventListener("click", (ev) => {
@@ -814,7 +846,7 @@ el.groupBy.addEventListener("change", async () => { state.groupBy = el.groupBy.v
 el.size.addEventListener("input", () => { for (const v of shown()) v.scatter?.set({ pointSize: Number(el.size.value) }); });
 el.share.addEventListener("click", async (ev) => {
   ev.preventDefault();
-  try { await navigator.clipboard.writeText(location.href); el.share.textContent = "Link copied"; } catch { /* the address bar has it */ }
+  try { await navigator.clipboard.writeText(location.href); (el.share.querySelector("span") || el.share).textContent = "Link copied"; } catch { /* the address bar has it */ }
 });
 
 // Start --------------------------------------------------------------------------------------------------------------
