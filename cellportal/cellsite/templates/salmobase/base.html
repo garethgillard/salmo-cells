@@ -1,0 +1,17 @@
+{# Stand-in for salmobase's base.html: the same Bootstrap version and the same blocks (head, content, scripts), as in #}
+{# salmo-snp. Bootstrap is served with the package (static/cellportal/vendor), so the pages need no CDN. #}
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}salmo-cells{% endblock title %} · Salmobase</title>
+  <link href="{% static 'cellportal/vendor/bootstrap-5.1.3.min.css' %}" rel="stylesheet">
+  {% block head %}{% endblock head %}
+</head>
+<body>
+  {% block content %}{% endblock content %}
+  <script src="{% static 'cellportal/vendor/bootstrap-5.1.3.bundle.min.js' %}"></script>
+  {% block scripts %}{% endblock scripts %}
+</body>
+</html>

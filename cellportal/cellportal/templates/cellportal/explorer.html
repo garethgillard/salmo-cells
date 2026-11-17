@@ -1,0 +1,40 @@
+{% extends "cellportal/base.html" %}{% load static %}
+{% block title %}Explore · {{ ds.meta.title }}{% endblock title %}
+{% block main_class %}container-fluid py-3{% endblock main_class %}
+{% block page %}
+<div class="sc-explorer">
+  <aside class="sc-side" aria-label="Explorer controls">
+    <p class="sc-small mb-2"><a href="{{ config.dataset.page }}">{{ ds.meta.title }}</a></p>
+    <label class="sc-field">Layout <select id="x-emb" class="form-select form-select-sm"></select></label>
+    <label class="sc-field">Colour by <select id="x-colour" class="form-select form-select-sm"></select></label>
+    <div class="sc-field position-relative"><label for="x-gene">Gene</label>
+      <input id="x-gene" class="form-control form-control-sm" autocomplete="off" placeholder="symbol, GeneID or zebrafish name">
+      <ul id="x-gene-list" class="sc-suggest" role="listbox"></ul></div>
+    <div class="sc-field position-relative"><label for="x-gene2">Compare with (an Ss4R copy, say)</label>
+      <input id="x-gene2" class="form-control form-control-sm" autocomplete="off" placeholder="a second gene">
+      <ul id="x-gene2-list" class="sc-suggest" role="listbox"></ul></div>
+    <details class="sc-field"><summary>Gene set score</summary>
+      <textarea id="x-set" rows="4" class="form-control form-control-sm mt-1" placeholder="genes, one per line"></textarea>
+      <button id="x-set-go" type="button" class="btn btn-sm btn-outline-primary mt-1">Score these genes</button>
+      <p id="x-set-msg" class="sc-small mt-1 mb-0"></p></details>
+    <label class="sc-field">Split into panels by <select id="x-split" class="form-select form-select-sm"></select></label>
+    <label class="sc-field">Point size <input id="x-size" type="range" min="1" max="10" step="0.5" class="form-range"></label>
+    <div id="x-legend" class="sc-legend" aria-live="polite"></div>
+    <div id="x-selection" class="sc-selection" aria-live="polite"></div>
+  </aside>
+  <section class="sc-main">
+    <div id="x-wrap" class="sc-canvas-wrap">
+      <canvas id="x-canvas"></canvas>
+      <div id="x-labels" class="sc-labels" aria-hidden="true"></div>
+      <div id="x-tip" class="sc-tip" hidden></div>
+      <div id="x-status" class="sc-status" role="status">Loading…</div>
+    </div>
+    <p class="sc-small sc-muted mt-1">Scroll to zoom, drag to pan, shift-drag to select cells (double-click clears).
+      <a id="x-share" href="#">Copy a link to this view</a></p>
+    <div class="sc-field sc-violin-by" hidden><label>Violins by <select id="x-group" class="form-select form-select-sm d-inline-block w-auto"></select></label></div>
+    <div id="x-violin" class="sc-violin sc-scroll"></div>
+  </section>
+</div>
+{{ config|json_script:"explorer-config" }}
+{% endblock page %}
+{% block page_scripts %}<script type="module" src="{% static 'cellportal/explorer.js' %}?v={{ portal_version }}"></script>{% endblock page_scripts %}

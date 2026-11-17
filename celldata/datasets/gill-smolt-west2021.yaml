@@ -18,7 +18,7 @@ reference: {assembly: ICSASG_v2, annotation: NCBI RefSeq annotation release 100}
 input: {format: seurat_rds, file: West_et_al_snRNAseq.rds, assay: RNA}
 sample: {from_barcode: '^(T\d+_AW\d+)_', order: [T1_AW1, T1_AW2, T2_AW3, T2_AW4, T3_AW5, T3_AW6, T4_AW7, T4_AW8]}
 conditions:
-  timepoint: {column: orig.ident, order: [T1, T2, T3, T4]}
+  timepoint: {column: orig.ident, order: [T1, T2, T3, T4], ordinal: true}
 labels:
   - {name: author_clusters, column: seurat_clusters}
 embeddings: {umap: umap}

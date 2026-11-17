@@ -7,14 +7,19 @@ Single-cell and spatial transcriptomics for salmonids, for salmobase. It is plan
 
 Atlantic salmon comes first.
 
-**Status (2026-11-17):** the builder (`celldata`) is built: the gene identity layer and dataset releases. The portal
-comes next. The plan is [PLAN.md](PLAN.md), and progress is in [docs/TRACKER.md](docs/TRACKER.md).
+**Status (2026-11-17):** the builder (`celldata`) and a first portal (`cellportal`) are built and run locally:
+- the catalogue and the dataset pages;
+- an explorer for the cells on their UMAP or on the tissue;
+- gene pages comparing each gene with its Ss4R copy across datasets.
+
+The atlas and the automatic annotation come next. The plan is [PLAN.md](PLAN.md), and progress is in
+[docs/TRACKER.md](docs/TRACKER.md).
 
 ## The repository
 | Folder | What it does |
 |---|---|
 | [`celldata/`](celldata) | Builds the releases the portal serves: the genes release and one release per dataset version (`celldata check`, `build`, `publish`) |
-| `cellportal/` (P2) | The web portal (Django), served at `/cells/` on salmobase |
+| [`cellportal/`](cellportal) | The web portal (Django; `salmo-cells serve`), served at `/cells/` on salmobase |
 | `cellmap/` (P5) | Automatic annotation from the atlas |
 
 For developers and their AI assistants: [AGENTS.md](AGENTS.md), with the plan, the rules and how to run the checks.

@@ -12,7 +12,7 @@ import zarr
 from celldata import build, dataset, publish, readers
 from celldata.cli import main
 from celldata.util import check_sums
-from conftest import EXPORT_FEATURES, EXPORT_MARKERS
+from celldata.testdata import EXPORT_FEATURES, EXPORT_MARKERS, write_10x_h5
 
 
 def q(sql):
@@ -41,7 +41,7 @@ def test_check_export(export_dataset, cache, gene_index):
 def test_check_refuses_normalised_values(export_dataset, cache, gene_index):
     exp = export_dataset["src"] / "export"
     a = readers.read_10x_h5(exp / "counts.h5")
-    from conftest import write_10x_h5
+
     X = a.X.astype(np.float32)
     X.data = X.data / 3
     write_10x_h5(exp / "counts.h5", X, list(a.obs_names), EXPORT_FEATURES, EXPORT_FEATURES)
@@ -79,6 +79,8 @@ def test_build_export(export_dataset, cache, gene_index, tmp_path):
     # pseudobulk: per sample x label sums equal the counts; groups carry the cell counts and the sample's condition
     total = q(f"SELECT label_set, sum(count) FROM '{rel}/pseudobulk.parquet' GROUP BY 1 ORDER BY 1")
     assert all(s == int(X.sum()) for _, s in total) and [t for t, _ in total] == ["all", "author_clusters", "cell_type"]
+    (tc,), = q(f"SELECT total_counts FROM '{rel}/pseudobulk_groups.parquet' WHERE label_set = 'all' AND sample = 'T1_A1'")
+    assert tc == int(X[np.array(export_dataset["samples"]) == "T1_A1"].sum())
     (c,), = q(f"SELECT count FROM '{rel}/pseudobulk.parquet' WHERE label_set = 'author_clusters' AND sample = 'T2_A3' "
               f"AND label = '1' AND feature_id = 'gene1'")
     s = np.array(export_dataset["samples"]) == "T2_A3"
@@ -100,6 +102,11 @@ def test_build_export(export_dataset, cache, gene_index, tmp_path):
     assert np.allclose(np.asarray(a.X[:, k]).ravel(), log[:, j], atol=1e-5)
     assert "X_umap" in a.obsm and list(a.obs["timepoint"].cat.categories) == ["T1FW", "T8FW"]
     assert (rel / "cells.zarr" / ".zmetadata").exists()
+    zm = json.loads((rel / "cells.zarr" / ".zmetadata").read_text())["metadata"]
+    arrays = {k: v for k, v in zm.items() if k.endswith(".zarray") and v["shape"]}
+    assert arrays and all(v["compressor"]["id"] == "gzip" for v in arrays.values())  # what zarr.js reads
+    web = dict(q(f"SELECT feature_id, web_index FROM '{rel}/var.parquet'"))
+    assert web["gene0"] == k and list(a.var_names).index("LOC200") == web["LOC200"]
 
     # the download keeps the raw counts
     h = ad.read_h5ad(rel / "download" / "test-export.h5ad")
@@ -108,6 +115,7 @@ def test_build_export(export_dataset, cache, gene_index, tmp_path):
     m = json.loads((rel / "manifest.json").read_text())
     assert m["counts"]["cells"] == 240 and m["label_sets"]["author_clusters"] == {"0": 80, "1": 80, "2": 80}
     assert m["metadata"]["licence"] == "CC-BY-4.0" and m["genes"] == "salmon-test"
+    assert m["primary_label_set"] == "cell_type" and m["qc"]["T1_A1"]["cells"] == 60
     assert check_sums(rel) == []
 
 

@@ -1,0 +1,14 @@
+{
+  "name": "cellportal-vendor",
+  "private": true,
+  "description": "Builds the portal's vendored JavaScript (static/cellportal/vendor/): npm ci && npm run build",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=esm --minify --legal-comments=eof --outfile=../cellportal/static/cellportal/vendor/regl-scatterplot-1.16.0.min.js"
+  },
+  "dependencies": {
+    "regl-scatterplot": "1.16.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

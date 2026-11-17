@@ -2,7 +2,7 @@ import json
 
 import duckdb
 
-from conftest import ens
+from celldata.testdata import ens
 
 
 def q(sql):
@@ -35,7 +35,8 @@ def test_genes_table(genes_release):
 def test_ohnologs_and_orthologs(genes_release):
     o = q(f"SELECT key, ohnolog_key, class FROM '{genes_release / 'ohnologs.parquet'}' ORDER BY 1")
     assert o == [("100", "200", "AORe"), ("200", "100", "AORe")]
-    assert q(f"SELECT key, human, zebrafish FROM '{genes_release / 'orthologs.parquet'}'") == [("100", "VGLL3", "vgll3")]
+    assert q(f"SELECT key, human, zebrafish FROM '{genes_release / 'orthologs.parquet'}' ORDER BY 1") == [
+        ("100", "VGLL3", "vgll3"), ("1000", "ATP1A1", "atp1a1a.1")]
 
 
 def test_gene_index(gene_index):

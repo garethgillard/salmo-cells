@@ -26,7 +26,7 @@ This is the contract of PLAN.md section 4, as built so far. The required fields 
 |---|---|
 | `input` | `format`: `h5ad` (`file`, `counts_layer`), `seurat_rds` (`file`, `assay`), `10x_h5` (`file`), `export_dir` (a folder as seurat_export.R writes it) or `spaceranger_segmented` (`sections`: name -> `segmented_outputs` folder) |
 | `sample` | `column`, `from_barcode` (a regular expression whose first group is the sample) or `section: true`; optional `order` |
-| `conditions` | name -> `column` (with optional `names` (a dict or a two-column TSV) and `order`), or `by_sample` (sample -> value) |
+| `conditions` | name -> `column` (with optional `names` (a dict or a two-column TSV) and `order`), or `by_sample` (sample -> value); `ordinal: true` for ordered levels (timepoints, stages), which the portal colours on one hue |
 | `labels` | a list of label sets: `name`, `column`, optional `names` and `order`. Space Ranger's graph clusters come in as `spaceranger_graphclust`, named `<section>:<cluster>` |
 | `embeddings` | output name -> the input's reduction (Seurat) or obsm key (h5ad) |
 | `version`, `status`, `description`, `publication`, `raw_reads` | optional; copied into the manifest |
