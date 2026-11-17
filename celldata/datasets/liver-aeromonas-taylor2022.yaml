@@ -1,0 +1,69 @@
+# Taylor et al. 2022: Atlantic salmon liver single-nucleus RNA-seq, control fish and fish 24 h after an Aeromonas
+# salmonicida challenge (freshwater parr of about 8 months; the spleen and head kidney nuclei datasets come from the
+# same fish). The files: GEO GSE207655 (each sample's 10x matrix, every droplet; Ensembl Ssal_v3.1 IDs),
+# read from data/submissions/liver-aeromonas-taylor2022/<sample>/. GEO has no clusters or embedding, so celldata
+# clusters the nuclei (Seurat 5, the samples integrated by RPCA). Nuclei with 500 genes or more give close to the
+# paper's counts (12,340 / 11,788 / 23,401 / 5,734 against 11,679 / 11,433 / 19,148 / 5,172).
+# status: provisional. The cell types are Claude's, from the paper's markers (DECISIONS #40).
+id: liver-aeromonas-taylor2022
+version: 1
+status: provisional
+title: Atlantic salmon liver, control and Aeromonas salmonicida challenge (snRNA-seq)
+description: >-
+  Liver nuclei from two control fish and two fish 24 hours after an intraperitoneal challenge with a pathogenic
+  Aeromonas salmonicida strain, the agent of furunculosis. Freshwater parr, about 8 months old. The clusters are
+  computed here from the deposited counts, and named after the paper's markers.
+species: Salmo salar
+technology: 10x Genomics Chromium 3' (single-nucleus)
+unit: nucleus
+tissue: [liver]
+stage: [parr]
+reference: {assembly: Ssal_v3.1, annotation: Ensembl (the paper's release)}
+input:
+  format: 10x_samples
+  samples: {control-1: c1, control-2: c2, aeromonas-1: i1, aeromonas-2: i2}
+  clustering: {resolution: 0.8, dims: 30, min_genes: 500}
+sample: {column: sample, order: [control-1, control-2, aeromonas-1, aeromonas-2]}
+conditions:
+  treatment: {by_sample: {control-1: control, control-2: control, aeromonas-1: A. salmonicida, aeromonas-2: A. salmonicida},
+              order: [control, A. salmonicida]}
+labels:
+  - {name: clusters, column: seurat_clusters}
+  # Cell types for the clusters, by Claude on 2026-11-17 (DECISIONS #40; G to confirm): each cluster's share of
+  # nuclei expressing the lineage markers of the paper and of the head kidney and spleen papers from the same group
+  # (Ensembl IDs), and the genes most specific to it. Hepatocyte transcripts are in every cluster (ambient RNA, as
+  # the paper notes), so hepatocytes are the clusters without another lineage's markers.
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: Hepatocytes            # 13,913 nuclei; no other lineage's markers
+      1: Hepatocytes            # glucose transporter, irs2a, pparg
+      2: Hepatocytes            # complement and plasma proteins (c3, c4, cfb, plg)
+      3: Hepatocytes            # cholesterol synthesis (hmgcs1, mvk, lss)
+      4: Hepatocytes
+      5: Cholangiocytes         # anxa4 in 47%, hnf1b; mob3b, meis1b (with 14)
+      6: Hepatocytes            # ribosomal proteins and ferritin; 73% from one challenged fish (the paper's H4-like state)
+      7: Erythrocytes           # alas2, ank1, dmtn, haemoglobins
+      8: Mesenchymal cells      # hgf in 65%, col6a3, prom1a, itga1 (stellate-like)
+      9: Erythrocytes
+      10: Endothelial cells     # egfl7 in 83%, oit3, adgrl4, col13a1
+      11: T cells               # cd3e, jak3, ikzf3, ptprc
+      12: Hepatocytes
+      13: Neutrophils           # mmp13 and mmp9 in 53%; 76% from one challenged fish
+      14: Cholangiocytes        # as 5, with cacna2d2a in 93%
+      15: Myeloid cells         # mpeg1, csf1r, itgax, csf3r
+      16: Cycling cells         # mki67, top2a, cenpe
+      17: B cells               # ighm, cd37, ebf1, sftpba
+      18: Thrombocytes          # itgb3 in 91%, thbs1, f13a, mpl
+      19: NK-like cells         # runx3 in 77%, perforin, ptprc; no cd3e
+      20: T cells               # tcf7, itgal, ptprc; cd3e in 23% (small)
+    order: [Hepatocytes, Cholangiocytes, Endothelial cells, Mesenchymal cells, T cells, NK-like cells, B cells,
+            Myeloid cells, Neutrophils, Thrombocytes, Erythrocytes, Cycling cells]
+primary_label_set: cell_type
+embeddings: {umap: umap}
+publication:
+  doi: 10.3389/fimmu.2022.984799
+  citation: Taylor RS et al. (2022) Single cell transcriptomics of Atlantic salmon (Salmo salar L.) liver reveals cellular heterogeneity and immunological responses to challenge by Aeromonas salmonicida. Front Immunol 13:984799
+raw_reads: GEO GSE207655
+licence: CC-BY-4.0 (the paper's; GEO data are public)
+contact: the authors (Taylor et al. 2022)

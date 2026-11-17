@@ -1,0 +1,80 @@
+# Andresen et al. 2024: Atlantic salmon head kidney by single-nucleus RNA-seq (this dataset) and single-cell RNA-seq
+# (headkidney-cells-andresen2024). The files: GEO GSE253087 (STARsolo's raw matrices, every droplet; Ensembl Ssal_v3.1
+# IDs), read from data/submissions/headkidney-andresen2024/<sample>/. Two control (PBS-injected) parr of the liver
+# and spleen study. GEO has no clusters or embedding, so celldata clusters the nuclei (Seurat 5, the samples
+# integrated by RPCA). The paper called nuclei with CellBender and kept 18,067. pbs9's barcode-rank curve turns at
+# 911 genes; pbs3's has no clear turn (its empty droplets carry much ambient RNA), so its threshold of 2,000 genes is
+# the one that brings the two fish to the paper's count. With the paper's 10% mitochondrial cap: 8,474 and 8,667.
+# status: provisional. The cell types are Claude's, from the paper's markers (DECISIONS #40).
+id: headkidney-nuclei-andresen2024
+version: 1
+status: provisional
+title: Atlantic salmon head kidney (snRNA-seq)
+description: >-
+  Head kidney nuclei from two control parr of about 25 g in freshwater. Nuclei keep the cell types that dissociation
+  loses (endothelial, interrenal, mesenchymal and epithelial cells). The clusters are computed here from the deposited
+  counts, and named after the paper's markers.
+species: Salmo salar
+technology: 10x Genomics Chromium 3' (single-nucleus)
+unit: nucleus
+tissue: [head kidney]
+stage: [parr]
+reference: {assembly: Ssal_v3.1, annotation: Ensembl 106}
+input:
+  format: 10x_samples
+  samples: {fish-1: pbs3, fish-2: pbs9}
+  clustering: {resolution: 0.8, dims: 30, min_genes: {fish-1: 2000, fish-2: 900}, max_mito: 10}
+sample: {column: sample, order: [fish-1, fish-2]}
+labels:
+  - {name: clusters, column: seurat_clusters}
+  # Cell types for the clusters, by Claude on 2026-11-17 (DECISIONS #40; G to confirm): each cluster's share of
+  # nuclei expressing the paper's cell type-identifier genes (its Ensembl IDs) against the other clusters, and the
+  # genes most specific to it. Ambient RNA (fish-1's empty droplets carry much of it; the paper removed it with
+  # CellBender) puts B cell and granulocyte genes in every cluster, so a cluster is named by the markers it has well
+  # above the rest. The proportions come close to the paper's.
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: B cells                     # cd79a in 98%, pax5 in 86%
+      1: Granulocytes                # mmp9 in 89%, mmp13 in 97%, mpx
+      2: T cells                     # cd3e in 65%, tcf7 in 89%; foxp3b in 32%
+      3: Unassigned                  # no gene well above the rest (low quality)
+      4: Endothelial cells           # egfl7 in 95%, kdrl, cdh5
+      5: Mononuclear phagocytes      # csf1r in 99%, mpeg1; mrc1, cd209
+      6: Immature B cells            # dntt (TdT) in 81 to 93%, cd79a, pax5
+      7: B cells                     # cd79a in 98%, pax5 in 90%
+      8: Erythrocytes                # alas2, band 3, sox6, haemoglobins
+      9: Thrombocytes                # itga2b in 93%, f13a in 91%
+      10: T cells                    # cd3e in 64%, tcf7, eomes and perforins (cytotoxic)
+      11: Unassigned                 # several lineages' genes (doublets or low quality)
+      12: Haematopoietic stem cells  # cdk6 in 100%, kit, gfi1b, prom1a (progenitors)
+      13: Haematopoietic stem cells  # kit in 80%, cdk6 in 96%
+      14: Interrenal cells           # cyp11b and cyp11c1 in 97%
+      15: Plasma cells               # irf4, hsp90b1, bmp7: the secretory programme
+      16: Mononuclear phagocytes     # csf1r in 87%, mpeg1 in 70%
+      17: Mononuclear phagocytes     # mpeg1 in 89%, csf1r
+      18: NK-like cells              # prf1.3 and runx3 in 97%, aqp1 in 94%
+      19: Mesenchymal cells          # col1a2, nephronectin, pdgf, vegfc
+      20: Mononuclear phagocytes     # mpeg1 in 97%, csf1r in 92%
+      21: Doublets                   # T cell and granulocyte markers
+      22: Dendritic cells (xcr1+)    # xcr1, flt3 in 78%
+      23: Endothelial cells          # egfl7 in 100%, kdrl, gja5, cldn5a (arterial)
+      24: Unassigned                 # sox13, il17rb, scavenger receptors (gamma-delta T-like?)
+      25: Endothelial cells          # egfl7 in 95%, kdrl, aplnr
+      26: Chromaffin cells           # th and dbh (catecholamine synthesis), ptprn2
+      27: Kidney epithelial cells    # pax2a in 85%, hnf1b in 71%, lrp2a, slc22 transporters
+      28: Unassigned                 # gata2 and siglec genes (34 nuclei)
+      29: Interrenal cells           # cyp11c1 in 62%, hsd17b
+      30: Unassigned                 # col4a4, col4a5, itgb4, cdh6 (26 nuclei)
+      31: Endothelial cells          # egfl7 in 96%, sox18, cdh5
+    order: [B cells, Immature B cells, Plasma cells, T cells, NK-like cells, Mononuclear phagocytes,
+            Dendritic cells (xcr1+), Granulocytes, Haematopoietic stem cells, Thrombocytes, Erythrocytes, Endothelial cells,
+            Mesenchymal cells, Interrenal cells, Chromaffin cells, Kidney epithelial cells, Doublets, Unassigned]
+primary_label_set: cell_type
+embeddings: {umap: umap}
+publication:
+  doi: 10.1016/j.fsi.2024.109357
+  citation: Andresen AMS et al. (2024) Mapping the cellular landscape of Atlantic salmon head kidney by single cell and single nucleus transcriptomics. Fish Shellfish Immunol 146:109357
+raw_reads: GEO GSE253087
+licence: GEO data are public; the paper's licence to confirm
+contact: the authors (Andresen et al. 2024)

@@ -20,7 +20,7 @@ from .util import settings
 REQUIRED = ["id", "title", "species", "technology", "unit", "tissue", "stage", "reference", "input", "sample",
             "licence", "contact"]
 UNITS = ["cell", "nucleus", "spot", "bin", "segmented_cell"]
-FORMATS = ["h5ad", "seurat_rds", "10x_h5", "export_dir", "spaceranger_segmented"]
+FORMATS = ["h5ad", "seurat_rds", "10x_h5", "export_dir", "spaceranger_segmented", "10x_samples"]
 
 
 def load_spec(path):
@@ -59,6 +59,11 @@ def _read_input(spec, src, cache):
         return readers.read_10x_h5(src / inp["file"])
     if fmt == "export_dir":
         return readers.read_export_dir(src / inp["file"])
+    if fmt == "10x_samples":  # count matrices without the authors' clusters: we cluster them (readers.cluster_samples)
+        c = inp.get("clustering") or {}
+        return readers.cluster_samples({k: src / v for k, v in inp["samples"].items()}, cache / spec["id"] / "clustering",
+                                       c.get("resolution", 0.8), c.get("dims", 30), c.get("min_genes", 200),
+                                       c.get("max_mito", 100))
     # spaceranger_segmented: one folder per section, concatenated (the sections must share their features)
     parts = [readers.read_spaceranger_segmented(src / folder, section) for section, folder in inp["sections"].items()]
     for p in parts[1:]:
