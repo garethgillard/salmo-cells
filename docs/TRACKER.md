@@ -5,15 +5,19 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
 
 ## Where things stand (2026-11-17)
 - The repository is `garethgillard/salmo-cells` (private). `main` has P1, P2 (PR #1), P3, the tissue view (PR #2), and
-  the demo's deploy script (PR #3). It is built, tested and run locally.
-- The demo is not deployed yet. From G's Mac: `bash cellportal/deploy/nrec.sh nrec`, then
-  `https://158-39-75-9.sslip.io/cells/` (cellportal/README.md "The NREC demo"). On 2026-11-17 Claude's run of it was
-  stopped by the session's permission check (it changes salmo-snp's VM), so G runs it or allows it.
+  the demo's deploy script (PRs #3 and #5).
+- The prototype runs at https://158-39-75-9.sslip.io/cells/ (deployed 2026-11-17 from main at c68aec4). It sits
+  beside salmo-snp's demo on its NREC VM. salmo-snp kept its routes and service and answered as fast as before the
+  deploy (health in about 40 ms). salmo-cells yields to it: Nice=10, at most 600 MB (about 115 MB in use), and
+  DuckDB at 256 MB and one thread. Redeploy from G's Mac with `bash cellportal/deploy/nrec.sh nrec`, and again after
+  salmo-snp's own nrec.sh, which rewrites the Caddyfile.
+- salmo-snp's portal process had used about two-thirds of the VM's single CPU over the 32 hours to 2026-11-17
+  (21 h of CPU), with no jobs queued: worth a look in salmo-snp.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17` and both example datasets, version 1.
   The sections were rebuilt for P3 (outlines in `cells.zarr`, both tissue images).
 - Next:
-  - the first deploy of the NREC demo, so others can open the prototype (PLAN 7: P1 to P3 is the prototype to share);
-  - G answers #26 to #34 where possible, and finds the Loupe file with the manual HD annotations (#27);
+  - G and colleagues try the demo; G answers #26 to #34 where possible, and finds the Loupe file with the manual HD
+    annotations (#27);
   - then the atlas (P4).
 
 ## P3: the tissue view (2026-11-17)
@@ -61,7 +65,8 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - the atp1b1b copies peak in the gill ionocyte clusters 3 and 18 at every timepoint;
   - myl1 marks the trunk muscle, a col1a1a copy the skin and connective tissue, and mbpa the brain and spinal cord.
 - [x] Tests: 9 for the portal and 12 for celldata (`bash tools/check.sh`). CI now installs both packages and Node.
-- [ ] The NREC demo at `https://158-39-75-9.sslip.io/cells/` (`cellportal/deploy/nrec.sh`; only when G asks)
+- [x] The NREC demo at https://158-39-75-9.sslip.io/cells/ (2026-11-17, with P3; `cellportal/deploy/nrec.sh`, beside
+  salmo-snp's demo)
 - [ ] Not done in P2, for later:
   - cell-level "selection vs rest" markers;
   - precomputed DE for declared contrasts;
@@ -69,10 +74,11 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - a favicon.
 
 ## Next
-- The NREC demo at `https://158-39-75-9.sslip.io/cells/` (`cellportal/deploy/nrec.sh`).
 - P4: the atlas. Cell type vocabulary v0, crosswalks of the two datasets' labels, cell type pages, curated and
   computed markers, CAS import and export, the local editor.
 - Follow-ups:
+  - salmo-snp's nrec.sh could keep the `import /etc/caddy/salmo-cells.caddy` line when it rewrites the Caddyfile, so a
+    salmo-snp release no longer takes the demo's routes away until this repository's nrec.sh is rerun;
   - NCBI gene_history for old GeneIDs (#25);
   - gene tables cached in memory if search gets slow (about 130 ms per search now);
   - the `h5ad` and `10x_h5` inputs tried on real files.
