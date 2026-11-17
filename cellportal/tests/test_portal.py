@@ -131,3 +131,30 @@ def test_explorer_atlas_columns(client):
     cols = {c["name"]: c for c in cfg["columns"]}
     assert cols["atlas_term"]["from"] == "cell_type" and cols["atlas_term"]["map"]["ionocyte"] == "ionocyte"
     assert cols["atlas_lineage"]["categories"] == ["epithelial cell", "hematopoietic cell"]
+
+
+def test_atlas_editor(client, root, tmp_path, monkeypatch):
+    from celldata.testdata import atlas_sources
+    page(client, "/cells/edit/test-export/1/", 404)  # off unless the portal runs with --edit
+    assert "Edit the atlas mappings" not in page(client, "/cells/datasets/test-export/1/")
+    atlas = atlas_sources(tmp_path / "atlas")
+    monkeypatch.setattr(settings, "CELLPORTAL_ATLAS_DIR", str(atlas))
+    assert "Edit the atlas mappings" in page(client, "/cells/datasets/test-export/1/")
+    html = page(client, "/cells/edit/test-export/1/?labels=cell_type&label=ionocyte")
+    assert 'data-pick value="ionocyte"' in html  # the ionocytes' planted gene1 is a computed marker of ionocyte
+    assert 'name="markers" value="1001"' in html and "Now: <strong>ionocyte</strong>" in html
+    url = "/cells/edit/test-export/1/?labels=cell_type&label=ionocyte"
+    form = {"term": "t-cell", "match": "uncertain", "status": "reviewed", "markers": ["1001", "notakey"],
+            "rationale": "a test\twith a tab", "source": "here", "curator": "Tester"}
+    r = client.post(url, form)
+    assert r.status_code == 302 and "saved=ionocyte" in r["Location"] and r.cookies["curator"].value == "Tester"
+    text = (atlas / "crosswalk" / "test-export.tsv").read_text()
+    assert text.startswith("# the test export's labels")  # the header comment is kept
+    row = next(x for x in text.splitlines() if x.startswith("cell_type\tionocyte\t")).split("\t")
+    assert row[2:6] == ["t-cell", "uncertain", "reviewed", "1001"] and row[6] == "a test with a tab" and row[8] == "Tester"
+    assert text.count("\n") == 5  # the comment, the header and the three rows: replaced in place, not added
+    r = client.post(url, {**form, "rationale": ""})  # refused: no rationale, and the file is unchanged
+    assert r.status_code == 200 and "say why" in r.content.decode()
+    assert (atlas / "crosswalk" / "test-export.tsv").read_text() == text
+    from django.test import Client
+    assert Client(enforce_csrf_checks=True).post(url, form).status_code == 403  # a form from another site

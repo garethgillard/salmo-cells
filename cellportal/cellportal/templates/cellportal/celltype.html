@@ -27,7 +27,8 @@
   <tbody>{% for r in labels %}
     <tr><td class="sc-small"><a href="{{ r.page }}">{{ r.title }}</a></td>
       <td><a href="{{ r.explore }}" title="Open in the explorer, this label coloured">{{ r.label }}</a>
-        {% if r.status != "reviewed" %}<span class="badge sc-badge sc-badge-suggested">suggested</span>{% endif %}</td>
+        {% if r.status != "reviewed" %}<span class="badge sc-badge sc-badge-suggested">suggested</span>{% endif %}
+        {% if editing %}<a class="sc-small" href="{% url 'cellportal:edit' r.dataset r.version %}?labels={{ r.label_set|urlencode }}&amp;label={{ r.label|urlencode }}">edit</a>{% endif %}</td>
       {% if children %}<td class="sc-small"><a href="{% url 'cellportal:celltype' r.term %}">{{ r.term_name }}</a></td>{% endif %}
       <td class="sc-small">{{ r.match }}</td>
       <td class="text-end">{{ r.n_cells|floatformat:"0g" }}</td>

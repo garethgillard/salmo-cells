@@ -104,7 +104,9 @@ the genes, 20 s for the gill, 90 s for the four sections and a few seconds for t
 data root to serve or rsync. The portal on it:
 ```bash
 salmo-cells serve --data data/published --port 8010    # http://127.0.0.1:8010/cells/
+salmo-cells serve --data data/published --edit         # with the atlas editor: writes celldata/atlas here
 ```
+To try the editor without touching the real sources, give it a copy: `--atlas /some/copy/of/celldata/atlas`.
 Showing a change: start it in the background and open it in the Claude app's browser pane (`preview_start` with
 the URL). The pane's launch.json lookup used the session's first folder on 2026-11-17, so a URL was used. `serve` does
 not reload code: restart it after changing Python. A hidden pane pauses the page's animation frames, so the explorer

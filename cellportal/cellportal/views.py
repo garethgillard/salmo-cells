@@ -1,5 +1,6 @@
 """The portal's pages. Everything is read from the data root (data.py); the explorer's per-cell values are fetched by
 the browser from the datasets' cells.zarr (static/cellportal/zarr.js)."""
+import datetime
 import mimetypes
 import re
 from urllib.parse import urlencode
@@ -10,7 +11,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 
-from . import __version__, data, palette, svg
+from . import __version__, atlas_edit, data, palette, svg
 
 
 def _ds(id, version=None):
@@ -26,7 +27,7 @@ def _label_name(name):
 
 
 def _common(request):
-    return {"portal_version": __version__}
+    return {"portal_version": __version__, "editing": atlas_edit.folder() is not None}
 
 
 def home(request):
@@ -386,3 +387,103 @@ def celltype(request, term):
         "children": [rows[c] for c in t["children"]], "labels": labels, "curated": curated,
         "computed": data.computed_markers(term), "dois": dois, "atlas": data.atlas_manifest(),
         "synonyms": [s for s in (t["synonyms"] or "").split(", ") if s]})
+
+
+# The atlas editor (local install only: salmo-cells serve --edit) ---------------------------------------------------
+
+def _candidates(ds, label_set, label, atlas, vocab, mine):
+    """Atlas terms ranked by how many of their markers are markers of this label: each term's curated markers (+) and
+    its 25 best computed markers in the atlas release. Each comes with the label's share expressing every one."""
+    term_keys = {}
+    for r in atlas_edit.curated(atlas):
+        if r["direction"] == "+":
+            term_keys.setdefault(r["term"], {})[r["key"]] = "curated"
+    if data.atlas_dir() is not None:
+        for r in data.sql(f"""SELECT term, key FROM (SELECT term, key, row_number() OVER (PARTITION BY term
+                               ORDER BY max(n_datasets) DESC, max(share) DESC, max(log2fc) DESC) AS rk
+                               FROM read_parquet({data._a('computed_markers')}) GROUP BY term, key) WHERE rk <= 25"""):
+            term_keys.setdefault(r["term"], {}).setdefault(r["key"], "computed")
+    keys = sorted({k for ks in term_keys.values() for k in ks})
+    frac = {r["key"]: r["frac"] for r in data.sql(f"""SELECT key, max(frac) AS frac FROM read_parquet({ds.table('stats')})
+              WHERE key IN (SELECT unnest($keys)) AND label_set = $ls AND label = $lab AND condition = '' GROUP BY key""",
+              {"keys": keys, "ls": label_set, "lab": label})} if keys else {}
+    names = data.gene_labels(keys)
+    out = []
+    for term, ks in term_keys.items():
+        if term not in vocab:
+            continue
+        shared = [k for k in ks if k in mine]
+        if not shared:
+            continue
+        genes = sorted(({"key": k, "display": names.get(k, k), "how": h, "marker": k in mine, "frac": frac.get(k, 0)}
+                        for k, h in ks.items()), key=lambda g: (not g["marker"], -g["frac"]))
+        out.append({"term": term, "name": vocab[term]["name"], "lineage": vocab[term]["lineage_name"],
+                    "shared": len(shared), "of": len(ks), "genes": genes[:12],
+                    "mean": sum(g["frac"] for g in genes) / len(genes)})
+    return sorted(out, key=lambda c: (-c["shared"], -c["mean"]))[:8]
+
+
+def edit(request, id, version):
+    """The atlas editor: one label of a dataset at a time, with its markers in the data and the atlas terms whose
+    markers it shares; the form writes the label's row of the crosswalk (celldata/atlas/crosswalk/<id>.tsv), which is
+    then committed and reviewed by pull request."""
+    atlas = atlas_edit.folder()
+    if atlas is None:
+        raise Http404("the atlas editor runs in a local install: salmo-cells serve --edit")
+    ds = _ds(id, version)
+    ls = request.GET.get("labels") if request.GET.get("labels") in ds.label_sets else ds.primary
+    labels = list(ds.label_sets[ls])
+    label = request.GET.get("label") if request.GET.get("label") in labels else labels[0]
+    vocab = atlas_edit.vocabulary(atlas)
+    rows = {(r["label_set"], r["label"]): r for r in atlas_edit.crosswalk(atlas, ds.id)}
+    here = reverse("cellportal:edit", args=[ds.id, ds.version])
+    errors, posted = [], None
+    if request.method == "POST":
+        f = request.POST
+        keys = [k for k in f.getlist("markers") if k]
+        known = {x["key"] for x in data.features(ds, keys)}
+        posted = {"label_set": ls, "label": label, "term": f.get("term", ""), "match": f.get("match", ""),
+                  "status": f.get("status", ""), "markers": ",".join(k for k in keys if k in known),
+                  "rationale": f.get("rationale", "").strip(), "source": f.get("source", "").strip(),
+                  "curator": f.get("curator", "").strip(), "date": datetime.date.today().isoformat()}
+        errors = [msg for bad, msg in (
+            (posted["term"] not in vocab, "choose a cell type"), (posted["match"] not in atlas_edit.MATCH, "choose a match"),
+            (posted["status"] not in atlas_edit.STATUS, "choose a status"), (not posted["curator"], "give your name"),
+            (not posted["rationale"], "say why: the rationale")) if bad]
+        if not errors:
+            atlas_edit.save(atlas, ds.id, posted)
+            nxt = labels[(labels.index(label) + 1) % len(labels)] if "next" in f else label
+            resp = redirect(here + "?" + urlencode({"labels": ls, "label": nxt, "saved": label}))
+            resp.set_cookie("curator", posted["curator"], max_age=365 * 24 * 3600, samesite="Strict")
+            return resp
+    current = posted or rows.get((ls, label)) or {}
+    marks = data.markers(ds, ls, label, limit=200)
+    mine = {m["key"] for m in marks if m["key"]}
+    ticked = set((current.get("markers") or "").split(",")) - {""}
+    shown = []
+    for m in marks[:30]:
+        if m["key"]:
+            shown.append({**m, "display": data.display(m["symbol"] or m["feature_id"], m["zebrafish"], m["human"]),
+                          "ticked": m["key"] in ticked})
+    extra = sorted(ticked - {m["key"] for m in shown})
+    names = data.gene_labels(extra)
+    shown += [{"key": k, "display": names.get(k, k), "ticked": True, "rank": None} for k in extra]
+    candidates = _candidates(ds, ls, label, atlas, vocab, mine)
+    groups = {}
+    for t in vocab.values():
+        groups.setdefault(t["lineage_name"], []).append(t)
+    status = {lab: rows.get((ls, lab)) for lab in labels}
+    nav = [{"label": lab, "n": ds.label_sets[ls][lab], "row": status[lab],
+            "term": vocab.get((status[lab] or {}).get("term"), {}).get("name"),
+            "url": here + "?" + urlencode({"labels": ls, "label": lab})} for lab in labels]
+    return render(request, "cellportal/edit.html", {
+        **_common(request), "ds": ds, "label_set": ls, "label_set_name": _label_name(ls), "label": label,
+        "label_sets": [(k, _label_name(k), here + "?" + urlencode({"labels": k})) for k in ds.label_sets],
+        "nav": nav, "current": current, "current_name": vocab.get(current.get("term"), {}).get("name"),
+        "vocab_groups": groups, "candidates": candidates, "markers": shown,
+        "errors": errors, "saved": request.GET.get("saved"), "path": atlas / "crosswalk" / f"{ds.id}.tsv",
+        "curator": current.get("curator") if posted else request.COOKIES.get("curator", ""),
+        "matches": atlas_edit.MATCH, "statuses": atlas_edit.STATUS, "n_cells": ds.label_sets[ls][label],
+        "default_term": current.get("term") or (candidates[0]["term"] if candidates else ""),
+        "default_match": current.get("match") or "exact",
+        "default_status": (posted or {}).get("status") or "reviewed"})  # a curator saving a row reviews it

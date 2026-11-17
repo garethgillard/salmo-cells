@@ -1,0 +1,96 @@
+{% extends "cellportal/base.html" %}
+{% block title %}Atlas editor · {{ ds.meta.title }}{% endblock title %}
+{% block main_class %}container-fluid py-3{% endblock main_class %}
+{% block page %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small">
+  <li class="breadcrumb-item"><a href="{% url 'cellportal:dataset' ds.id ds.version %}">{{ ds.meta.title }}</a></li>
+  <li class="breadcrumb-item active">Atlas editor</li></ol></nav>
+<p class="sc-small sc-editor-note">The editor writes <code>{{ path }}</code>. Commit it and open a pull request for G to
+  review. The cell type pages show the change once the atlas is rebuilt
+  (<code>celldata atlas build --version …</code>, then <code>celldata publish</code>).
+  {% if label_sets|length > 1 %}Label set: {% for k, name, url in label_sets %}{% if k == label_set %}<strong>{{ name }}</strong>{% else %}<a href="{{ url }}">{{ name }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}{% endif %}</p>
+{% if saved %}<p class="alert alert-success py-1 sc-small" role="status">Saved {{ saved }}.</p>{% endif %}
+{% if errors %}<p class="alert alert-danger py-1 sc-small" role="alert">Not saved: {{ errors|join:"; " }}.</p>{% endif %}
+
+<div class="sc-editor">
+  <nav class="sc-editor-labels" aria-label="Labels of {{ label_set_name }}">
+    <p class="sc-small mb-1"><strong>{{ label_set_name }}</strong></p>
+    <ul>{% for n in nav %}
+      <li><a href="{{ n.url }}"{% if n.label == label %} aria-current="true" class="on"{% endif %}>
+        <span class="sc-status sc-status-{{ n.row.status|default:'none' }}" title="{{ n.row.status|default:'not mapped' }}"></span>{{ n.label }}
+        <span class="sc-muted">{{ n.term|default:"–" }}</span></a></li>{% endfor %}
+    </ul>
+    <p class="sc-small sc-muted mt-2"><span class="sc-status sc-status-reviewed"></span>reviewed
+      <span class="sc-status sc-status-suggested ms-2"></span>suggested <span class="sc-status sc-status-none ms-2"></span>not mapped</p>
+  </nav>
+
+  <form method="post" class="sc-editor-main">{% csrf_token %}
+    <h1 class="h4">{{ label }} <span class="sc-muted h6">{{ n_cells|floatformat:"0g" }} {{ ds.units }}</span></h1>
+    {% if current.term %}<p class="sc-small">Now: <strong>{{ current_name|default:current.term }}</strong>, {{ current.match }}, {{ current.status }}
+      ({{ current.curator }}, {{ current.date }}). {{ current.rationale }}</p>
+    {% else %}<p class="sc-small">Not mapped to an atlas cell type yet.</p>{% endif %}
+
+    <h2 class="h6 mt-3">Cell types whose markers it shares</h2>
+    {% if candidates %}
+    <p class="sc-small">Each cell type's curated markers and its best computed markers in the atlas. A tick: a marker
+      of this label too. The share is this label's {{ ds.units }} that express it. A suggestion only: the markers
+      below, the tissue and the literature decide.</p>
+    <div class="table-responsive"><table class="table table-sm sc-table">
+      <thead><tr><th scope="col">Cell type</th><th scope="col" class="text-end">Shared</th><th scope="col">Its markers in this label</th></tr></thead>
+      <tbody>{% for c in candidates %}
+        <tr><td><label><input type="radio" name="pick" data-pick value="{{ c.term }}" {% if c.term == default_term %}checked{% endif %}>
+              {{ c.name }}</label> <span class="sc-muted sc-small">{{ c.lineage }}</span></td>
+          <td class="text-end">{{ c.shared }} of {{ c.of }}</td>
+          <td class="sc-small sc-genes">{% for g in c.genes %}<span title="{{ g.how }} marker of {{ c.name }}; {% widthratio g.frac 1 100 %}% of this label express it">{{ g.display }}{% if g.marker %} ✓{% endif %} <span class="sc-muted">{% widthratio g.frac 1 100 %}%</span></span>{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="sc-small sc-muted">No cell type in the atlas shares its markers yet.</p>{% endif %}
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <label class="sc-field">Cell type
+          <select name="term" id="e-term" class="form-select form-select-sm" aria-label="Atlas cell type">
+            <option value="">choose…</option>
+            {% for lineage, ts in vocab_groups.items %}<optgroup label="{{ lineage }}">{% for t in ts %}
+              <option value="{{ t.id }}" {% if t.id == default_term %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</optgroup>{% endfor %}
+          </select></label>
+        <fieldset class="sc-field"><legend class="sc-small mb-0">How the cell type stands to the label</legend>
+          {% for m in matches %}<label class="me-3"><input type="radio" name="match" value="{{ m }}" {% if m == default_match %}checked{% endif %}> {{ m }}</label>{% endfor %}</fieldset>
+        <fieldset class="sc-field"><legend class="sc-small mb-0">Status</legend>
+          {% for s in statuses %}<label class="me-3"><input type="radio" name="status" value="{{ s }}" {% if s == default_status %}checked{% endif %}> {{ s }}</label>{% endfor %}</fieldset>
+      </div>
+      <div class="col-md-6">
+        <label class="sc-field">Why (the rationale)
+          <textarea name="rationale" rows="3" class="form-control form-control-sm">{{ current.rationale|default:"" }}</textarea></label>
+        <label class="sc-field">Source (a paper, with its DOI, or how it was judged)
+          <input name="source" class="form-control form-control-sm" value="{{ current.source|default:'' }}"></label>
+        <label class="sc-field">Curator <input name="curator" class="form-control form-control-sm" value="{{ curator }}" required></label>
+      </div>
+    </div>
+
+    <h2 class="h6 mt-3">Its markers in this dataset: tick the evidence</h2>
+    <p class="sc-small">The label against the rest of {{ label_set_name }} (best first). The ticked genes are saved as
+      the evidence found in the data (CAS's marker_gene_evidence).</p>
+    <div class="table-responsive sc-scroll"><table class="table table-sm sc-table sc-num">
+      <thead><tr><th scope="col">Evidence</th><th scope="col">Gene</th><th scope="col" class="text-end">log2 FC</th>
+        <th scope="col" class="text-end">In</th><th scope="col" class="text-end">Out</th><th scope="col">Description</th></tr></thead>
+      <tbody>{% for m in markers %}
+        <tr><td><input type="checkbox" name="markers" value="{{ m.key }}" aria-label="evidence: {{ m.display }}" {% if m.ticked %}checked{% endif %}></td>
+          <td><a href="{% url 'cellportal:gene' m.key %}">{{ m.display }}</a></td>
+          {% if m.rank %}<td class="text-end">{{ m.log2fc|floatformat:2 }}</td><td class="text-end">{% widthratio m.pct_in 1 100 %}%</td>
+          <td class="text-end">{% widthratio m.pct_out 1 100 %}%</td><td class="sc-small sc-muted">{{ m.description|default:""|truncatechars:70 }}</td>
+          {% else %}<td colspan="4" class="sc-small sc-muted">evidence already recorded (not among its 30 best markers)</td>{% endif %}</tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <p class="mt-2"><button class="btn btn-primary btn-sm" type="submit">Save</button>
+      <button class="btn btn-outline-primary btn-sm ms-1" type="submit" name="next" value="1">Save and next label</button>
+      <a class="btn btn-link btn-sm" href="{% url 'cellportal:explorer' ds.id ds.version %}?colour={{ label_set|urlencode }}&amp;hl={{ label|urlencode }}">See it in the explorer</a></p>
+  </form>
+</div>
+{% endblock page %}
+{% block page_scripts %}<script>
+// a candidate's radio button picks it in the cell type list (the list is what is saved), and the list ticks the radio
+const termList = document.getElementById("e-term"), picks = document.querySelectorAll("[data-pick]");
+picks.forEach((r) => r.addEventListener("change", () => { termList.value = r.value; }));
+termList.addEventListener("change", () => picks.forEach((r) => { r.checked = r.value === termList.value; }));
+</script>{% endblock page_scripts %}
