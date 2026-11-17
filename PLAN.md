@@ -336,8 +336,8 @@ Dependencies point one way: celldata → cellmap ← cellportal.
 ### 6.4 Where it runs (as salmo-snp, but the public site comes first)
 - **Development**: clone, a conda-forge environment, editable installs, tests on small fixtures cut from the example
   data (data files only under `tests/fixture/`).
-- **NREC demo**: `test.salmobase.org/cells/`, updated by the manual `deploy` workflow when G asks; data published to
-  the VM's data folder. The salmo-snp VM has 2 GB of RAM: enough for the site, not for annotation uploads, which need
+- **NREC demo**: `https://158-39-75-9.sslip.io/cells/`, beside salmo-snp's demo on its VM, updated from G's Mac by
+  `cellportal/deploy/nrec.sh` when G asks (code and data root together). The salmo-snp VM has 2 GB of RAM: enough for the site, not for annotation uploads, which need
   a second, larger VM (DECISIONS #7).
 - **salmobase (live)**: a container with a tagged version behind salmobase's Apache at `/cells/`, linked from
   salmobase, with the data folder served by Apache.

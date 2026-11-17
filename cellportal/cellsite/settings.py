@@ -28,6 +28,9 @@ STATIC_ROOT = os.environ.get("DJANGO_STATIC_ROOT")  # collectstatic's target on 
 CELLPORTAL_DATA_ROOT = os.environ.get("CELLPORTAL_DATA_ROOT", str(BASE_DIR.parent / "data" / "published"))
 CELLPORTAL_SERVE_DATA = os.environ.get("CELLPORTAL_SERVE_DATA", "1") == "1"
 CELLPORTAL_DATA_URL = os.environ.get("CELLPORTAL_DATA_URL", "/cells/data/")
+# DuckDB's limits per query, for a small server shared with other sites (e.g. "256MB" and 2); unset: DuckDB's defaults
+CELLPORTAL_DUCKDB_MEMORY = os.environ.get("CELLPORTAL_DUCKDB_MEMORY", "")
+CELLPORTAL_DUCKDB_THREADS = int(os.environ.get("CELLPORTAL_DUCKDB_THREADS", "0"))
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 LOGGING = {

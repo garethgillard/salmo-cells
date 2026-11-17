@@ -38,6 +38,11 @@ def sql(query, params=None):
     con = duckdb.connect()
     try:
         con.execute("SET enable_progress_bar = false")
+        memory, threads = (getattr(settings, k, None) for k in ("CELLPORTAL_DUCKDB_MEMORY", "CELLPORTAL_DUCKDB_THREADS"))
+        if memory:
+            con.execute(f"SET memory_limit = {lit(memory)}")
+        if threads:
+            con.execute(f"SET threads = {int(threads)}")
         cur = con.execute(query, params or {})
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r)) for r in cur.fetchall()]

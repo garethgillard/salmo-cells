@@ -12,6 +12,8 @@
   </form>
   <p class="sc-muted">{{ datasets|length }} dataset{{ datasets|length|pluralize }}, {{ n_cells|floatformat:"0g" }} cells
     {% if genes %}· genes release {{ genes }}{% endif %}</p>
+  <p class="sc-small sc-muted">A first prototype: some datasets' details and some settings are still provisional (marked
+    so), and the cell atlas and automatic annotation are to come. <a href="{% url 'cellportal:about' %}">About</a></p>
 </section>
 
 <h2 id="datasets" class="h4 mt-4">Datasets</h2>
