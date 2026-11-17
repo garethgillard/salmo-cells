@@ -4,12 +4,15 @@ What's next, then what was built (ticked when built and tested). The specs are i
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
 ## Where things stand (2026-11-17)
-- The repository is `garethgillard/salmo-cells` (private). `main` has P1 and P2 (PR #1). P3, the tissue view, is on
-  branch `p3-tissue`. It is built, tested and run locally; nothing is deployed.
+- The repository is `garethgillard/salmo-cells` (private). `main` has P1, P2 (PR #1), P3, the tissue view (PR #2), and
+  the demo's deploy script (PR #3). It is built, tested and run locally.
+- The demo is not deployed yet. From G's Mac: `bash cellportal/deploy/nrec.sh nrec`, then
+  `https://158-39-75-9.sslip.io/cells/` (cellportal/README.md "The NREC demo"). On 2026-11-17 Claude's run of it was
+  stopped by the session's permission check (it changes salmo-snp's VM), so G runs it or allows it.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17` and both example datasets, version 1.
   The sections were rebuilt for P3 (outlines in `cells.zarr`, both tissue images).
 - Next:
-  - the NREC demo, so others can open the prototype (PLAN 7: P1 to P3 is the prototype to share);
+  - the first deploy of the NREC demo, so others can open the prototype (PLAN 7: P1 to P3 is the prototype to share);
   - G answers #26 to #34 where possible, and finds the Loupe file with the manual HD annotations (#27);
   - then the atlas (P4).
 
