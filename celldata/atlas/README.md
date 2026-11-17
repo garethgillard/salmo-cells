@@ -33,6 +33,13 @@ term). The plan is PLAN.md 3.8 and 3.9; the decisions behind it are DECISIONS #1
 - **Curated markers:** six, from the West et al. text.
 - **Status:** every term is provisional and every mapping is suggested until G reviews them.
 
+**Version 0, extended** (2026-11-18, with the five public datasets of P6):
+- **Vocabulary:** ten more terms for the liver, spleen and head kidney (44 in all).
+- **Crosswalks:** the liver, spleen and three head kidney datasets, whose clusters Claude named from each paper's
+  markers (DECISIONS #40).
+- **Curated markers:** 62 more (68 in all): the markers the head kidney and spleen papers name with their Ensembl IDs,
+  kept where the public datasets agree (#43), and three with experimental evidence.
+
 ## Editing
 The crosswalks can be edited by hand, or label by label with the portal's editor:
 ```bash

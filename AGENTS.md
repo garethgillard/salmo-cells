@@ -99,6 +99,10 @@ celldata build celldata/datasets/gill-smolt-west2021.yaml && celldata publish da
 celldata build celldata/datasets/sections-visiumhd-2025.yaml && celldata publish data/build/datasets/sections-visiumhd-2025/1
 celldata atlas check && celldata atlas build --version 0.1 && celldata publish data/build/atlas/0.1
 ```
+The public datasets of P6 (2026-11-18) come from GEO: each series' files are downloaded into `data/raw/geo/<GSE>/`
+and linked as `data/submissions/<id>/` (the yaml's comment names the series and the files); they build the same way
+(`celldata build celldata/datasets/<id>.yaml`), clustering in R first (Seurat 5; a few minutes, cached under
+`data/cache/<id>/clustering`). Editing `seurat_cluster.R` while it runs breaks the run (Rscript reads it as it goes).
 The gill is at version 2 (the paper's cluster names); version 1 stays published beside it. That takes about 10 s for
 the genes, 20 s for the gill, 90 s for the four sections and a few seconds for the atlas. `data/published/` is then the
 data root to serve or rsync. The portal on it:

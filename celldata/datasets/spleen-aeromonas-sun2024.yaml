@@ -1,0 +1,93 @@
+# Sun et al. 2024: Atlantic salmon spleen single-nucleus RNA-seq, control fish and fish 24 h after an Aeromonas
+# salmonicida challenge (the fish of the liver study, liver-aeromonas-taylor2022). The files: GEO GSE252828 (each
+# sample's STARsolo filtered matrix, Ensembl Ssal_v3.1 IDs), read from data/submissions/spleen-aeromonas-sun2024/
+# <sample>/. GEO has no clusters or embedding, so celldata clusters the nuclei (Seurat 5, the samples integrated by
+# RPCA). The paper kept 51,119 of the 111,348 deposited nuclei (SoupX, at least 200 genes and 300 UMIs, then removing
+# clusters of empty droplets and doublets); nuclei with 1,000 genes or more give 52,975.
+# status: provisional. The cell types are Claude's, from the paper's markers (DECISIONS #40).
+id: spleen-aeromonas-sun2024
+version: 1
+status: provisional
+title: Atlantic salmon spleen, control and Aeromonas salmonicida challenge (snRNA-seq)
+description: >-
+  Spleen nuclei from two control fish and two fish 24 hours after an intraperitoneal challenge with a pathogenic
+  Aeromonas salmonicida strain, the agent of furunculosis. Freshwater parr, about 8 months old. The clusters are
+  computed here from the deposited counts, and named after the paper's markers.
+species: Salmo salar
+technology: 10x Genomics Chromium 3' v3.1 (single-nucleus)
+unit: nucleus
+tissue: [spleen]
+stage: [parr]
+reference: {assembly: Ssal_v3.1, annotation: Ensembl 106}
+input:
+  format: 10x_samples
+  samples: {control-1: control-1, control-2: control-2, aeromonas-1: aeromonas-1, aeromonas-2: aeromonas-2}
+  clustering: {resolution: 0.8, dims: 30, min_genes: 1000}
+sample: {column: sample, order: [control-1, control-2, aeromonas-1, aeromonas-2]}
+conditions:
+  treatment: {by_sample: {control-1: control, control-2: control, aeromonas-1: A. salmonicida, aeromonas-2: A. salmonicida},
+              order: [control, A. salmonicida]}
+labels:
+  - {name: clusters, column: seurat_clusters}
+  # Cell types for the clusters, by Claude on 2026-11-17 (DECISIONS #40; G to confirm): each cluster's share of
+  # nuclei expressing the paper's lineage markers (its Ensembl IDs) against the other clusters, and the genes most
+  # specific to it. Ambient RNA from B cells and erythrocytes is in every cluster (the paper removed it with SoupX), so
+  # a cluster is named by the markers it has well above the rest. Clusters with two lineages' markers, one of them a
+  # lineage with clusters of its own, are named Doublets, as the paper removed them. The 1,000-gene threshold keeps
+  # fewer of the small lymphocytes than the paper (B cells 26% here, 46.8% there).
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: B cells                     # cd79a in 95%, pax5 in 81%
+      1: Mononuclear phagocytes      # mpeg1 in 85%, csf1r, csf3r
+      2: Unassigned                  # no gene well above the rest (low quality or empty droplets)
+      3: T cells                     # cd3e in 58%, tcf7 in 79%, tbx21, il12rb1
+      4: Doublets                    # B cell markers with erythroid genes (alas2 in 49%, ank1, sox6)
+      5: Mesenchymal cells           # hmcn1 in 91%, col1a2
+      6: Thrombocytes                # itga2b in 95%, f13a, thbs1b
+      7: B cells (IgT+)              # an igt gene (ENSSSAG00000115151) in 36%, against 2% elsewhere
+      8: Mononuclear phagocytes      # csf1r in 98%, mrc1 (mannose receptor), cxcr
+      9: Endothelial cells           # egfl7 in 95%, stab2, oit3 (sinusoidal)
+      10: Erythrocytes               # alas2 in 77%, haemoglobins
+      11: Granulocytes               # mmp9 and mmp13 in 91%, csf3r
+      12: NK-like cells              # perforin (prf1.3) in 89%, runx3 in 95%
+      13: Doublets                   # T cell markers with erythroid genes (alas2 in 51%)
+      14: Plasma cells               # ighm in 100%, xbp1, hsp90b1, creb3l2 (the secretory programme)
+      15: Doublets                   # B and T cell markers
+      16: Endothelial cells          # egfl7 in 88%, kdrl in 78%, efnb2a (arterial)
+      17: Dendritic-like cells       # flt3 in 91%, csf1r low: the paper's csf1r- MP-like cells
+      18: T cells                    # cd3e in 62%, NK-lysin
+      19: Doublets                   # B cell and thrombocyte markers
+      20: NK-like cells              # runx3 in 90%, other perforin genes; cd3e low
+      21: Cycling B cells            # mki67 in 61%, cd79a, pax5
+      22: Cycling T cells            # mki67 in 64%, cd3e in 67%
+      23: NK-like cells              # perforin in 86%, runx3 in 95%
+      24: Doublets                   # T cell and thrombocyte markers
+      25: Doublets                   # mononuclear phagocyte and thrombocyte markers
+      26: Dendritic cells (xcr1+)    # xcr1 in 78% (0% elsewhere), flt3 (type 1 conventional DC-like)
+      27: Mesenchymal cells          # hmcn1, col1a2, col11a1
+      28: Doublets                   # T cell and granulocyte markers
+      29: Dendritic-like cells       # flt3 in 83%, cd209
+      30: Cycling cells              # mki67 in 37%, myeloid markers
+      31: Doublets                   # NK-like and thrombocyte markers
+      32: Doublets                   # B cell and thrombocyte markers
+      33: T cells                    # il21r, sox13, gata2; cd3e in 30% (weaker)
+      34: Doublets                   # B cell and mononuclear phagocyte markers
+      35: Doublets                   # granulocyte and thrombocyte markers
+      36: Doublets                   # mesenchymal and thrombocyte markers
+      37: Cycling cells              # mki67 in 75%
+      38: Doublets                   # NK-like and mononuclear phagocyte markers
+      39: Doublets                   # dendritic-like and thrombocyte markers
+      40: Unassigned                 # podxl, lrp2a, rbp4 (mesothelial or epithelial?)
+      41: Doublets                   # B cell and NK-like markers
+    order: [B cells, B cells (IgT+), Plasma cells, Cycling B cells, T cells, Cycling T cells, NK-like cells,
+            Mononuclear phagocytes, Dendritic-like cells, Dendritic cells (xcr1+), Granulocytes, Thrombocytes,
+            Erythrocytes, Endothelial cells, Mesenchymal cells, Cycling cells, Doublets, Unassigned]
+primary_label_set: cell_type
+embeddings: {umap: umap}
+publication:
+  doi: 10.1016/j.fsi.2024.109358
+  citation: Sun J et al. (2024) Cell atlas of the Atlantic salmon spleen reveals immune cell heterogeneity and cell-specific responses to bacterial infection. Fish Shellfish Immunol 145:109358
+raw_reads: GEO GSE252828
+licence: GEO data are public; the paper's licence to confirm
+contact: the authors (Sun et al. 2024)

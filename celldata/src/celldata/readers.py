@@ -79,6 +79,36 @@ def read_seurat(rds, assay, cache):
     return read_export_dir(export_seurat(rds, assay, cache))
 
 
+def cluster_samples(samples, cache, resolution=0.8, dims=30, min_genes=200, max_mito=100):
+    """Clusters and a UMAP for 10x count matrices deposited without the authors' (seurat_cluster.R: Seurat 5, the
+    samples integrated by RPCA), into `cache`; reused while a complete run with the same inputs and settings is newer
+    than the inputs. `samples`: {sample: a 10x matrix folder or .h5}; `min_genes`: one threshold, or {sample: threshold}
+    (raw matrices differ in their empty droplets); `max_mito`: the largest share of mitochondrial UMIs, in %. Returns
+    the export folder's AnnData."""
+    cache = Path(cache)
+    each = min_genes if isinstance(min_genes, dict) else {}
+    default = 200 if isinstance(min_genes, dict) else min_genes
+    stamp = f"resolution {resolution}\ndims {dims}\nmin_genes {min_genes}\n" + (f"max_mito {max_mito}\n" if max_mito < 100 else "") + "".join(f"{k}\t{Path(v).resolve()}\n" for k, v in samples.items())
+    done = cache / "counts.h5"
+    newest = max(Path(v).stat().st_mtime for v in samples.values())
+    if done.exists() and (cache / "inputs.txt").exists() and (cache / "inputs.txt").read_text() == stamp \
+            and done.stat().st_mtime > newest:
+        return read_export_dir(cache)
+    if not shutil.which("Rscript"):
+        raise SystemExit("clustering 10x samples needs R (Rscript) with Seurat >= 5 and hdf5r")
+    if cache.exists():
+        shutil.rmtree(cache)
+    cache.mkdir(parents=True)
+    (cache / "samples.tsv").write_text("sample\tpath\tmin_genes\n" + "".join(
+        f"{k}\t{Path(v).resolve()}\t{each.get(k, '')}\n" for k, v in samples.items()))
+    script = Path(__file__).parent / "r" / "seurat_cluster.R"
+    subprocess.run(["Rscript", str(script), str(cache / "samples.tsv"), str(cache), str(resolution), str(dims), str(default),
+                    str(max_mito)],
+                   check=True)
+    (cache / "inputs.txt").write_text(stamp)
+    return read_export_dir(cache)
+
+
 def read_h5ad(path, counts_layer=None):
     """An .h5ad; counts from `counts_layer` (e.g. 'counts') or X, and 2-D obsm entries kept (X_umap -> umap)."""
     a = ad.read_h5ad(path)

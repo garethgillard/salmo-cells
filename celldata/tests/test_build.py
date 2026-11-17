@@ -205,3 +205,51 @@ def test_seurat_export(tmp_path):
     assert a.shape == (30, 20) and a.var_names[0] == "LOC100"
     assert list(a.obs["clust"].cat.categories) == ["b", "a"] and a.obsm["umap"].shape == (30, 2)
     assert np.issubdtype(a.X.dtype, np.integer)
+
+
+def test_10x_samples_input(export_dataset, cache, monkeypatch):
+    """The 10x_samples input hands each sample's matrix and the clustering settings to readers.cluster_samples."""
+    seen = {}
+
+    def fake(samples, folder, resolution, dims, min_genes, max_mito):
+        seen.update(samples=samples, folder=folder, args=(resolution, dims, min_genes, max_mito))
+        return readers.read_export_dir(export_dataset["src"] / "export")
+
+    monkeypatch.setattr(readers, "cluster_samples", fake)
+    spec = dataset.load_spec(export_dataset["spec"])
+    spec["input"] = {"format": "10x_samples", "samples": {"fish-1": "a", "fish-2": "b"},
+                     "clustering": {"min_genes": {"fish-1": 2000, "fish-2": 900}, "max_mito": 10}}
+    assert dataset.spec_errors(spec) == []
+    cells = dataset.load(spec, export_dataset["src"], cache)
+    assert seen["samples"] == {"fish-1": export_dataset["src"] / "a", "fish-2": export_dataset["src"] / "b"}
+    assert seen["args"] == (0.8, 30, {"fish-1": 2000, "fish-2": 900}, 10)
+    assert seen["folder"] == cache / spec["id"] / "clustering" and cells.n_obs == 240
+
+
+def _have_seurat5():
+    if not shutil.which("Rscript"):
+        return False
+    return subprocess.run(["Rscript", "-e", "library(Seurat); library(hdf5r); stopifnot(packageVersion('Seurat') >= '5.0')"],
+                          capture_output=True).returncode == 0
+
+
+@pytest.mark.r
+@pytest.mark.skipif(not _have_seurat5(), reason="needs R with Seurat >= 5 and hdf5r")
+def test_cluster_samples(tmp_path):
+    """seurat_cluster.R on two small samples: per-sample gene thresholds, the mitochondrial cap, clusters and a UMAP."""
+    rng = np.random.default_rng(1)
+    ids = [f"ENSSSAG{i:011d}" for i in range(39, 99)] + ["ENSSSAG00000000007"]
+    names = [f"g{i}" for i in range(60)] + ["ND1"]
+    samples = {}
+    for s in ("a", "b"):
+        groups = np.repeat([0, 1], 40)
+        X = rng.poisson(0.6, size=(80, 61)).astype(np.int32)
+        X[groups == 1, :10] += rng.poisson(6, size=((groups == 1).sum(), 10))
+        X[:5, 60] = 500  # five cells mostly mitochondrial
+        write_10x_h5(tmp_path / f"{s}.h5", X, [f"c{i}-1" for i in range(80)], ids, names)
+        samples[s] = tmp_path / f"{s}.h5"
+    a = readers.cluster_samples(samples, tmp_path / "clustering", resolution=0.5, dims=5, min_genes={"a": 1, "b": 1}, max_mito=50)
+    assert a.n_obs == 150 and a.obsm["umap"].shape == (150, 2)  # 2 x 80 cells, less each sample's 5 mitochondrial ones
+    assert set(a.obs["sample"]) == {"a", "b"} and a.obs["seurat_clusters"].nunique() >= 2
+    assert a.var_names[0] == ids[0] and np.issubdtype(a.X.dtype, np.integer)
+    assert (tmp_path / "clustering" / "clustering.txt").read_text().startswith("resolution 0.5")

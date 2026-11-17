@@ -1,0 +1,106 @@
+# Andresen et al. 2025: Atlantic salmon head kidney nuclei from fish infected with infectious salmon anaemia virus
+# (ISAV, by immersion) and from non-infected controls, 12 and 16 days after infection, three fish each. The reference
+# includes the virus's eight genome segments (seg1 to seg8), so the nuclei carrying viral RNA show. The files: GEO
+# GSE292835 (each fish's CellBender-filtered matrix, Ensembl Ssal_v3.1 IDs), read from
+# data/submissions/headkidney-isav-andresen2025/. GEO has no clusters or embedding, so celldata clusters the nuclei
+# (Seurat 5, the fish integrated by RPCA), keeping nuclei with 300 genes or more and 10% mitochondrial UMIs or less
+# (the group's thresholds for head kidney nuclei were 200 genes and 10%).
+# status: provisional. The fish's stage is to confirm (the paper is not open access; GEO says about 115 g). The cell
+# types are Claude's, from the head kidney paper's markers (DECISIONS #40).
+id: headkidney-isav-andresen2025
+version: 1
+status: provisional
+title: Atlantic salmon head kidney, infectious salmon anaemia virus (virus-inclusive snRNA-seq)
+description: >-
+  Head kidney nuclei from fish 12 and 16 days after an immersion challenge with a virulent ISA virus (isolate
+  NO/Glesvaer/2/90) and from non-infected controls, three fish each. The virus's RNA is counted with the fish's genes
+  (seg1 to seg8), so the infected cells can be seen; the paper finds them mostly endothelial. The clusters are
+  computed here from the deposited counts, and named after the group's head kidney markers.
+species: Salmo salar
+technology: 10x Genomics Chromium 3' (single-nucleus)
+unit: nucleus
+tissue: [head kidney]
+stage: [juvenile]
+reference: {assembly: Ssal_v3.1, annotation: Ensembl, with the ISAV genome}
+input:
+  format: 10x_samples
+  samples:
+    F1ctrl12: GSM8866256_A1_F1ctrl12.h5
+    F2ctrl12: GSM8866262_A7_F2ctrl12.h5
+    F3ctrl12: GSM8866265_A10_F3ctrl12.h5
+    F4ctrl16: GSM8866259_A4_F4ctrl16.h5
+    F5ctrl16: GSM8866263_A8_F5ctrl16.h5
+    F6ctrl16: GSM8866266_A11_F6ctrl16.h5
+    F7v12: GSM8866257_A2_F7v12.h5
+    F8v12: GSM8866258_A3_F8v12.h5
+    F9v12: GSM8866264_A9_F9v12.h5
+    F10v16: GSM8866260_A5_F10v16.h5
+    F11v16: GSM8866261_A6_F11v16.h5
+    F12v16: GSM8866267_A12_F12v16.h5
+  clustering: {resolution: 0.8, dims: 30, min_genes: 300, max_mito: 10}
+sample: {column: sample, order: [F1ctrl12, F2ctrl12, F3ctrl12, F4ctrl16, F5ctrl16, F6ctrl16, F7v12, F8v12, F9v12, F10v16, F11v16, F12v16]}
+conditions:
+  infection:
+    by_sample: {F1ctrl12: control, F2ctrl12: control, F3ctrl12: control, F4ctrl16: control, F5ctrl16: control,
+                F6ctrl16: control, F7v12: ISAV, F8v12: ISAV, F9v12: ISAV, F10v16: ISAV, F11v16: ISAV, F12v16: ISAV}
+    order: [control, ISAV]
+  day:
+    by_sample: {F1ctrl12: 12 dpi, F2ctrl12: 12 dpi, F3ctrl12: 12 dpi, F4ctrl16: 16 dpi, F5ctrl16: 16 dpi,
+                F6ctrl16: 16 dpi, F7v12: 12 dpi, F8v12: 12 dpi, F9v12: 12 dpi, F10v16: 16 dpi, F11v16: 16 dpi, F12v16: 16 dpi}
+    order: [12 dpi, 16 dpi]
+    ordinal: true
+labels:
+  - {name: clusters, column: seurat_clusters}
+  # Cell types for the clusters, by Claude on 2026-11-18 (DECISIONS #40; G to confirm): each cluster's share of
+  # nuclei expressing the head kidney paper's cell type-identifier genes (Andresen et al. 2024, Ensembl IDs) against the
+  # other clusters, and the genes most specific to it. CellBender removed the ambient RNA here, so the markers are
+  # sharp. One endothelial cluster carries the virus: all eight segments in about 90% of its nuclei.
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: B cells                     # cd79a in 78%, pax5, cd37, swap70
+      1: T cells                     # tcf7 in 75%, bcl11b, cd3e
+      2: Granulocytes                # mmp9 in 64%, mmp13, mpx
+      3: Unassigned                  # several lineages' genes at low levels (low quality)
+      4: Erythrocytes                # alas2 in 65%, band 3, rhd (with little haemoglobin: young)
+      5: Endothelial cells           # egfl7 in 96%, kdrl, stab2, plvapb (sinusoidal)
+      6: Mononuclear phagocytes      # csf1r in 47%, mrc1, csf1
+      7: Haematopoietic progenitors  # cdk6 in 84%, gfi1b, alas2 in 32% (erythroid-leaning)
+      8: Mononuclear phagocytes      # mpeg1 in 52%, marco, c1qb (macrophages)
+      9: Erythrocytes                # haemoglobins and alas2 in 69%
+      10: Thrombocytes               # itga2b in 64%, f13a, mpl
+      11: Plasma cells               # immunoglobulin light chain in 75%, irf4, bmp7
+      12: Haematopoietic stem cells  # kit in 49%, cdk6 in 83%, fli1
+      13: B cells                    # pax5 in 77%, cd79a in 82%
+      14: Mesenchymal cells          # hmcn1 in 67%, decorin, col1a2, ednrb
+      15: Immature B cells           # dntt (TdT) in 83%
+      16: Haematopoietic progenitors # cdk6 in 81%, complement factor D (myeloid-leaning)
+      17: Unassigned                 # ribosomal genes and haemoglobin only (low quality)
+      18: Doublets                   # granulocyte, B and T cell genes
+      19: Endothelial cells          # egfl7 in 84%, mrc1, stab2
+      20: Mononuclear phagocytes     # mpeg1 in 49%, slc40a1 (ferroportin), spermine oxidase
+      21: Dendritic-like cells       # flt3 in 56%
+      22: Interrenal cells           # cyp11b in 91%, cyp17, cyp21, nr5a
+      23: Doublets                   # granulocyte genes with erythroid ones (alas2 in 37%)
+      24: NK-like cells              # runx3 in 92%, prf1.3, aqp1, mafa
+      25: Doublets                   # B cell genes with erythroid ones (ank1a, sox6)
+      26: Endothelial cells (ISAV+)  # the virus's eight segments in about 90%, with egfl7 and kdrl: infected endothelium
+      27: Thrombocytes               # itga2b in 75%, thbs1, glycoproteins Ib and V
+      28: Doublets                   # T cell genes with erythroid ones (alas2 in 31%)
+      29: Granulocytes               # mmp9 in 69%, mmp13; mitochondrial genes high
+      30: Doublets                   # B and T cell genes
+      31: T cells                    # tcf7 in 73%, bcl11b; mitochondrial genes high
+      32: B cells                    # cd79a in 79%, pax5; mitochondrial genes high
+      33: Chromaffin cells           # dbh in 95%, th, slc18a1 (catecholamine synthesis)
+    order: [B cells, Immature B cells, Plasma cells, T cells, NK-like cells, Mononuclear phagocytes, Dendritic-like cells,
+            Granulocytes, Haematopoietic stem cells, Haematopoietic progenitors, Thrombocytes, Erythrocytes,
+            Endothelial cells, Endothelial cells (ISAV+), Mesenchymal cells, Interrenal cells, Chromaffin cells,
+            Doublets, Unassigned]
+primary_label_set: cell_type
+embeddings: {umap: umap}
+publication:
+  doi: 10.1016/j.fsi.2025.110914
+  citation: Andresen AMS et al. (2025) Virus-inclusive single nucleus RNA-sequencing reveals two distinct endothelial response patterns in infectious salmon anaemia. Fish Shellfish Immunol 168:110914
+raw_reads: GEO GSE292835
+licence: GEO data are public; the paper's licence to confirm
+contact: the authors (Andresen et al. 2025)

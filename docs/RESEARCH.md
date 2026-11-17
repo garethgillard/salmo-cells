@@ -117,8 +117,25 @@ From PubMed, searched 2026-11-17 for single-cell, single-nucleus or spatial tran
 | ASK cell line, ISAV | scRNA-seq | Gervais et al., BMC Genomics 2023 | 10.1186/s12864-023-09254-z |
 Related salmonids: rainbow trout blood leukocytes (Front Immunol 2024, 10.3389/fimmu.2024.1404209), coho salmon skin
 at louse attachment (Cell Tissue Res 2025), and a brown trout immune atlas (bioRxiv 2025). No salmonid single-cell
-web portal was found. Whether these papers deposited counts with sample IDs (GEO, ENA, Zenodo) is checked dataset by
-dataset in P6.
+web portal was found.
+
+**What is deposited (GEO, checked 2026-11-17 for P6).** Twelve salmonid single-cell series on GEO; for Atlantic salmon:
+
+| GEO | Paper | What GEO has | In salmo-cells |
+|---|---|---|---|
+| GSE166686 | West 2021, gill | the authors' Seurat object (counts, clusters, UMAP) | `gill-smolt-west2021` |
+| GSE207655 | Taylor 2022, liver | per-sample 10x matrices (Ensembl Ssal_v3.1), no clusters | `liver-aeromonas-taylor2022`: 53,263 nuclei, 12 cell types |
+| GSE252828 | Sun 2024, spleen | per-sample STARsolo filtered matrices, no clusters | `spleen-aeromonas-sun2024`: 52,975 nuclei, 18 cell types |
+| GSE253087 | Andresen 2024, head kidney | STARsolo raw matrices (every droplet), no clusters; HK3's matrix is damaged | `headkidney-cells-andresen2024` (HK5) and `headkidney-nuclei-andresen2024` |
+| GSE292835 | Andresen 2025, head kidney, ISAV | per-fish CellBender matrices with the virus's genes | `headkidney-isav-andresen2025` |
+| GSE287051 | Ruiz Daniels 2025, fin skin | raw matrices; no cell calls | not yet (DECISIONS #42) |
+| GSE231945 | Ruiz Daniels 2023, nuclei protocol | matrices on ICSASG_v2 and NCBI IDs | not yet (#42) |
+| GSE351857 | (2026), gill Visium, amoebic gill disease | a merged Seurat object (Harmony, SCT) and Space Ranger outputs | not yet: spots (#42) |
+| GSE301701 | (2025), developing liver, embryonic temperature | Parse Biosciences matrices | not yet (#42) |
+
+The Visium skin and muscle studies deposited reads only (SRA). The cell types of the GEO-only datasets are Claude's,
+from each paper's markers (#40); the head kidney and spleen papers give an Ensembl ID for every marker they name,
+which makes them exact to check.
 
 ## 9. The local example data (inspected 2026-11-17)
 - `~/Desktop/salmobase/West_scRNA`: `West_et_al_snRNAseq.rds` (436 MB, Seurat), plus a Cell Browser export with

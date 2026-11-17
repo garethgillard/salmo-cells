@@ -9,12 +9,34 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
 - The prototype (P1 to P3) runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM.
   Redeploy from G's Mac with `bash cellportal/deploy/nrec.sh nrec` when G asks, and again after salmo-snp's own nrec.sh.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17`, the gill dataset versions 1 and 2
-  (v2: the paper's cluster names), the HD sections version 1, and atlas release 0.1.
+  (v2: the paper's cluster names), the HD sections version 1, the five public datasets of P6 (liver, spleen, three
+  head kidney sets) and atlas releases 0.1 and 0.2.
 - Next:
   - G reviews the atlas, the mappings with the editor (`salmo-cells serve --edit`): the vocabulary
     (celldata/atlas/celltypes.yaml), the 84 suggested mappings, the gill cluster names (#26a), and #36 to #39;
   - P5 (automatic annotation from the atlas);
   - G answers #26, #27 and #32 to #34; the Loupe file with the manual HD annotations.
+
+## P6: public datasets (2026-11-17/18, overnight)
+- [x] GEO searched for salmonid single-cell series (12; RESEARCH 8 lists what each deposited). Five Atlantic salmon
+  datasets built, named and published, all provisional:
+  - `liver-aeromonas-taylor2022`: 53,263 nuclei, 12 cell types (hepatocytes, cholangiocytes, endothelial,
+    mesenchymal, immune and blood cells);
+  - `spleen-aeromonas-sun2024`: 52,975 nuclei, 18 labels (B cell states incl. IgT+ and plasma cells, T, NK-like,
+    phagocytes, xcr1+ dendritic cells, granulocytes, endothelial, mesenchymal; doublet clusters marked);
+  - `headkidney-cells-andresen2024` (HK5; HK3's GEO file is damaged): 6,398 cells, 14 labels;
+  - `headkidney-nuclei-andresen2024`: 17,141 nuclei, 18 labels (interrenal, chromaffin, kidney epithelial cells);
+  - `headkidney-isav-andresen2025`: 62,251 nuclei from 12 fish, ISAV vs control at 12 and 16 dpi, 19 labels; the
+    virus's genes are features, and one endothelial cluster carries them (ISAV+ endothelium).
+- [x] The builder: input format `10x_samples` (count matrices without the authors' clusters), clustered by
+  `seurat_cluster.R` (Seurat 5, RPCA integration), with per-sample gene thresholds and a mitochondrial cap
+  (DECISIONS #40, #41). Tests: the input's settings, and a real Seurat run where R has Seurat 5.
+- [x] Cell types named by Claude from each paper's markers (their Ensembl IDs), with the evidence per cluster in the
+  datasets' yamls; crosswalks to the atlas, all suggested.
+- [x] Atlas 0.2: ten new terms (44), 155 mapped labels from 7 datasets, 68 curated markers: the papers' markers kept
+  where the data agree (#43), each note giving the numbers, and three with experimental evidence.
+- [ ] Left out, with reasons in DECISIONS #42: the fin skin (needs EmptyDrops), the flank skin (ICSASG_v2), the AGD
+  Visium gill, the developing liver (Parse format). G to confirm #40 to #43, and the cell type names.
 
 ## P4: the atlas (2026-11-17)
 - [x] G's answers: vocabulary from CL and ZFA drafted by Claude (#12), CAS rules for curated markers (#19), the gill

@@ -1,0 +1,68 @@
+# Andresen et al. 2024: Atlantic salmon head kidney by single-cell RNA-seq (this dataset) and single-nucleus RNA-seq
+# (headkidney-nuclei-andresen2024), analysed apart as the paper does. The files: GEO GSE253087 (STARsolo's raw
+# matrices, every droplet; Ensembl Ssal_v3.1 IDs), read from data/submissions/headkidney-andresen2024/<sample>/.
+# HK3's matrix.mtx.gz is damaged on GEO (its first 403 MB, the header among them, are zeros), so only HK5 is here.
+# GEO has no clusters or embedding, so celldata clusters the cells (Seurat 5). The paper called cells with CellBender
+# and kept 14,149 cells from two fish (at least 150 genes, at most 20% mitochondrial UMIs); HK5's barcode-rank curve
+# turns at 444 genes, and cells with 400 genes or more and 20% mitochondrial UMIs or less give 6,398.
+# status: provisional. The cell types are Claude's, from the paper's markers (DECISIONS #40).
+id: headkidney-cells-andresen2024
+version: 1
+status: provisional
+title: Atlantic salmon head kidney (scRNA-seq)
+description: >-
+  Head kidney cells from a healthy fish of about 180 g in freshwater, dissociated and enriched on a Percoll gradient
+  (so few erythrocytes). The clusters are computed here from the deposited counts, and named after the paper's
+  markers.
+species: Salmo salar
+technology: 10x Genomics Chromium 3' (single-cell)
+unit: cell
+tissue: [head kidney]
+stage: [parr]
+reference: {assembly: Ssal_v3.1, annotation: Ensembl 106}
+input:
+  format: 10x_samples
+  samples: {HK5: HK5}
+  clustering: {resolution: 0.8, dims: 30, min_genes: 400, max_mito: 20}
+sample: {column: sample}
+labels:
+  - {name: clusters, column: seurat_clusters}
+  # Cell types for the clusters, by Claude on 2026-11-17 (DECISIONS #40; G to confirm): each cluster's share of cells
+  # expressing the paper's cell type-identifier genes (its Ensembl IDs) against the other clusters, and the genes most
+  # specific to it.
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: B cells                     # cd79a in 99%, pax5 in 80%
+      1: B cells (IgT+)              # an igt gene (ENSSSAG00000115151) in 75%, against 8% elsewhere
+      2: Granulocytes                # mmp9 in 95%, mmp13 in 98%, mpx in 60%
+      3: Granulocytes                # mmp9 and mmp13 in 78%
+      4: Granulocytes                # mmp9 and mmp13 in 100%, mpx in 67%
+      5: Granulocytes                # mmp13 in 79%, with cdk6 in 74% (early granulocytes?)
+      6: Mononuclear phagocytes      # csf1r in 99%, mpeg1 in 73%
+      7: Immature B cells            # rag1 and rag2, msmb; cd79a and pax5
+      8: Granulocytes                # mmp9 in 99%, mmp13 in 96%
+      9: Plasma cells                # prdm1 (Blimp1) in 67%, ighm in 100%, xbp1-like secretory genes (hsp90b1, creb3l2)
+      10: Cycling cells              # mki67 in 81%, with granulocyte markers
+      11: Cycling B cells            # cyclin E2, cd79a in 99%, pax5 in 93%
+      12: T cells                    # cd3 gamma-delta in 59%, cd2, perforins (cytotoxic)
+      13: NK-like cells              # prf1.3 in 84%, runx3 in 100%; no cd3e
+      14: Haematopoietic stem cells  # kit in 76%, cdk6 and npm1a in 96%, mpl
+      15: Cycling cells              # aspm, cdc20, ccnb1, with granulocyte markers
+      16: Immature B cells           # dntt (TdT) in 94%, cd79a in 89%
+      17: Erythrocytes               # alas2 in 91%, haemoglobins
+      18: T cells                    # cd3e in 80%, tcf7 in 79%, il7r, bcl11b
+      19: Unassigned                 # ribosomal genes only (low quality)
+      20: Unassigned                 # B cell and phagocyte genes (42 cells)
+      21: Thrombocytes               # itga2b in 74%, f13a in 87%, glycoproteins Ib and V
+    order: [B cells, B cells (IgT+), Immature B cells, Plasma cells, Cycling B cells, T cells, NK-like cells,
+            Mononuclear phagocytes, Granulocytes, Haematopoietic stem cells, Thrombocytes, Erythrocytes, Cycling cells,
+            Unassigned]
+primary_label_set: cell_type
+embeddings: {umap: umap}
+publication:
+  doi: 10.1016/j.fsi.2024.109357
+  citation: Andresen AMS et al. (2024) Mapping the cellular landscape of Atlantic salmon head kidney by single cell and single nucleus transcriptomics. Fish Shellfish Immunol 146:109357
+raw_reads: GEO GSE253087
+licence: GEO data are public; the paper's licence to confirm
+contact: the authors (Andresen et al. 2024)

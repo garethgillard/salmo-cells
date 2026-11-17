@@ -3,7 +3,9 @@
 # Version 0 was drafted by Claude on 2026-11-17 (G, 2026-11-17: DECISIONS #12). It holds the cell types that the two
 # example datasets need, taken from the Cell Ontology (CL) and the zebrafish anatomy ontology (ZFA), with the
 # salmonid or teleost gill cell types those ontologies lack (pavement, pillar and accessory cells, and the freshwater
-# and seawater types of ionocyte) added under a CL term. Every term is provisional until G reviews it.
+# and seawater types of ionocyte) added under a CL term. Claude added ten on 2026-11-17 for the liver, spleen and
+# head kidney datasets (cholangiocyte, interrenal cell, chromaffin cell, mesenchymal cell, thrombocyte, haematopoietic
+# stem cell, B cell, NK-like cell, mononuclear phagocyte and granulocyte). Every term is provisional until G reviews it.
 #
 # Each term:
 #   id          a stable slug, never reused (a renamed term keeps its id)
@@ -98,6 +100,28 @@ terms:
     cl: CL:0002518
     definition: An epithelial cell of the kidney's tubules.
     status: provisional
+  - id: cholangiocyte
+    name: cholangiocyte
+    parent: epithelial-cell
+    cl: CL:1000488
+    zfa: ZFA:0009397
+    definition: An epithelial cell of the liver's bile ducts.
+    synonyms: [biliary epithelial cell, BEC]
+    status: provisional
+  - id: interrenal-cell
+    name: interrenal cell
+    parent: epithelial-cell
+    definition: A steroid-making cell of the head kidney's interrenal tissue, the teleost counterpart of the adrenal cortex; it makes cortisol.
+    synonyms: [steroidogenic interrenal cell, IR cell]
+    status: provisional
+  - id: chromaffin-cell
+    name: chromaffin cell
+    parent: neural-cell
+    cl: CL:0000166
+    zfa: ZFA:0009099
+    definition: A catecholamine-making cell of the head kidney (with tyrosine hydroxylase and dopamine beta-hydroxylase), the teleost counterpart of the adrenal medulla.
+    synonyms: [adrenal medulla-like cell]
+    status: provisional
 
   # Endothelial cells
   - id: endothelial-cell
@@ -125,6 +149,14 @@ terms:
     name: connective tissue cell
     cl: CL:0002320
     definition: A cell of the connective tissues, which support and bind the other tissues.
+    status: provisional
+  - id: mesenchymal-cell
+    name: mesenchymal cell
+    parent: connective-tissue-cell
+    cl: CL:0008019
+    zfa: ZFA:0009081
+    definition: A stromal cell of an organ's supporting tissue; the single-cell papers' name for fibroblast-like cells that make collagens (in the liver, the stellate-like cells).
+    synonyms: [stromal cell, mesenchymal stromal cell]
     status: provisional
   - id: fibroblast
     name: fibroblast
@@ -230,6 +262,22 @@ terms:
     definition: A red blood cell; in fish it keeps its nucleus.
     synonyms: [red blood cell, RBC]
     status: provisional
+  - id: thrombocyte
+    name: thrombocyte
+    parent: hematopoietic-cell
+    cl: CL:0000762
+    zfa: ZFA:0009323
+    definition: The nucleated cell that clots blood in fish, in place of mammals' platelets.
+    synonyms: [nucleated thrombocyte]
+    status: provisional
+  - id: hematopoietic-stem-cell
+    name: haematopoietic stem cell
+    parent: hematopoietic-cell
+    cl: CL:0000037
+    zfa: ZFA:0009014
+    definition: A stem or progenitor cell that gives rise to blood and immune cells; in fish, in the head kidney.
+    synonyms: [HSC, hematopoietic stem cell, haematopoietic progenitor]
+    status: provisional
   - id: leukocyte
     name: leukocyte
     parent: hematopoietic-cell
@@ -245,6 +293,20 @@ terms:
     definition: A lymphocyte that matures in the thymus and carries a T cell receptor.
     synonyms: [T lymphocyte]
     status: provisional
+  - id: b-cell
+    name: B cell
+    parent: leukocyte
+    cl: CL:0000236
+    zfa: ZFA:0009142
+    definition: A lymphocyte that makes antibodies (in salmonids IgM, IgD and IgT), including the plasma cells it becomes.
+    synonyms: [B lymphocyte]
+    status: provisional
+  - id: nk-like-cell
+    name: NK-like cell
+    parent: leukocyte
+    definition: A cytotoxic lymphocyte with perforin and runx3 but without cd3e, as fish papers name the counterpart of natural killer cells (CL:0000623 in mammals).
+    synonyms: [NK-L, natural killer-like cell]
+    status: provisional
   - id: dendritic-cell
     name: dendritic cell
     parent: leukocyte
@@ -259,4 +321,20 @@ terms:
     cl: CL:0000576
     zfa: ZFA:0009265
     definition: A myeloid white blood cell that gives rise to macrophages.
+    status: provisional
+  - id: mononuclear-phagocyte
+    name: mononuclear phagocyte
+    parent: leukocyte
+    cl: CL:0000113
+    zfa: ZFA:0009064
+    definition: A macrophage, monocyte or dendritic cell; fish papers group them when they cannot tell them apart.
+    synonyms: [MP, macrophage]
+    status: provisional
+  - id: granulocyte
+    name: granulocyte
+    parent: leukocyte
+    cl: CL:0000094
+    zfa: ZFA:0009048
+    definition: A white blood cell with granules (in salmonids mostly neutrophils), marked by matrix metalloproteinases and myeloperoxidase.
+    synonyms: [neutrophil, heterophil]
     status: provisional
