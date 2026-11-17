@@ -15,9 +15,9 @@ It builds on the viewer survey of 2026-10-01 (`~/Desktop/salmobase/salmonbase_ce
 salmo-snp is built, released and deployed. The evidence and sources are in [docs/RESEARCH.md](docs/RESEARCH.md);
 the decisions, answered and open, are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-Progress (2026-11-17): P1 (the builder) and P2 (the portal) are on main. P3, the tissue view, is built: the H&E under
-each section's cells, the cells' outlines when zoomed in, the Loupe annotations as CSV, and the tissue beside its UMAP,
-linked. Next is the NREC demo. What is done and what is next are in [docs/TRACKER.md](docs/TRACKER.md).
+Progress (2026-11-17): P1 (the builder), P2 (the portal) and P3 (the tissue view) are on main, and the prototype to
+share runs at https://158-39-75-9.sslip.io/cells/, beside salmo-snp's demo on its NREC VM. What is done and what is
+next are in [docs/TRACKER.md](docs/TRACKER.md).
 
 ## 1. Who it is for and what they do
 
