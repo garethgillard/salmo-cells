@@ -201,3 +201,21 @@ def pair_scatter(points, xname, yname, title, n_labels=3):
         dx = -8 if anchor == "end" else 8
         body.append(f'<text x="{cx + dx:.1f}" y="{cy - 6:.1f}" fill="{P.INK_2}" font-size="11" text-anchor="{anchor}">{escape(p["label"])}</text>')
     return _svg(ox + size + 16, oy + pad_b + 4, "".join(body), title)
+
+
+def thumbnail(points, width=320, height=180, colour=None):
+    """A dataset's embedding as a small picture for its card: each cell a dot in one colour, in a single path (a
+    zero-length line with round caps per cell), scaled to fit with the aspect kept. Decorative: the card names it."""
+    if not points:
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" aria-hidden="true"></svg>'
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    pad = 8
+    k = min((width - 2 * pad) / ((x1 - x0) or 1), (height - 2 * pad) / ((y1 - y0) or 1))
+    ox = (width - k * (x1 - x0)) / 2
+    oy = (height - k * (y1 - y0)) / 2
+    d = "".join(f"M{ox + k * (x - x0):.1f} {height - oy - k * (y - y0):.1f}h0" for x, y in points)
+    body = (f'<path d="{d}" fill="none" stroke="{colour or P.BLUE[500]}" stroke-opacity="0.55" '
+            f'stroke-width="2.4" stroke-linecap="round"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+            f'aria-hidden="true">{body}</svg>')

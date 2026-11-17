@@ -2,7 +2,7 @@
   <input type="hidden" name="labels" value="{{ label_set }}">
   <label class="sc-small">Markers of
     <select class="form-select form-select-sm d-inline-block w-auto" name="label">
-      {% for lab, n in ds.label_sets.items %}{% if n %}<option value="{{ lab }}" {% if lab == marker_label %}selected{% endif %}>{{ lab }} ({{ n }})</option>{% endif %}{% endfor %}
+      {% for lab, n in marker_labels %}{% if n %}<option value="{{ lab }}" {% if lab == marker_label %}selected{% endif %}>{{ lab }} ({{ n|floatformat:"0g" }})</option>{% endif %}{% endfor %}
     </select></label>
   <span class="sc-small sc-muted">against every other {{ ds.unit }} of the label set; Welch's t-test on log-normalised values</span>
 </form>

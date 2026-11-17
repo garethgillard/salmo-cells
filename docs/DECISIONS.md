@@ -58,7 +58,7 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 |---|---|---|---|---|
 | 28 | How the explorer colours a label set with more than three labels | Every cell neutral, every label's name on the plot, up to three labels coloured on click (the dataviz rule: scatter plots carry at most three colours, so identity never rests on colour alone) | as now; the field's usual many-colour palette (20+ colours, hard to tell apart and not colour-blind safe); colour by lineage once the atlas has lineages (P4) | As now, and colour by atlas lineage (at most eight) when P4 adds lineages |
 | 29 | Smallest pseudobulk group plotted | 10 cells (the same as the markers' minimum, #18) | 5; 10; 20 | 10 |
-| 30 | Labels per dataset on a gene page's dot plot | the 24 with the most expression, in label-set order, with all in the table view | all; 24; only labels above an expression floor | 24 until the atlas groups labels into cell types (P4) |
+| 30 | Labels per dataset on a gene page's dot plot | the 12 with the most expression, in label-set order, with all in the table view; the datasets that express the gene most first, and those where it is in under 5% of every label's cells listed, not plotted (2026-11-18: seven datasets made the plot long); above the plot, the six labels that express it most | all; 24; 12; only labels above an expression floor | As now |
 | 31 | A gene set's score in the explorer | the mean of its genes' log-normalised values per cell | as now; Seurat's AddModuleScore (minus control genes of matched expression); AUCell | As now for the prototype; the control-gene score when gene sets become a feature people rely on |
 
 ## Open: the tissue view's provisional choices (P3, 2026-11-17)

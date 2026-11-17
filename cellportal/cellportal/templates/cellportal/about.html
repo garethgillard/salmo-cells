@@ -1,22 +1,27 @@
-{% extends "cellportal/base.html" %}
+{% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}About{% endblock title %}
 {% block page %}
-<h1 class="h3">About salmo-cells</h1>
+<div class="sc-head"><h1 class="h3">{% icon "info" %} About salmo-cells</h1><p class="sc-meta">Portal version {{ portal_version }}</p></div>
 <div class="sc-prose">
-<p>salmo-cells brings single-cell and spatial transcriptomics of salmonids together on salmobase: each dataset to
-  explore and download, every gene across the datasets, and the Ss4R duplicate of each gene beside it. Spatial datasets
-  show their cells on the tissue image, beside their UMAP. A cell atlas of salmon cell types and their markers, and
-  automatic annotation of new datasets from it, are planned.</p>
+<p class="sc-lead-sm">Single-cell and spatial transcriptomics of salmonids on salmobase: each dataset to explore and
+  download, every gene across the datasets beside its Ss4R duplicate, and a cell atlas of cell types and their markers.</p>
 <h2 class="h5">How the data are made</h2>
-<p>Every dataset is built from its raw counts by <code>celldata</code>, the same way: counts are normalised per cell
-  (log1p of counts per 10,000), markers are each label against the rest of its label set, and pseudobulk counts are
-  summed per sample and label. Genes are joined across datasets by their NCBI GeneID on Ssal_v3.1 (an Ensembl ID where a
-  gene has none); Ss4R copies come from the AQUA-FAANG salmon-trout clades, orthologs from Ensembl Compara.</p>
+<ul>
+  <li>Every dataset is built from its raw counts by <code>celldata</code>, the same way: counts normalised per cell (log1p
+    of counts per 10,000), markers of each label against the rest of its label set, pseudobulk counts per sample and
+    label.</li>
+  <li>Genes are joined across datasets by their NCBI GeneID on Ssal_v3.1 (an Ensembl ID where a gene has none); Ss4R
+    copies come from the AQUA-FAANG salmon-trout clades, orthologs from Ensembl Compara.</li>
+  <li>Public datasets deposited without their authors' clusters (most on GEO) are clustered here (Seurat 5) and their
+    clusters named from the paper's marker genes. These names, the atlas's cell types and its mappings are
+    <strong>provisional</strong> until they are reviewed.</li>
+</ul>
 <h2 class="h5">Releases</h2>
 <ul>{% for g in catalog.genes %}<li>genes release {{ g.version }}</li>{% endfor %}
+  {% for a in catalog.atlas %}<li>atlas release {{ a.version }}</li>{% endfor %}
   {% for d in catalog.datasets %}<li>{{ d.id }}, version {{ d.version }} ({{ d.cells|floatformat:"0g" }} cells){% if d.latest %}{% else %}, older version{% endif %}</li>{% endfor %}</ul>
 <h2 class="h5">Licence and citation</h2>
 <p>The code: copyright Norwegian University of Life Sciences (NMBU), PolyForm Noncommercial 1.0.0. Each dataset keeps
-  its own licence and citation, on its page. Portal version {{ portal_version }}.</p>
+  its own licence and citation, on its page.</p>
 </div>
 {% endblock page %}

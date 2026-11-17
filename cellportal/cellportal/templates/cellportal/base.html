@@ -1,20 +1,20 @@
-{% extends "salmobase/base.html" %}{% load static %}
+{% extends "salmobase/base.html" %}{% load static cells %}
 {% block head %}<link href="{% static 'cellportal/style.css' %}?v={{ portal_version }}" rel="stylesheet">{% block page_head %}{% endblock page_head %}{% endblock head %}
 {% block content %}
-<nav class="navbar navbar-expand navbar-light sc-nav">
+<nav class="navbar navbar-expand navbar-light sc-nav" aria-label="salmo-cells">
   <div class="container-fluid">
-    <a class="navbar-brand" href="{% url 'cellportal:home' %}">salmo-cells</a>
+    <a class="navbar-brand" href="{% url 'cellportal:home' %}">{% icon "celltype" %} salmo-cells</a>
     <ul class="navbar-nav me-auto">
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:home' %}#datasets">Datasets</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:celltypes' %}">Cell types</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:genes' %}">Genes</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:about' %}">About</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:home' %}#datasets"{% if nav == "datasets" %} aria-current="page"{% endif %}>{% icon "datasets" %}<span>Datasets</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:celltypes' %}"{% if nav == "celltypes" %} aria-current="page"{% endif %}>{% icon "celltype" %}<span>Cell types</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:markers' %}"{% if nav == "markers" %} aria-current="page"{% endif %}>{% icon "marker" %}<span>Markers</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:genes' %}"{% if nav == "genes" %} aria-current="page"{% endif %}>{% icon "gene" %}<span>Genes</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:about' %}"{% if nav == "about" %} aria-current="page"{% endif %}>{% icon "info" %}<span>About</span></a></li>
     </ul>
     <form class="d-flex sc-search" action="{% url 'cellportal:genes' %}" method="get" role="search">
-      <input class="form-control form-control-sm" name="q" value="{{ q|default:'' }}" aria-label="Search genes"
-             placeholder="Gene: symbol, GeneID, Ensembl ID or zebrafish name">
+      <input class="form-control form-control-sm" name="q" value="{{ q|default:'' }}" aria-label="Search genes" placeholder="Find a gene">
       <input type="hidden" name="go" value="1">
-      <button class="btn btn-sm btn-primary ms-2" type="submit">Search</button>
+      <button class="btn btn-sm btn-primary ms-1 sc-iconbtn" type="submit" title="Search">{% icon "search" "Search" %}</button>
     </form>
   </div>
 </nav>

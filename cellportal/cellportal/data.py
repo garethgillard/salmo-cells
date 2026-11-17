@@ -207,12 +207,13 @@ def _with_display(rows):
 
 
 def features(ds, keys):
-    """The dataset's features for these keys, the most detected first: feature_id, key, label, display,
-    n_cells_detected, web_index."""
+    """The dataset's features for these keys (or feature IDs, for features without a key, such as a virus's genes),
+    the most detected first: feature_id, key, label, display, n_cells_detected, web_index."""
     if not keys:
         return []
     return _with_display(sql(f"""SELECT feature_id, feature_name, key, symbol, label, how, n_cells_detected, web_index
-                   FROM read_parquet({ds.table('var')}) WHERE key IN (SELECT unnest($keys))
+                   FROM read_parquet({ds.table('var')})
+                   WHERE key IN (SELECT unnest($keys)) OR (key IS NULL AND feature_id IN (SELECT unnest($keys)))
                    ORDER BY key, n_cells_detected DESC""", {"keys": list(keys)}))
 
 
@@ -291,6 +292,50 @@ def markers(ds, label_set, label, limit=50):
                    WHERE m.label_set = $ls AND m.label = $lab ORDER BY m.rank LIMIT {int(limit)}""",
                {"ls": label_set, "lab": label})
     return rows
+
+
+def embedding_points(ds, name, n=2500):
+    """Up to n cells' (x, y) in an embedding (every k-th cell, so the same ones each time), read from the release's
+    cells.zarr with the standard library: zarr v2, one gzip chunk per block of rows, little-endian float32."""
+    import array
+    import gzip
+    import sys
+    base = ds.path / "cells.zarr" / "obsm" / f"X_{name}"
+    meta = _json(base / ".zarray")
+    if not meta or meta.get("dtype") != "<f4" or (meta.get("compressor") or {}).get("id") != "gzip":
+        return []
+    rows, dims = meta["shape"]
+    cr, cc = meta["chunks"]
+    sep = meta.get("dimension_separator", ".")
+    cols = [array.array("f") for _ in range(2)]  # the first two columns, whatever the chunks' shape
+    for i in range((rows + cr - 1) // cr):
+        n_rows = min(cr, rows - i * cr)
+        for j in range((min(dims, 2) + cc - 1) // cc):
+            part = array.array("f", gzip.decompress((base / f"{i}{sep}{j}").read_bytes()))
+            if sys.byteorder == "big":
+                part.byteswap()
+            for k in range(cc):
+                c = j * cc + k
+                if c < 2:
+                    cols[c].extend(part[k::cc][:n_rows])
+    xs, ys = cols
+    step = max(1, rows // n)
+    return [(xs[i], ys[i]) for i in range(0, rows, step) if xs[i] == xs[i] and ys[i] == ys[i]]  # no NaN
+
+
+def curated_marker_table():
+    """Every curated marker with its cell type's name and lineage, in the vocabulary's order."""
+    if atlas_dir() is None:
+        return []
+    order = {t: i for i, t in enumerate(terms())}
+    rows = sql(f"""SELECT m.*, t.name AS term_name, l.name AS lineage_name FROM read_parquet({_a('curated_markers')}) m
+                   JOIN read_parquet({_a('terms')}) t ON t.id = m.term
+                   LEFT JOIN read_parquet({_a('terms')}) l ON l.id = t.lineage""")
+    names = gene_labels({r["key"] for r in rows})
+    for r in rows:
+        r["display"] = names.get(r["key"], r["symbol"])
+        r["evidence_text"] = r["evidence"].replace("_", " ")
+    return sorted(rows, key=lambda r: (order.get(r["term"], 1e9), r["display"].lower()))
 
 
 def downloads(ds):
