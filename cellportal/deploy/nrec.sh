@@ -3,11 +3,13 @@
 #   bash cellportal/deploy/nrec.sh <ssh host>        e.g.  bash cellportal/deploy/nrec.sh nrec
 # From this Mac it sends main's code (git archive: the VM needs no key to the private repository) and the data root
 # (data/published) to /srv/salmo-cells, installs the portal in its own venv and runs it with gunicorn on
-# 127.0.0.1:8091 (systemd unit salmo-cells; DuckDB capped at 256 MB and 2 threads, as the VM has 2 GB). Caddy, which
-# salmo-snp's deploy/nrec.sh set up, gets the /cells/ routes from /etc/caddy/salmo-cells.caddy, imported into each of
-# its sites: the data root and the static files as files, the rest to the portal. The Caddyfile is checked before
-# Caddy reloads, and the previous one is put back if the check fails. salmo-snp's nrec.sh rewrites the Caddyfile:
-# rerun this after it. Safe to rerun, for new code or a new data root. REF=<git ref> sends another commit than
+# 127.0.0.1:8091 (systemd unit salmo-cells). It yields to the SNP portal, which shares the VM's 2 GB and its one CPU:
+# a lower CPU priority (Nice=10), at most 600 MB of memory (systemd restarts it above that), and DuckDB at 256 MB and
+# one thread per CPU, at most two. Caddy, which salmo-snp's deploy/nrec.sh set up, gets the /cells/ routes from
+# /etc/caddy/salmo-cells.caddy, imported into each of its sites: the data root and the static files as files, the
+# rest to the portal; salmo-snp's routes stay as they are. The Caddyfile is checked before Caddy reloads, and the
+# previous one is put back if the check fails. salmo-snp's nrec.sh rewrites the Caddyfile: rerun this after it.
+# Safe to rerun, for new code or a new data root. REF=<git ref> sends another commit than
 # origin/main; DATA=<folder> another data root.
 set -euo pipefail
 HOST=$1
@@ -40,7 +42,7 @@ DJANGO_STATIC_ROOT=/srv/salmo-cells/static
 CELLPORTAL_DATA_ROOT=/srv/salmo-cells/data
 CELLPORTAL_SERVE_DATA=0
 CELLPORTAL_DUCKDB_MEMORY=256MB
-CELLPORTAL_DUCKDB_THREADS=2
+CELLPORTAL_DUCKDB_THREADS=$(( $(nproc) < 2 ? $(nproc) : 2 ))
 EOF
 chmod 600 env
 (set -a && . ./env && cd code/cellportal && ../../venv/bin/python manage.py collectstatic --noinput -v 0)
@@ -56,6 +58,8 @@ WorkingDirectory=/srv/salmo-cells/code/cellportal
 EnvironmentFile=/srv/salmo-cells/env
 ExecStart=/srv/salmo-cells/venv/bin/gunicorn cellsite.wsgi --bind 127.0.0.1:8091 --workers 1 --threads 4 --timeout 120
 Restart=always
+Nice=10
+MemoryMax=600M
 [Install]
 WantedBy=multi-user.target
 EOF
