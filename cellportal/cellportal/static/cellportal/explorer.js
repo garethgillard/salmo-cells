@@ -601,6 +601,9 @@ function legend() {
     if (d.mode === "highlight") {
       html += `<p class="sc-legend-h"><strong>${esc(title)}</strong> <span class="sc-muted">click to colour, up to ${P.scatter_max}</span>
         ${d.highlighted.length ? `<a href="#" data-clear>clear</a>` : ""}</p>`;
+      // the picked ones first, in their colours: in a long list they may be out of sight
+      if (d.highlighted.length) html += `<p class="sc-picked">${d.highlighted.map((h, j) => `<button type="button" class="sc-picked-item"
+        data-cat="${esc(h)}" title="Stop colouring ${esc(h)}"><span class="sc-swatch" style="background:${P.categorical[j]}"></span>${esc(h)}<span aria-hidden="true">×</span></button>`).join("")}</p>`;
     } else html += `<p class="sc-legend-h"><strong>${esc(title)}</strong></p>`;
     html += `<ul class="sc-legend-list">`;
     d.col.categories.forEach((cat, j) => {
