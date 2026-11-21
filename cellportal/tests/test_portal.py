@@ -2,6 +2,7 @@ import json
 import re
 
 from django.conf import settings
+from django.test import override_settings
 
 from celldata.testdata import ens
 from cellportal import data
@@ -26,14 +27,20 @@ def test_home_and_health(client):
 
 def test_dataset_page(client):
     html = page(client, "/cells/datasets/test-export/")
-    assert "Composition: cell types" in html and "pavement cell" in html and "T1FW" in html
+    assert "Explore the cells" in html and "pavement cell" in html and "T1FW" in html
     assert "doi:10.0000/test" in html and "download/test-export.h5ad" in html
+    assert 'href="/cells/explore/test-export/1/?hl=ionocyte"' in html  # a cell type opens the explorer on its cells
+    assert "sc-project" not in html  # no project, no banner
     part = page(client, "/cells/datasets/test-export/1/markers/?labels=cell_type&label=ionocyte")
     assert 'href="/cells/genes/1001/"' in part  # gene1 is the ionocytes' planted marker
     page(client, "/cells/datasets/nope/1/", 404)
-    html = page(client, "/cells/datasets/test-sections/1/")  # each section opens on its tissue, its UMAP beside it
-    assert 'href="/cells/explore/test-sections/1/?emb=spatial&amp;section=body1&amp;beside=umap"' in html
+    html = page(client, "/cells/datasets/test-sections/1/")  # each section opens on its tissue
+    assert 'href="/cells/explore/test-sections/1/?section=body1"' in html and "Explore the tissue" in html
     assert 'src="/cells/data/datasets/test-sections/1/spatial/body1/tissue_lowres_image.png"' in html
+    # its project's banner (logo, name, what is to come), its summary up front, and nothing "to confirm" on show
+    assert 'src="/cells/data/projects/test-project/logo.png"' in html and "TESTPROJECT" in html and "Its main dataset" in html
+    assert "Two test sections.</p>" in html and "With more about them." in html
+    assert "<span>to confirm</span>" not in html and "Still to be confirmed: stage" in html
 
 
 def test_gene_search(client):
@@ -57,7 +64,7 @@ def test_gene_page_with_its_copy(client):
     assert "By region" in part
     page(client, f"/cells/genes/{ens(4)}/in/test-export/1/", 404)  # an Ensembl-only gene the export doesn't have
     html = page(client, f"/cells/genes/{ens(4)}/")  # ... but the sections do, on the tissue too
-    assert "Test sections" in html and f"?gene={ens(4)}&amp;emb=spatial&amp;beside=umap" in html
+    assert "Test sections" in html and f'?gene={ens(4)}">' in html and "See it on the tissue" in html
 
 
 def test_pseudobulk_cpm(root):
@@ -77,7 +84,10 @@ def test_explorer_config(client):
     assert cols["timepoint"]["ordinal"] is True and cols["sample"]["kind"] == "sample"
     assert cfg["initial"]["gene"]["feature_id"] == "LOC200" and cfg["initial"]["highlight"] == ["ionocyte"]
     assert len(cfg["palette"]["categorical"]) == 8 and cfg["palette"]["scatter_max"] == 3
+    assert config(page(client, "/cells/explore/test-export/1/"))["initial"]["highlight"] is None  # the default ones
+    assert config(page(client, "/cells/explore/test-export/1/?hl="))["initial"]["highlight"] == []  # none, as asked
     cfg = config(page(client, "/cells/explore/test-sections/1/?beside=umap&section=body1&img=30"))
+    assert [e["name"] for e in cfg["embeddings"]] == ["spatial", "umap"]  # a spatial dataset opens on its tissue
     emb = {e["name"]: e for e in cfg["embeddings"]}
     assert emb["spatial"]["facet"] == "section" and emb["umap"]["facet"] == "section"  # Space Ranger's own UMAPs
     assert emb["spatial"]["scale"] == {"head1": 0.5, "body1": 0.5}  # micrometres per pixel: one scale for all
@@ -121,7 +131,10 @@ def test_cell_types(client):
     assert "suggested" in html and "teleost literature" in html
     assert "?colour=cell_type&amp;hl=ionocyte" in html  # the label, highlighted in the explorer
     html = page(client, "/cells/celltypes/epithelial-cell/")  # a lineage gathers the labels of the terms below it
-    assert "pavement cell" in html and "head1:2" in html and "emb=spatial" in html
+    assert "pavement cell" in html and "ionocyte" in html
+    assert "head1:2" not in html  # an uncertain mapping is the curators' note: the pages don't show it
+    html = page(client, "/cells/celltypes/muscle-cell/")  # a section's cluster opens on its section's tissue
+    assert "head1:1" in html and "section=head1" in html
     page(client, "/cells/celltypes/nope/", 404)
     assert 'href="/cells/celltypes/t-cell/"' in page(client, "/cells/datasets/test-export/1/")  # the composition table
 
@@ -164,9 +177,15 @@ def test_home_examples_and_thumbnails(client, monkeypatch):
     from cellportal import views
     monkeypatch.setattr(views, "EXAMPLES", [("Ionocytes", "gene1 marks them", "test-export", {"gene": "1001"}),
                                             ("Unpublished", "dropped", "no-such-dataset", {"gene": "1"}),
+                                            ("On the tissue", "its project's example", "test-sections", {"gene": ens(4)}),
                                             ("vgll3", "a gene's page", None, "100")])
     html = page(client, "/cells/")
     assert 'href="/cells/explore/test-export/1/?gene=1001"' in html and "Unpublished" not in html
+    # the featured project's block: its logo, its datasets, its own example, what is to come; its dataset comes first
+    block = html[html.index('class="sc-feature"'):html.index('class="sc-kpis"')]
+    assert "TESTPROJECT" in block and "/data/projects/test-project/logo.png" in block and "Its main dataset" in block
+    assert f"/cells/explore/test-sections/1/?gene={ens(4)}" in block and "Explore the tissue sections" in block
+    assert html.index("Test sections</a></h3>") < html.index("Test export</a></h3>")
     assert 'href="/cells/genes/100/"' in html
     assert 'src="/cells/datasets/test-export/1/thumb.svg"' in html and "curated markers" in html
     r = client.get("/cells/datasets/test-export/1/thumb.svg")
@@ -199,3 +218,19 @@ def test_unmapped_feature_by_id(root):
     assert f["feature_id"] == "mystery" and f["key"] is None
     st = data.stats(ds, ["mystery"], ["mystery"], "cell_type")  # and its expression, though it has no key
     assert st and all(k[0] == "mystery" for k in st)
+
+
+def test_project_page_and_not_found(client):
+    html = page(client, "/cells/projects/test-project/")
+    assert "A project to test with" in html and "Test sections" in html and "https://example.org/project" in html
+    assert "Its main dataset" in html and "coming" in html
+    page(client, "/cells/projects/nope/", 404)
+    with override_settings(DEBUG=False):  # as served: the 404 page keeps the navigation
+        html = page(client, "/cells/no/such/page/", 404)
+    assert "Nothing here" in html and 'href="/cells/celltypes/"' in html
+
+
+def test_share_your_data(client):
+    html = page(client, "/cells/share/")
+    assert "Raw counts" in html and ".h5ad" in html and "Space Ranger" in html
+    assert 'href="/cells/share/"' in page(client, "/cells/about/") and 'href="/cells/share/"' in page(client, "/cells/")

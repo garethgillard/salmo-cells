@@ -1,0 +1,15 @@
+{% load cells %}<article class="sc-dcard">
+  <a class="sc-dcard-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true">
+    <img src="{% url 'cellportal:thumb' d.id d.version %}" alt="" loading="lazy" width="320" height="180">
+    {% if d.project %}<span class="sc-dcard-tag">{{ d.project.name }}</span>{% endif %}</a>
+  <div class="sc-dcard-body">
+    <h3><a href="{% url 'cellportal:dataset' d.id d.version %}">{{ d.meta.title|short_title }}</a></h3>
+    <p class="sc-chips">{% for t in d|shown:"tissue" %}<span>{{ t }}</span>{% endfor %}{% for s in d|shown:"stage" %}<span>{{ s }}</span>{% endfor %}{% for c in d.conditions %}<span title="Condition">{{ c|cut:"_" }}</span>{% endfor %}</p>
+    <p class="sc-dcard-meta">{{ d.manifest.counts.cells|floatformat:"0g" }} {{ d.units }} · {{ d.manifest.counts.samples }} {% if d.spatial %}section{% else %}sample{% endif %}{{ d.manifest.counts.samples|pluralize }}</p>
+    <div class="sc-dcard-actions">
+      <a class="btn btn-primary btn-sm" href="{% url 'cellportal:explorer' d.id d.version %}">{% if d.spatial %}{% icon "tissue" %}{% else %}{% icon "explore" %}{% endif %} Explore</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'cellportal:dataset' d.id d.version %}">{% icon "info" %} Details</a>
+      {% if d.meta.publication.doi %}<a class="sc-iconlink" href="https://doi.org/{{ d.meta.publication.doi }}" rel="noreferrer" title="The paper: doi:{{ d.meta.publication.doi }}">{% icon "paper" "The paper" %}</a>{% endif %}
+    </div>
+  </div>
+</article>

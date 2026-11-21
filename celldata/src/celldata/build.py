@@ -344,8 +344,8 @@ def build(spec, cells, report, genes, out_root):
         with open(info["segmentation"], "rb") as f, gzip.open(d / "cell_segmentations.geojson.gz", "wb") as g:
             shutil.copyfileobj(f, g)
 
-    meta_keys = ["title", "description", "species", "technology", "unit", "tissue", "stage", "reference",
-                 "publication", "raw_reads", "licence", "contact", "status"]
+    meta_keys = ["title", "summary", "description", "species", "technology", "unit", "tissue", "stage", "reference",
+                 "publication", "raw_reads", "licence", "contact", "status", "project"]
     primary = spec.get("primary_label_set") or next((lab["name"] for lab in spec.get("labels") or []), None) \
         or (label_sets[0] if label_sets else None)
     qc = {}
@@ -369,9 +369,11 @@ def build(spec, cells, report, genes, out_root):
                             for c in conditions},
         "qc": qc,
         "embeddings": [k for k in cells.obsm if k != "spatial"],
-        # Space Ranger computes a UMAP per section: those coordinates only make sense section by section
+        # Space Ranger computes a UMAP per section: those coordinates only make sense section by section (sections
+        # clustered together, `input.clustering`, share one)
         "embedding_facets": {k: "section" for k in cells.obsm if k != "spatial"}
-        if spec["input"]["format"] == "spaceranger_segmented" and len(spec["input"].get("sections") or {}) > 1 else {},
+        if spec["input"]["format"] == "spaceranger_segmented" and len(spec["input"].get("sections") or {}) > 1
+        and not spec["input"].get("clustering") else {},
         "spatial": {"sections": sections} if sections else None,
         "gene_mapping": report["facts"]["gene_mapping"],
         "expressed_features_mapped": report["facts"]["expressed_features_mapped"],

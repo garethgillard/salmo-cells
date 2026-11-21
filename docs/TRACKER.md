@@ -3,21 +3,49 @@
 What's next, then what was built (ticked when built and tested). The specs are in [../PLAN.md](../PLAN.md); questions
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
-## Where things stand (2026-11-18)
-- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P7: the builder, the portal, the tissue
-  view, the demo's deploy script, the atlas with its editor, five public datasets (P6) and the redesign (P7).
-- The local data root `data/published/` holds genes release `salmon-2026-11-17`, seven datasets (the gill, the HD
-  sections, the liver, the spleen and three head kidney sets: 339,006 cells and nuclei) and atlas release 0.2 (44
-  cell types, 155 mapped labels, 68 curated markers).
-- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp) runs commit 9d2b5bb with this data root,
-  deployed on 2026-11-18 at G's word: 3.6 GB of data (7.4 GB of the disk left), salmo-cells using about 100 MB of
-  memory. On its one CPU a gene found in many datasets takes about 3 s to page (0.7 s on the Mac).
+## Where things stand (2026-11-21)
+- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P7 and the audit of 2026-11-21: SALMOCODE
+  featured, the tissue-first explorer, dataset pages that fold away their detail, and the intake commands and guides.
+- The local data root `data/published/` holds genes release `salmon-2026-11-17`, seven datasets (339,006 cells and
+  nuclei), the SALMOCODE project and atlas release 0.3 (44 cell types, 107 mapped labels, 68 curated markers). The
+  Visium HD sections are at version 2 (SALMOCODE's, 23 cell types); version 1 stays published beside it.
+- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp): see "The audit" below for what it runs.
 - Next:
-  - G reviews the cell type names of the five public datasets and DECISIONS #40 to #43, then the atlas's mappings
-    with the editor (`salmo-cells serve --edit`);
-  - the datasets left out (#42): the AGD Visium gill, then the fin skin with EmptyDrops;
-  - P5 (automatic annotation from the atlas);
-  - G answers #26, #27 and #32 to #34; the Loupe file with the manual HD annotations.
+  - G and the SALMOCODE project confirm the sections' description (stage, licence, contact) and cell type names
+    (DECISIONS #44), and export the manual annotations from Loupe (one CSV per section);
+  - SALMOCODE's single-cell atlas of embryonic development, when it is released: `celldata init` on its object, with
+    `project: salmocode` (the project's block then lists it, and `upcoming` in the project's yaml is emptied);
+  - G reviews DECISIONS #40 to #48, then the atlas's mappings with the editor (`salmo-cells serve --edit`);
+  - P8: count the liver's and the gill's reads again on Ssal_v3.1 (#47); the datasets left out (#42);
+  - P5 (automatic annotation from the atlas).
+
+## The audit (2026-11-21; G: a complete audit as research users, SALMOCODE the star, easy intake, deploy)
+- [x] Walk-throughs as a gene-first biologist, a bioinformatician after the files, a spatial biologist from the
+  project, a fish health scientist, a curator and a phone user. What they found:
+  - the sections opened on four grey per-section UMAPs with 64 labels named `body1:1`, and on the tissue the uncoloured
+    cells hid the H&E;
+  - nothing said the sections were SALMOCODE's;
+  - a dataset's page was one long scroll (a 64-row composition table, values "to confirm" on show);
+  - a mistyped address gave Django's bare 404 page;
+  - nothing told a data provider what to send, and `celldata` had no first step for a new dataset.
+- [x] SALMOCODE as a project (`celldata/projects/salmocode.yaml`, published into the data root with its logo): a
+  featured block on the home page with its own examples and the single-cell atlas announced as coming, a banner on
+  its dataset's page, a project page.
+- [x] The sections, version 2: clustered together (45 clusters) and named as 23 cell types from their markers and
+  their place in the tissue (#44); the yolk syncytial layer is no longer called hepatocytes.
+- [x] Explorer: the tissue first, with the H&E in view (#45); layouts as buttons, sections as pictures; three cell
+  types picked out on opening; no names on the tissue; panels laid out to fit the view; the view saved as a PNG with
+  its legend; the controls no longer stick over the plot on a phone.
+- [x] Dataset page: banner, one sentence, a big Explore button, cell types as bars that open the explorer; markers,
+  composition, samples, metadata and downloads fold away; what is still to confirm is not shown.
+- [x] Intake: `celldata geo` (a GEO series into per-sample folders) and `celldata init` (a first draft of the yaml
+  from an .h5ad, a Seurat object, 10x files or Space Ranger outputs); docs/ADDING-A-DATASET.md and
+  docs/SHARING-YOUR-DATA.md; a "Share your data" page on the portal.
+- [x] Biological checks: 60 lineage markers against every dataset's cell types (where each is most expressed). Two
+  fixes: a cluster of clumps named chromaffin cells in the head kidney nuclei is now Doublets (#48); the liver was
+  counted on Ensembl 104 (ICSASG_v2), not Ssal_v3.1, and 42% of its genes do not join the gene pages (#47).
+- [x] The atlas pages show only certain mappings (#46). Atlas 0.3.
+- [x] A 404 page with the navigation; a favicon; tests: 23 for celldata (5 new), 19 for the portal (2 new).
 
 ## P7: design (2026-11-18, overnight; G: fewer words, obvious buttons, icons, polished)
 - [x] Persona walk-throughs (a newcomer from salmobase, a fish immunologist with a gene, a bioinformatician after the

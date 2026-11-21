@@ -96,10 +96,38 @@ class Dataset:
     def condition_kind(self, name):
         return (self.manifest.get("condition_kinds") or {}).get(name, "nominal")
 
+    @property
+    def project(self):
+        return project(self.meta.get("project"))
+
+    @property
+    def spatial(self):
+        return bool((self.manifest.get("spatial") or {}).get("sections"))
+
+    def shown(self, key):
+        """A descriptive field's values without the ones still to confirm (a list for tissue and stage)."""
+        v = self.meta.get(key)
+        vals = v if isinstance(v, list) else [v] if v else []
+        return [x for x in vals if "to confirm" not in str(x).lower()]
+
 
 def datasets(latest_only=True):
+    """The published datasets, a featured project's first."""
     out = [Dataset(e) for e in catalog()["datasets"] if e.get("latest") or not latest_only]
-    return [d for d in out if d.manifest]
+    featured = {p["id"] for p in projects() if p.get("featured")}
+    return sorted((d for d in out if d.manifest), key=lambda d: d.meta.get("project") not in featured)
+
+
+def projects():
+    """The projects in the data root (`celldata publish <projects/id.yaml>`): what several datasets belong to. Each
+    comes with its logo's URL."""
+    base = settings.CELLPORTAL_DATA_URL.rstrip("/")
+    return [{**p, "logo_url": f"{base}/{p['path']}{p['logo']}" if p.get("logo") else None}
+            for p in catalog().get("projects") or []]
+
+
+def project(id):
+    return next((p for p in projects() if p["id"] == id), None) if id else None
 
 
 def dataset(id, version=None):
@@ -373,6 +401,12 @@ def gene_labels(keys):
     return {r["key"]: display(r["label"], r["zebrafish"], r["human"]) for r in rows}
 
 
+def _crosswalk():
+    """The crosswalk's rows that the pages show. An uncertain mapping is a curator's note, kept in the sources and
+    shown by the editor; the pages tell users only the cell types we are sure of (G, 2026-11-21)."""
+    return f"(SELECT * FROM read_parquet({_a('crosswalk')}) WHERE match <> 'uncertain')"
+
+
 def terms():
     """{id: term} in the vocabulary's order. Each term has its children, and its labels and cells, counting those
     mapped to the terms below it."""
@@ -380,7 +414,7 @@ def terms():
         return {}
     rows = {r["id"]: r for r in sql(f"SELECT * FROM read_parquet({_a('terms')})")}
     own = {r["term"]: r for r in sql(f"""SELECT term, count(*) AS labels, sum(n_cells)::BIGINT AS cells
-                                         FROM read_parquet({_a('crosswalk')}) GROUP BY term""")}
+                                         FROM {_crosswalk()} GROUP BY term""")}
     for r in rows.values():
         r["children"] = [c for c in rows if rows[c]["parent"] == r["id"]]
 
@@ -406,7 +440,7 @@ def below(term, rows):
 
 def term_labels(ids):
     """The dataset labels mapped to these terms (the crosswalk), with their evidence genes' labels."""
-    rows = sql(f"SELECT * FROM read_parquet({_a('crosswalk')}) WHERE term IN (SELECT unnest($ids)) "
+    rows = sql(f"SELECT * FROM {_crosswalk()} WHERE term IN (SELECT unnest($ids)) "
                "ORDER BY dataset, label_set", {"ids": list(ids)})
     names = gene_labels({k for r in rows for k in r["markers"].split(",")})
     for r in rows:
@@ -419,7 +453,7 @@ def labels_to_terms(dataset_id, label_set):
     if atlas_dir() is None:
         return {}
     return {r["label"]: (r["term"], r["name"], r["lineage_name"]) for r in sql(f"""
-        SELECT x.label, x.term, t.name, l.name AS lineage_name FROM read_parquet({_a('crosswalk')}) x
+        SELECT x.label, x.term, t.name, l.name AS lineage_name FROM {_crosswalk()} x
         JOIN read_parquet({_a('terms')}) t ON t.id = x.term JOIN read_parquet({_a('terms')}) l ON l.id = t.lineage
         WHERE x.dataset = $ds AND x.label_set = $ls""", {"ds": dataset_id, "ls": label_set})}
 

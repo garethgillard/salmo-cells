@@ -1,0 +1,24 @@
+{% extends "cellportal/base.html" %}{% load cells %}
+{% block title %}{{ p.name }}{% endblock title %}
+{% block page %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small"><li class="breadcrumb-item"><a href="{% url 'cellportal:home' %}#datasets">Datasets</a></li>
+  <li class="breadcrumb-item active">{{ p.name }}</li></ol></nav>
+<div class="sc-phead">
+  {% if p.logo_url %}<img class="sc-phead-logo" src="{{ p.logo_url }}" alt="{{ p.name }}">{% endif %}
+  <div>
+    <h1 class="h3">{{ p.name }}</h1>
+    {% if p.title %}<p class="sc-lead">{{ p.title }}</p>{% endif %}
+    <p class="sc-prose">{{ p.about|default:p.summary }}</p>
+    <p class="sc-small sc-muted">{% if p.people %}{{ p.people }} {% endif %}{% if p.funding %}Funded by the {{ p.funding }}.{% endif %}</p>
+    {% if p.url %}<a class="btn btn-outline-secondary sc-btn" href="{{ p.url }}" rel="noreferrer">{% icon "external" %} The project's page</a>{% endif %}
+  </div>
+</div>
+<h2 class="sc-h2">{% icon "datasets" %} Its data here</h2>
+<div class="sc-cards">
+  {% for d in p.datasets %}{% include "cellportal/_dataset_card.html" %}{% endfor %}
+  {% for u in p.upcoming %}<article class="sc-dcard sc-dcard-soon">
+    <div class="sc-dcard-pic sc-dcard-pic-soon">{% icon "datasets" %}</div>
+    <div class="sc-dcard-body"><h3>{{ u.title }}</h3><p class="sc-dcard-meta">{{ u.about }}</p>
+      <div class="sc-dcard-actions"><span class="sc-soon"><em>coming</em></span></div></div></article>{% endfor %}
+</div>
+{% endblock page %}

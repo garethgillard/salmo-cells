@@ -79,12 +79,14 @@ def read_seurat(rds, assay, cache):
     return read_export_dir(export_seurat(rds, assay, cache))
 
 
-def cluster_samples(samples, cache, resolution=0.8, dims=30, min_genes=200, max_mito=100):
+def cluster_samples(samples, cache, resolution=0.8, dims=30, min_genes=200, max_mito=100, table=False):
     """Clusters and a UMAP for 10x count matrices deposited without the authors' (seurat_cluster.R: Seurat 5, the
     samples integrated by RPCA), into `cache`; reused while a complete run with the same inputs and settings is newer
     than the inputs. `samples`: {sample: a 10x matrix folder or .h5}; `min_genes`: one threshold, or {sample: threshold}
     (raw matrices differ in their empty droplets); `max_mito`: the largest share of mitochondrial UMIs, in %. Returns
-    the export folder's AnnData."""
+    the export folder's AnnData, or with `table` only its cells' clusters and UMAP (for input with its own counts:
+    Space Ranger sections clustered together)."""
+    read = cluster_table if table else read_export_dir
     cache = Path(cache)
     each = min_genes if isinstance(min_genes, dict) else {}
     default = 200 if isinstance(min_genes, dict) else min_genes
@@ -93,7 +95,7 @@ def cluster_samples(samples, cache, resolution=0.8, dims=30, min_genes=200, max_
     newest = max(Path(v).stat().st_mtime for v in samples.values())
     if done.exists() and (cache / "inputs.txt").exists() and (cache / "inputs.txt").read_text() == stamp \
             and done.stat().st_mtime > newest:
-        return read_export_dir(cache)
+        return read(cache)
     if not shutil.which("Rscript"):
         raise SystemExit("clustering 10x samples needs R (Rscript) with Seurat >= 5 and hdf5r")
     if cache.exists():
@@ -106,7 +108,15 @@ def cluster_samples(samples, cache, resolution=0.8, dims=30, min_genes=200, max_
                     str(max_mito)],
                    check=True)
     (cache / "inputs.txt").write_text(stamp)
-    return read_export_dir(cache)
+    return read(cache)
+
+
+def cluster_table(cache):
+    """A clustering's cells (seurat_cluster.R's export): their cluster and their place in its UMAP (x, y)."""
+    cache = Path(cache)
+    obs = _read_tsv(cache / "obs.tsv.gz").set_index("barcode")
+    xy = _read_tsv(cache / "reductions" / "umap.tsv.gz").set_index("barcode")[["x", "y"]].astype(float)
+    return obs[["seurat_clusters"]].join(xy)
 
 
 def read_h5ad(path, counts_layer=None):

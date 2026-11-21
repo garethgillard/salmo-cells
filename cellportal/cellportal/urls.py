@@ -9,6 +9,7 @@ urlpatterns = [
     path("datasets/<slug:id>/<str:version>/", views.dataset_page, name="dataset"),
     path("datasets/<slug:id>/<str:version>/markers/", views.dataset_markers, name="dataset_markers"),
     path("datasets/<slug:id>/<str:version>/thumb.svg", views.thumb, name="thumb"),
+    path("projects/<slug:id>/", views.project_page, name="project"),
     path("explore/<slug:id>/", views.explorer, name="explorer_latest"),
     path("explore/<slug:id>/<str:version>/", views.explorer, name="explorer"),
     path("edit/<slug:id>/<str:version>/", views.edit, name="edit"),
@@ -23,5 +24,6 @@ urlpatterns = [
     path("api/datasets/<slug:id>/<str:version>/markers/", views.api_label_markers, name="api_label_markers"),
     re_path(r"^data/(?P<path>.+)$", views.data_file, name="data"),
     path("about/", views.about, name="about"),
+    path("share/", views.share, name="share"),
     path("health/", views.health, name="health"),
 ]

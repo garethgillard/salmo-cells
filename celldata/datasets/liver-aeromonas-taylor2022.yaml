@@ -1,6 +1,8 @@
 # Taylor et al. 2022: Atlantic salmon liver single-nucleus RNA-seq, control fish and fish 24 h after an Aeromonas
 # salmonicida challenge (freshwater parr of about 8 months; the spleen and head kidney nuclei datasets come from the
-# same fish). The files: GEO GSE207655 (each sample's 10x matrix, every droplet; Ensembl Ssal_v3.1 IDs),
+# same fish). The files: GEO GSE207655 (each sample's 10x matrix, every droplet; counted on Ensembl 104, which is the
+# older ICSASG_v2 assembly: 58% of the expressed genes keep their Ensembl ID in the Ssal_v3.1 annotation and so
+# join the other datasets, the rest are shown under their own ID until the reads are counted again: P8),
 # read from data/submissions/liver-aeromonas-taylor2022/<sample>/. GEO has no clusters or embedding, so celldata
 # clusters the nuclei (Seurat 5, the samples integrated by RPCA). Nuclei with 500 genes or more give close to the
 # paper's counts (12,340 / 11,788 / 23,401 / 5,734 against 11,679 / 11,433 / 19,148 / 5,172).
@@ -18,7 +20,7 @@ technology: 10x Genomics Chromium 3' (single-nucleus)
 unit: nucleus
 tissue: [liver]
 stage: [parr]
-reference: {assembly: Ssal_v3.1, annotation: Ensembl (the paper's release)}
+reference: {assembly: ICSASG_v2, annotation: Ensembl 104}
 input:
   format: 10x_samples
   samples: {control-1: c1, control-2: c2, aeromonas-1: i1, aeromonas-2: i2}

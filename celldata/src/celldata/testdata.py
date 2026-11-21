@@ -211,8 +211,9 @@ def spaceranger_dataset(folder):
     for s, sec in sections.items():
         loupe_csv(src / "loupe" / f"{s}.csv", sec["barcodes"], sec["clusters"])
     spec = {
-        "id": "test-sections", "title": "Test sections", "species": "Salmo salar",
-        "technology": "Visium HD 3'", "unit": "segmented_cell", "tissue": ["head", "trunk"], "stage": ["fry"],
+        "id": "test-sections", "title": "Test sections", "species": "Salmo salar", "project": "test-project",
+        "summary": "Two test sections.", "description": "Two test sections. With more about them.",
+        "technology": "Visium HD 3' (Space Ranger 4)", "unit": "segmented_cell", "tissue": ["head", "trunk"], "stage": ["to confirm"],
         "reference": {"assembly": "Ssal_v3.1", "annotation": "Ensembl 116"},
         "input": {"format": "spaceranger_segmented",
                   "sections": {"head1": "head1/segmented_outputs", "body1": "body1/segmented_outputs"}},
@@ -225,6 +226,18 @@ def spaceranger_dataset(folder):
     path = folder / "test-sections.yaml"
     path.write_text(yaml.safe_dump(spec, sort_keys=False))
     return {"spec": path, "src": src, "sections": sections}
+
+
+def project(folder):
+    """A project's yaml with its logo beside it (the sections' project: featured, with a dataset still to come)."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    tiny_png(folder / "logo.png")
+    spec = {"id": "test-project", "name": "TESTPROJECT", "title": "A project to test with", "summary": "What the project asks.",
+            "about": "What the project asks, at more length.", "url": "https://example.org/project", "logo": "logo.png",
+            "featured": True, "upcoming": [{"title": "Its main dataset", "about": "Opens when it is released."}]}
+    (folder / "test-project.yaml").write_text(yaml.safe_dump(spec, sort_keys=False))
+    return folder / "test-project.yaml"
 
 
 def atlas_sources(folder):
@@ -258,8 +271,8 @@ def atlas_sources(folder):
 
 
 def data_root(folder):
-    """A published data root with the test genes release, both test datasets and an atlas release (0.1); returns its
-    path."""
+    """A published data root with the test genes release, both test datasets, an atlas release (0.1) and the
+    sections' project; returns its path."""
     from . import atlas, build, dataset, genes, publish  # here, so importing testdata stays light
     folder = Path(folder)
     genes_dir = folder / "genes" / "salmon-test"
@@ -272,4 +285,5 @@ def data_root(folder):
         cells, report = dataset.check(spec, fx["src"], folder / "cache", gi)
         publish.publish(build.build(spec, cells, report, gi, folder / "build"), root)
     publish.publish(atlas.build(atlas.load(atlas_sources(folder / "atlas")), root, folder / "build" / "atlas", "0.1"), root)
+    publish.publish_project(project(folder / "project"), root, folder / "project")
     return root

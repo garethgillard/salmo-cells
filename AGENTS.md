@@ -16,8 +16,13 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
 - `celldata/atlas/`: the atlas sources (the vocabulary, each dataset's crosswalk of labels to terms, curated
   markers), changed by PR and reviewed by G (CODEOWNERS); `celldata atlas build` makes an atlas release. Its README
   says what each file holds.
+- `celldata/projects/<id>.yaml`: a project that several datasets belong to (SALMOCODE), with its logo's source; its
+  logo itself is in `data/projects/<id>/` (no images in git).
 - `cellmap/` (P5): the annotation engine. It does not exist yet.
-- `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17).
+- `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17), and the two guides:
+  [ADDING-A-DATASET.md](docs/ADDING-A-DATASET.md) (from the files to the portal: `celldata geo`, `init`, `check`,
+  `build`, `publish`) and [SHARING-YOUR-DATA.md](docs/SHARING-YOUR-DATA.md) (what a data provider sends; the portal's
+  "Share your data" page says the same).
 - `tools/check.sh`: what CI runs (pyflakes, then the tests).
 
 ## Plan (G, 2026-11-17; PLAN.md has the whole of it)
@@ -72,15 +77,20 @@ and #28 to #34):
   same name with any overlap. Features of an older NCBI annotation keep their GeneID as the key even when it is gone
   from Ssal_v3.1 (`ncbi_gene_id_not_in_main`).
 - The browser's store leaves out genes detected in fewer than 3 cells.
-- The Visium HD sections are published from the Ensembl run; the NCBI fSalSal1 run waits (#11).
-- The portal (2026-11-17, DECISIONS #28 to #31):
-  - the explorer colours at most three labels at once and names every label on the plot;
+- The Visium HD sections are published from the Ensembl run; the NCBI fSalSal1 run waits (#11). They are SALMOCODE's
+  (G, 2026-11-21), clustered together and named as 23 cell types by Claude from markers and place (#44), until the
+  project's Loupe annotations come.
+- The portal (2026-11-17, DECISIONS #28 to #31; 2026-11-21, #45 and #46):
+  - the explorer colours at most three labels at once and names every label on a UMAP (not on the tissue);
+  - a dataset opens with its three largest cell types picked out, a spatial one on its tissue;
+  - the pages show only certain atlas mappings (`uncertain` ones stay in the crosswalk and the editor);
   - pseudobulk groups under 10 cells are not plotted;
   - a gene page shows each dataset's 24 labels with the most expression (the table view has all);
   - a gene set's score is the mean of its genes' log-normalised values.
 - The tissue view (2026-11-17, DECISIONS #32 to #34): the explorer draws the H&E and the cells' outlines itself
   (not Vitessce); the images are Space Ranger's PNGs as they are (JPEG would need Pillow: ask G); the H&E at 60%
-  opacity, neutral cells at 12% over it, outlines instead of points once a 10 µm cell is 7 pixels across.
+  opacity, cells drawn only where they are coloured (#45), outlines instead of points once a 10 µm cell is 7 pixels
+  across.
 
 ## Development
 ```bash
@@ -96,15 +106,18 @@ The real data (G's Mac, 2026-11-17). The gene sources were copied from salmo-snp
 ```bash
 celldata genes build --version salmon-2026-11-17 && celldata publish data/build/genes/salmon-2026-11-17
 celldata build celldata/datasets/gill-smolt-west2021.yaml && celldata publish data/build/datasets/gill-smolt-west2021/2
-celldata build celldata/datasets/sections-visiumhd-2025.yaml && celldata publish data/build/datasets/sections-visiumhd-2025/1
-celldata atlas check && celldata atlas build --version 0.1 && celldata publish data/build/atlas/0.1
+celldata build celldata/datasets/sections-visiumhd-2025.yaml && celldata publish data/build/datasets/sections-visiumhd-2025/2
+celldata publish celldata/projects/salmocode.yaml    # its logo: data/projects/salmocode/ (the yaml says where from)
+celldata atlas check && celldata atlas build --version 0.3 && celldata publish data/build/atlas/0.3
 ```
+A new dataset starts with `celldata init <file or folder> --id <id>` (docs/ADDING-A-DATASET.md).
 The public datasets of P6 (2026-11-18) come from GEO: each series' files are downloaded into `data/raw/geo/<GSE>/`
 and linked as `data/submissions/<id>/` (the yaml's comment names the series and the files); they build the same way
 (`celldata build celldata/datasets/<id>.yaml`), clustering in R first (Seurat 5; a few minutes, cached under
 `data/cache/<id>/clustering`). Editing `seurat_cluster.R` while it runs breaks the run (Rscript reads it as it goes).
-The gill is at version 2 (the paper's cluster names); version 1 stays published beside it. That takes about 10 s for
-the genes, 20 s for the gill, 90 s for the four sections and a few seconds for the atlas. `data/published/` is then the
+The gill is at version 2 (the paper's cluster names) and the sections at version 2 (clustered together, cell types);
+their version 1 stays published beside them. That takes about 10 s for the genes, 20 s for the gill, 2 minutes for the
+four sections (their clustering in R, about 11 minutes, is cached) and a few seconds for the atlas. `data/published/` is then the
 data root to serve or rsync. The portal on it:
 ```bash
 salmo-cells serve --data data/published --port 8010    # http://127.0.0.1:8010/cells/
