@@ -7,7 +7,7 @@
 # the one that brings the two fish to the paper's count. With the paper's 10% mitochondrial cap: 8,474 and 8,667.
 # status: provisional. The cell types are Claude's, from the paper's markers (DECISIONS #40).
 id: headkidney-nuclei-andresen2024
-version: 1
+version: 2
 status: provisional
 title: Atlantic salmon head kidney (snRNA-seq)
 description: >-

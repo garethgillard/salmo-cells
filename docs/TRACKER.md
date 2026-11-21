@@ -8,7 +8,9 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   featured, the tissue-first explorer, dataset pages that fold away their detail, and the intake commands and guides.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17`, seven datasets (339,006 cells and
   nuclei), the SALMOCODE project and atlas release 0.3 (44 cell types, 107 mapped labels, 68 curated markers). The
-  Visium HD sections are at version 2 (SALMOCODE's, 23 cell types); version 1 stays published beside it.
+  Visium HD sections are at version 2 (SALMOCODE's, 23 cell types) and the head kidney nuclei at version 2 (#48);
+  their version 1 stays published beside them. The liver's release was corrected in place (its reference, in the
+  manifest: the cells' data are unchanged, checked against the demo's copy).
 - The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp): see "The audit" below for what it runs.
 - Next:
   - G and the SALMOCODE project confirm the sections' description (stage, licence, contact) and cell type names

@@ -115,8 +115,10 @@ The public datasets of P6 (2026-11-18) come from GEO: each series' files are dow
 and linked as `data/submissions/<id>/` (the yaml's comment names the series and the files); they build the same way
 (`celldata build celldata/datasets/<id>.yaml`), clustering in R first (Seurat 5; a few minutes, cached under
 `data/cache/<id>/clustering`). Editing `seurat_cluster.R` while it runs breaks the run (Rscript reads it as it goes).
-The gill is at version 2 (the paper's cluster names) and the sections at version 2 (clustered together, cell types);
-their version 1 stays published beside them. That takes about 10 s for the genes, 20 s for the gill, 2 minutes for the
+The gill is at version 2 (the paper's cluster names), the sections at version 2 (clustered together, cell types) and
+the head kidney nuclei at version 2 (a cluster of clumps renamed, #48); their version 1 stays published beside them.
+A release that is on the demo is not changed in place when its cells' labels change (browsers keep the data files for
+a week): it gets a new version. That takes about 10 s for the genes, 20 s for the gill, 2 minutes for the
 four sections (their clustering in R, about 11 minutes, is cached) and a few seconds for the atlas. `data/published/` is then the
 data root to serve or rsync. The portal on it:
 ```bash

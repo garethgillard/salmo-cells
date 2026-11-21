@@ -232,6 +232,10 @@ contact: ...
 ```
 
 ### 4.5 From a submission to the portal
+As built (2026-11-21), the steps and their commands are in [docs/ADDING-A-DATASET.md](docs/ADDING-A-DATASET.md):
+`celldata init` drafts the description from the input (and `celldata geo` fetches a GEO series first), then `check`,
+`build` and `publish`. What a provider sends is in [docs/SHARING-YOUR-DATA.md](docs/SHARING-YOUR-DATA.md). The plan
+was:
 1. `celldata check submissions/<id>` reports what it found: cells, genes, samples, whether counts are integers, the
    gene namespace it detected and the share it can map, the labels, and what is missing.
 2. `celldata build submissions/<id> --out datasets/` makes the release (below). This takes minutes to an hour and
