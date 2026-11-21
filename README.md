@@ -7,13 +7,15 @@ Single-cell and spatial transcriptomics for salmonids, for salmobase. It is plan
 
 Atlantic salmon comes first.
 
-**Status (2026-11-17):** the builder (`celldata`) and a first portal (`cellportal`) are built, and the prototype runs
-at https://158-39-75-9.sslip.io/cells/:
-- the catalogue and the dataset pages;
-- an explorer for the cells on their UMAP or on the tissue image, side by side and linked;
-- gene pages comparing each gene with its Ss4R copy across datasets.
+**Status (2026-11-21):** the builder (`celldata`), the portal (`cellportal`) and a first atlas are built, and the
+demo runs at https://158-39-75-9.sslip.io/cells/ with seven Atlantic salmon datasets:
+- SALMOCODE's Visium HD tissue sections, featured, with every cell on its H&E image;
+- six single-cell datasets from the literature (gill, liver, spleen and three of the head kidney);
+- an explorer for the cells on their UMAP or on the tissue, side by side and linked;
+- gene pages comparing each gene with its Ss4R copy across datasets;
+- the atlas's cell types and curated markers (provisional).
 
-The atlas and the automatic annotation come next. The plan is [PLAN.md](PLAN.md), and progress is in
+Automatic annotation comes next. The plan is [PLAN.md](PLAN.md), and progress is in
 [docs/TRACKER.md](docs/TRACKER.md).
 
 ## The repository
@@ -26,9 +28,11 @@ The atlas and the automatic annotation come next. The plan is [PLAN.md](PLAN.md)
 For developers and their AI assistants: [AGENTS.md](AGENTS.md), with the plan, the rules and how to run the checks.
 
 ## Adding a dataset
-Send the raw counts (h5ad, a Seurat `.rds`, or Cell Ranger or Space Ranger outputs), a sample for every cell, and a
-short description. [celldata/README.md](celldata/README.md) lists what the description holds, and
-[PLAN.md](PLAN.md) section 4 explains why.
+- **You have data to share:** [docs/SHARING-YOUR-DATA.md](docs/SHARING-YOUR-DATA.md) says what to send: one file per
+  dataset (an `.h5ad`, a Seurat `.rds`, or Cell Ranger or Space Ranger outputs) and a few lines about the study.
+- **You are adding it:** [docs/ADDING-A-DATASET.md](docs/ADDING-A-DATASET.md) walks from the files to the portal
+  (`celldata geo`, `init`, `check`, `build`, `publish`). [celldata/README.md](celldata/README.md) is the reference
+  for a dataset's description, and [PLAN.md](PLAN.md) section 4 explains why it asks what it asks.
 
 ## Licence
 Copyright Norwegian University of Life Sciences (NMBU); author and maintainer Gareth Gillard.

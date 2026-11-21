@@ -926,8 +926,11 @@ function viewImage() {
     }
   }
   ctx.font = `${11 * dpr}px system-ui, sans-serif`;
-  ctx.fillStyle = P.muted; ctx.textAlign = "right";
-  ctx.fillText(`${cfg.dataset.title} · salmo-cells`, out.width - 10 * dpr, y);
+  const credit = [`${cfg.dataset.title} · salmo-cells`, "salmo-cells"].find((t) => x + ctx.measureText(t).width + 20 * dpr < out.width);
+  if (credit) { // where the legend leaves room
+    ctx.fillStyle = P.muted; ctx.textAlign = "right";
+    ctx.fillText(credit, out.width - 10 * dpr, y);
+  }
   return out;
 }
 
