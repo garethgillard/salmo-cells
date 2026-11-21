@@ -11,7 +11,7 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   Visium HD sections are at version 2 (SALMOCODE's, 23 cell types) and the head kidney nuclei at version 2 (#48);
   their version 1 stays published beside them. The liver's release was corrected in place (its reference, in the
   manifest: the cells' data are unchanged, checked against the demo's copy).
-- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp) runs portal version 0.5.3 with this data
+- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp) runs portal version 0.5.4 with this data
   root, deployed on 2026-11-21 at G's word after the audit and the design pass: ten dataset versions, about 4.3 GB of
   data (6 GB of the disk left), salmo-cells using about 100 MB of memory; salmo-snp unchanged.
 - Next:
@@ -58,7 +58,8 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - dataset thumbnails show what the explorer opens on (three cell types in colour);
   - the home page's four figure tiles became one line; chips, tables, cards and folds share one radius and hairline;
   - the explorer's plot fills the screen under a navigation bar that stays in reach; names on the plot stay readable
-    over dense points; a split view names every cell type when it has two panels.
+    over dense points; a split view names every cell type when it has two panels; the picked cell types head the
+    legend in their colours (in a long list they were out of sight).
 
 ## P7: design (2026-11-18, overnight; G: fewer words, obvious buttons, icons, polished)
 - [x] Persona walk-throughs (a newcomer from salmobase, a fish immunologist with a gene, a bioinformatician after the

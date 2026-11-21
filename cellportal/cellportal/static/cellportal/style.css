@@ -433,3 +433,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
   .sc-dhead-pic { width: 100%; }
   .sc-legend-svg { margin-left: 0; max-width: 100%; overflow-x: auto; }
 }
+/* the picked cell types, in their colours, above the legend's list */
+.sc-picked { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.45rem; }
+.sc-picked-item { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.5rem 0.1rem 0.4rem; border: 1px solid var(--sc-ring);
+  border-radius: 999px; background: var(--sc-surface); color: var(--sc-ink); font-size: 0.78rem; font-weight: 600; }
+.sc-picked-item:hover { border-color: var(--sc-ink-2); }
+.sc-picked-item span[aria-hidden] { color: var(--sc-muted); font-weight: 400; margin-left: 0.1rem; }
