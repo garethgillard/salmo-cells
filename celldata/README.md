@@ -4,13 +4,19 @@ Builds what the salmo-cells portal serves: the genes release (the identity layer
 release per dataset version. Releases are static files in a data root that Apache serves as they are. This README's
 "Release format" is the contract with the portal.
 
+**Adding a dataset?** [docs/ADDING-A-DATASET.md](../docs/ADDING-A-DATASET.md) walks through it, from the files to
+the portal. What to ask a data provider for: [docs/SHARING-YOUR-DATA.md](../docs/SHARING-YOUR-DATA.md).
+
 ## Commands
 ```bash
 celldata genes fetch                        # the gene sources (src/celldata/genes.yaml) into data/raw/genes
 celldata genes build                        # -> data/build/genes/salmon-<date>
+celldata geo GSE123456                      # a GEO series' files into data/raw/geo/GSE123456, one folder per 10x sample
+celldata init <file or folder> --id <id>    # draft datasets/<id>.yaml from the input, and link it as data/submissions/<id>
 celldata check datasets/<id>.yaml           # what the dataset holds and what is missing (input from data/submissions/<id>/)
 celldata build datasets/<id>.yaml           # -> data/build/datasets/<id>/<version>
 celldata publish <release folder>           # -> data/published/... and catalog.json
+celldata publish projects/<id>.yaml         # a project's description and logo -> data/published/projects/<id>/
 celldata catalog                            # rewrite data/published/catalog.json
 ```
 `--src` points at the input files elsewhere, `--genes` at a genes release other than the newest published one, and
@@ -24,15 +30,37 @@ This is the contract of PLAN.md section 4, as built so far. The required fields 
 
 | Field | What it says |
 |---|---|
-| `input` | `format`: `h5ad` (`file`, `counts_layer`), `seurat_rds` (`file`, `assay`), `10x_h5` (`file`), `export_dir` (a folder as seurat_export.R writes it) or `spaceranger_segmented` (`sections`: name -> `segmented_outputs` folder) |
+| `input` | `format`, one of: |
+| | `h5ad` (`file`, `counts_layer`) |
+| | `seurat_rds` (`file`, `assay`) |
+| | `10x_h5` (`file`) |
+| | `10x_samples` (`samples`: name -> a 10x matrix folder or `.h5`): count matrices without the authors' clusters, clustered here by `r/seurat_cluster.R` (Seurat 5, the samples integrated by RPCA). `clustering`: `resolution` (0.8), `dims` (30), `min_genes` (200; one number, or one per sample) and `max_mito` (%, none). The clusters are the column `seurat_clusters` |
+| | `spaceranger_segmented` (`sections`: name -> `segmented_outputs` folder). With `clustering` (as above) the sections are clustered together: one set of clusters (`seurat_clusters`) and one UMAP, instead of Space Ranger's per-section ones |
+| | `export_dir` (a folder as seurat_export.R writes it) |
 | `sample` | `column`, `from_barcode` (a regular expression whose first group is the sample) or `section: true`; optional `order` |
 | `conditions` | name -> `column` (with optional `names` (a dict or a two-column TSV) and `order`), or `by_sample` (sample -> value); `ordinal: true` for ordered levels (timepoints, stages), which the portal colours on one hue |
 | `labels` | a list of label sets: `name`, then `column` (an obs column) or `csv` (files keyed by barcode, as Loupe Browser exports a category: `Barcode,<category>`; one file, or one per section as `{section: file}`, with `column` picking the category if a file has several); optional `names` and `order`. Cells missing from the CSVs get no label, and `check` counts them. Space Ranger's graph clusters come in as `spaceranger_graphclust`, named `<section>:<cluster>` |
 | `embeddings` | output name -> the input's reduction (Seurat) or obsm key (h5ad) |
-| `version`, `status`, `description`, `publication`, `raw_reads` | optional; copied into the manifest |
+| `version`, `status`, `summary`, `description`, `publication`, `raw_reads` | optional; copied into the manifest. `summary` is one sentence for the top of the dataset's page (else the description's first sentence is used). A value written `to confirm` is left out of the portal's pages |
+| `project` | optional: the id of the project the dataset belongs to (below) |
 
 Raw counts are required. `check` refuses non-integer values, cells without a sample, and datasets where under
 `min_mapped_share` (settings.yaml) of the expressed features map to a gene key.
+
+## Projects: `projects/<id>.yaml`
+A project is what several datasets belong to (SALMOCODE): the portal shows its banner on their pages, and on the home
+page when it is `featured`.
+
+| Field | What it says |
+|---|---|
+| `id`, `name`, `summary` | required: the slug, the name as written, and one sentence |
+| `title`, `about`, `people`, `funding`, `url` | optional: the full title, a paragraph, who and who pays, the project's own page |
+| `logo` | optional: an image's file name. The image is read from `data/projects/<id>/` (or `--src`) when published: images are not in the repository, so the yaml's comment says where it comes from |
+| `featured` | `true` puts the project's block on the home page |
+| `upcoming` | datasets still to come: a list of `{title, about}`, shown as "coming" |
+
+`celldata publish projects/<id>.yaml` writes `<root>/projects/<id>/project.json` beside the logo and lists the
+project in `catalog.json`. A dataset joins with `project: <id>`.
 
 ## Release format
 A genes release, `genes/<version>/`:

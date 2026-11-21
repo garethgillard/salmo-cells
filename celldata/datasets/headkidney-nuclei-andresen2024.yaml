@@ -61,7 +61,8 @@ labels:
       23: Endothelial cells          # egfl7 in 100%, kdrl, gja5, cldn5a (arterial)
       24: Unassigned                 # sox13, il17rb, scavenger receptors (gamma-delta T-like?)
       25: Endothelial cells          # egfl7 in 95%, kdrl, aplnr
-      26: Chromaffin cells           # th and dbh (catecholamine synthesis), ptprn2
+      26: Doublets                   # th and dbh in about half (chromaffin cells), but every lineage's markers too
+                                     # and four times the transcripts of other nuclei: clumps (64 nuclei; 2026-11-21)
       27: Kidney epithelial cells    # pax2a in 85%, hnf1b in 71%, lrp2a, slc22 transporters
       28: Unassigned                 # gata2 and siglec genes (34 nuclei)
       29: Interrenal cells           # cyp11c1 in 62%, hsd17b
@@ -69,7 +70,7 @@ labels:
       31: Endothelial cells          # egfl7 in 96%, sox18, cdh5
     order: [B cells, Immature B cells, Plasma cells, T cells, NK-like cells, Mononuclear phagocytes,
             Dendritic cells (xcr1+), Granulocytes, Haematopoietic stem cells, Thrombocytes, Erythrocytes, Endothelial cells,
-            Mesenchymal cells, Interrenal cells, Chromaffin cells, Kidney epithelial cells, Doublets, Unassigned]
+            Mesenchymal cells, Interrenal cells, Kidney epithelial cells, Doublets, Unassigned]
 primary_label_set: cell_type
 embeddings: {umap: umap}
 publication:

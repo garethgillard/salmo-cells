@@ -401,6 +401,12 @@ def gene_labels(keys):
     return {r["key"]: display(r["label"], r["zebrafish"], r["human"]) for r in rows}
 
 
+def _crosswalk():
+    """The crosswalk's rows that the pages show. An uncertain mapping is a curator's note, kept in the sources and
+    shown by the editor; the pages tell users only the cell types we are sure of (G, 2026-11-21)."""
+    return f"(SELECT * FROM read_parquet({_a('crosswalk')}) WHERE match <> 'uncertain')"
+
+
 def terms():
     """{id: term} in the vocabulary's order. Each term has its children, and its labels and cells, counting those
     mapped to the terms below it."""
@@ -408,7 +414,7 @@ def terms():
         return {}
     rows = {r["id"]: r for r in sql(f"SELECT * FROM read_parquet({_a('terms')})")}
     own = {r["term"]: r for r in sql(f"""SELECT term, count(*) AS labels, sum(n_cells)::BIGINT AS cells
-                                         FROM read_parquet({_a('crosswalk')}) GROUP BY term""")}
+                                         FROM {_crosswalk()} GROUP BY term""")}
     for r in rows.values():
         r["children"] = [c for c in rows if rows[c]["parent"] == r["id"]]
 
@@ -434,7 +440,7 @@ def below(term, rows):
 
 def term_labels(ids):
     """The dataset labels mapped to these terms (the crosswalk), with their evidence genes' labels."""
-    rows = sql(f"SELECT * FROM read_parquet({_a('crosswalk')}) WHERE term IN (SELECT unnest($ids)) "
+    rows = sql(f"SELECT * FROM {_crosswalk()} WHERE term IN (SELECT unnest($ids)) "
                "ORDER BY dataset, label_set", {"ids": list(ids)})
     names = gene_labels({k for r in rows for k in r["markers"].split(",")})
     for r in rows:
@@ -447,7 +453,7 @@ def labels_to_terms(dataset_id, label_set):
     if atlas_dir() is None:
         return {}
     return {r["label"]: (r["term"], r["name"], r["lineage_name"]) for r in sql(f"""
-        SELECT x.label, x.term, t.name, l.name AS lineage_name FROM read_parquet({_a('crosswalk')}) x
+        SELECT x.label, x.term, t.name, l.name AS lineage_name FROM {_crosswalk()} x
         JOIN read_parquet({_a('terms')}) t ON t.id = x.term JOIN read_parquet({_a('terms')}) l ON l.id = t.lineage
         WHERE x.dataset = $ds AND x.label_set = $ls""", {"ds": dataset_id, "ls": label_set})}
 

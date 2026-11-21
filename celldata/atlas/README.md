@@ -40,6 +40,13 @@ term). The plan is PLAN.md 3.8 and 3.9; the decisions behind it are DECISIONS #1
 - **Curated markers:** 62 more (68 in all): the markers the head kidney and spleen papers name with their Ensembl IDs,
   kept where the public datasets agree (#43), and three with experimental evidence.
 
+**Version 0.3** (2026-11-21, the audit):
+- **The Visium HD sections:** version 2's 23 cell types replace the per-section clusters; 17 are mapped, and five
+  without a fitting term stay unmapped (pigment cells, meningeal cells, the yolk syncytial layer, the muscle-tendon
+  junction, elastin-rich connective tissue). The clusters once mapped to hepatocyte are the yolk syncytial layer.
+- **Head kidney nuclei:** the cluster named chromaffin cells was clumps (DECISIONS #48); its row is gone.
+- **What the portal shows:** only certain mappings; `uncertain` rows stay here for the curators (DECISIONS #46).
+
 ## Editing
 The crosswalks can be edited by hand, or label by label with the portal's editor:
 ```bash

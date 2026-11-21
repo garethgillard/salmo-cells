@@ -80,7 +80,9 @@
     {% if ds|shown:"stage" %}<tr><th scope="row">Stage</th><td>{{ ds|shown:"stage"|join:", " }}</td></tr>{% endif %}
     <tr><th scope="row">Reference</th><td>{{ ds.meta.reference.assembly }}, {{ ds.meta.reference.annotation }}</td></tr>
     <tr><th scope="row">Genes</th><td>{{ ds.manifest.counts.features|floatformat:"0g" }} features;
-      {% widthratio ds.manifest.expressed_features_with_geneid 1 100 %}% of the expressed ones have an NCBI GeneID</td></tr>
+      {% widthratio ds.manifest.expressed_features_with_geneid 1 100 %}% of the expressed ones have an NCBI GeneID{% if not_joined %}.
+      {{ not_joined|floatformat:"0g" }} expressed genes carry IDs of an older annotation: they are here under their own
+      ID, but not on the gene pages shared with the other datasets{% endif %}</td></tr>
     {% if ds.meta.publication %}<tr><th scope="row">Publication</th><td>{{ ds.meta.publication.citation|default:"" }}
       {% if ds.meta.publication.doi %}<a href="https://doi.org/{{ ds.meta.publication.doi }}" rel="noreferrer">doi:{{ ds.meta.publication.doi }}</a>{% endif %}</td></tr>{% endif %}
     {% if ds.meta.raw_reads %}<tr><th scope="row">Raw reads</th><td>{{ ds.meta.raw_reads }}</td></tr>{% endif %}

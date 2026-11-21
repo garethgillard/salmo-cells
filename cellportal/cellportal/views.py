@@ -30,7 +30,7 @@ def _label_name(name):
 UNNAMED = re.compile(r"unassigned|doublet|unknown|low quality|not annotated", re.I)  # labels that are not a cell type
 
 NAV = [("datasets", "/datasets/"), ("datasets", "/explore/"), ("datasets", "/projects/"), ("celltypes", "/celltypes/"), ("markers", "/markers/"),
-       ("genes", "/genes/"), ("about", "/about/")]
+       ("genes", "/genes/"), ("about", "/about/"), ("about", "/share/")]
 
 
 def _common(request):
@@ -179,6 +179,8 @@ def dataset_page(request, id, version=None):
         "explore_url": explore, "sections": sections, "mapped": bool(terms), "celltypes": celltypes,
         "project": _project(ds.project, data.datasets()), "summary": _summary(ds), "unconfirmed": unconfirmed,
         "open_markers": "label" in request.GET,
+        # expressed features whose IDs are not in the genes release (counted on an older annotation)
+        "not_joined": sum(n for how, n in (ds.manifest.get("gene_mapping") or {}).items() if how.endswith(("_not_in_release", "_not_in_main"))),
     })
 
 
@@ -475,6 +477,11 @@ def not_found(request, exception=None):
     return render(request, "cellportal/404.html", _common(request), status=404)
 
 
+def share(request):
+    """What a data provider sends (docs/SHARING-YOUR-DATA.md, in short)."""
+    return render(request, "cellportal/share.html", _common(request))
+
+
 def about(request):
     return render(request, "cellportal/about.html", {**_common(request), "catalog": data.catalog()})
 
@@ -534,9 +541,7 @@ def celltype(request, term):
         r["units"] = ds.units if ds else "cells"
         q = {"colour": r["label_set"], "hl": r["label"]}
         if ds and (ds.manifest.get("spatial") or {}).get("sections") and ":" in r["label"]:
-            q |= {"emb": "spatial", "section": r["label"].split(":")[0]}
-            if ds.manifest["embeddings"]:
-                q["beside"] = ds.manifest["embeddings"][0]
+            q["section"] = r["label"].split(":")[0]  # a section's own cluster: on its section's tissue
         r["explore"] = reverse("cellportal:explorer", args=[r["dataset"], r["version"]]) + "?" + urlencode(q)
         r["page"] = reverse("cellportal:dataset", args=[r["dataset"], r["version"]])
     see = {}  # one explorer link per dataset, its labels of this type picked out (the largest three)

@@ -131,7 +131,10 @@ def test_cell_types(client):
     assert "suggested" in html and "teleost literature" in html
     assert "?colour=cell_type&amp;hl=ionocyte" in html  # the label, highlighted in the explorer
     html = page(client, "/cells/celltypes/epithelial-cell/")  # a lineage gathers the labels of the terms below it
-    assert "pavement cell" in html and "head1:2" in html and "emb=spatial" in html
+    assert "pavement cell" in html and "ionocyte" in html
+    assert "head1:2" not in html  # an uncertain mapping is the curators' note: the pages don't show it
+    html = page(client, "/cells/celltypes/muscle-cell/")  # a section's cluster opens on its section's tissue
+    assert "head1:1" in html and "section=head1" in html
     page(client, "/cells/celltypes/nope/", 404)
     assert 'href="/cells/celltypes/t-cell/"' in page(client, "/cells/datasets/test-export/1/")  # the composition table
 
@@ -225,3 +228,9 @@ def test_project_page_and_not_found(client):
     with override_settings(DEBUG=False):  # as served: the 404 page keeps the navigation
         html = page(client, "/cells/no/such/page/", 404)
     assert "Nothing here" in html and 'href="/cells/celltypes/"' in html
+
+
+def test_share_your_data(client):
+    html = page(client, "/cells/share/")
+    assert "Raw counts" in html and ".h5ad" in html and "Space Ranger" in html
+    assert 'href="/cells/share/"' in page(client, "/cells/about/") and 'href="/cells/share/"' in page(client, "/cells/")

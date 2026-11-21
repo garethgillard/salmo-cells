@@ -49,4 +49,6 @@
   <p>No datasets are published yet.</p>
   {% endfor %}
 </div>
+<p class="sc-share"><a class="btn btn-outline-primary sc-btn" href="{% url 'cellportal:share' %}">{% icon "upload" %} Share your data</a>
+  <span class="sc-muted">Have a salmonid single-cell or spatial dataset? Here is what to send.</span></p>
 {% endblock page %}

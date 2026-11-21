@@ -45,6 +45,7 @@ const state = {
   gene: cfg.initial.gene, gene2: cfg.initial.gene2, set: null,
   groupBy: cfg.primary,
   selected: [], hover: -1,
+  sizeAuto: true, // the points' size follows the number of cells in view until the slider is moved
 };
 if (!cfg.embeddings.some((e) => e.name === state.emb2)) state.emb2 = "";
 if (!state.colour) state.colour = state.gene ? (state.gene2 ? "pair" : "gene") : (cfg.primary || cfg.columns[0]?.name);
@@ -118,7 +119,7 @@ async function loadGene(f) {
 // Layout: positions in [-1, 1] for the embedding, split into a grid of panels ------------------------------------------
 const layoutKey = (name) => `${name}|${cfg.embeddings.find((x) => x.name === name)?.facet || state.split || ""}|${state.only}`;
 
-async function computeLayout(name) {
+async function computeLayout(name, v) {
   const e = cfg.embeddings.find((x) => x.name === name);
   const raw = await loadCoords(e.name);
   const facetName = e.facet || state.split || "";
@@ -142,7 +143,6 @@ async function computeLayout(name) {
   const slot = new Int16Array(names.length).fill(-1);
   facets.forEach((k, q) => { slot[k] = q; });
   const nf = facets.length;
-  const ncol = Math.min(nf, Math.ceil(Math.sqrt(nf * 1.6))), nrow = Math.ceil(nf / ncol);
   // bounds: per panel for tissue sections (each its own image), shared for embeddings (same place, same cell type)
   const bounds = Array.from({ length: nf }, () => [Infinity, Infinity, -Infinity, -Infinity]);
   for (let i = 0; i < N; i++) {
@@ -156,6 +156,14 @@ async function computeLayout(name) {
   for (const b of bounds) if (!(b[2] >= b[0])) b.splice(0, 4, -1, -1, 1, 1);
   const cellW = Math.max(...bounds.map((b) => b[2] - b[0])) || 1, cellH = Math.max(...bounds.map((b) => b[3] - b[1])) || 1;
   const gap = 0.08 * Math.max(cellW, cellH);
+  // the grid of panels that draws them largest in this view (wide on a desktop, tall on a phone)
+  const rect = v.root.getBoundingClientRect(), vw = rect.width || 4, vh = rect.height || 3;
+  let ncol = 1, best = 0;
+  for (let c = 1; c <= nf; c++) {
+    const r = Math.ceil(nf / c), zoom = Math.min(vw / (c * cellW + (c - 1) * gap), vh / (r * cellH + (r - 1) * gap));
+    if (zoom > best * 1.02) { best = zoom; ncol = c; }
+  }
+  const nrow = Math.ceil(nf / ncol);
   const W = ncol * cellW + (ncol - 1) * gap, H = nrow * cellH + (nrow - 1) * gap;
   const panels = facets.map((k, q) => {
     const b = bounds[q], c = q % ncol, r = Math.floor(q / ncol), s = unit[k];
@@ -179,7 +187,9 @@ async function computeLayout(name) {
     y[i] = t.sy * raw[2 * i + 1] + t.ty;
     panel[i] = q;
   }
-  return { x, y, panel, panels, aspect: W / H, key: layoutKey(name), spatial: e.name === "spatial" };
+  let shownCells = 0;
+  for (let i = 0; i < N; i++) shownCells += show[i];
+  return { x, y, panel, panels, aspect: W / H, key: layoutKey(name), spatial: e.name === "spatial", viewAspect: vw / vh, shownCells };
 }
 
 // Colouring: z (categories) or w (continuous) per cell, the colours, the draw order, the legend ----------------------
@@ -256,6 +266,8 @@ function pair(a, b) {
   return { kind: "pair", z, counts, colours: [P.neutral, ...P.categorical.slice(0, 3)], order: orderBy(z) };
 }
 
+const sizeFor = (n) => (n < 5000 ? 5 : n < 20000 ? 4 : n < 45000 ? 3.5 : n < 80000 ? 3 : n < 150000 ? 2.5 : 2); // points' size, by how many
+
 function orderBy(vals) { // indices, lowest first, so high values are drawn on top
   const idx = Array.from({ length: N }, (_, i) => i);
   idx.sort((i, j) => vals[i] - vals[j]);
@@ -317,7 +329,16 @@ function initScatter(v) {
     const r = el.views.getBoundingClientRect();
     lastMouse = [ev.clientX - r.left, ev.clientY - r.top];
   });
-  new ResizeObserver(() => { placeLabels(v); redrawUnder(); }).observe(v.root);
+  new ResizeObserver(() => {
+    const r = v.root.getBoundingClientRect(), L = v.layout;
+    if (L && L.panels.length > 1 && r.height && Math.abs(Math.log(r.width / r.height / L.viewAspect)) > 0.35) {
+      v.layout = null; // the view changed shape: another grid of panels may fit it better
+      render();
+      return;
+    }
+    placeLabels(v);
+    redrawUnder();
+  }).observe(v.root);
 }
 
 // One redraw at a time: a change made while drawing redraws once more, with the newest state, when it ends
@@ -349,19 +370,23 @@ async function draw() {
 async function drawView(v) {
   let moved = false;
   if (!v.layout || v.layout.key !== layoutKey(embOf(v))) {
-    v.layout = await computeLayout(embOf(v));
+    v.layout = await computeLayout(embOf(v), v);
     v.spatialIndex = null;
     moved = true;
   }
   if (!v.scatter) initScatter(v);
   const isCat = drawn.kind !== "continuous", L = v.layout;
+  if (moved && v.k === 0 && state.sizeAuto) el.size.value = sizeFor(L.shownCells); // one section's cells can be larger
   const pts = { x: L.x, y: L.y, z: isCat ? drawn.z : new Float32Array(N), w: isCat ? new Float32Array(N) : drawn.w };
   v.scatter.set({ aspectRatio: L.aspect, colorBy: isCat ? "valueA" : "valueB", ...pointStyle(v),
                   pointSize: Number(el.size.value) });
   await v.scatter.draw(pts, { zDataType: "categorical", wDataType: "continuous", spatialIndex: v.spatialIndex || undefined });
   v.spatialIndex = v.scatter.get("spatialIndex");
   v.scatter.set({ pointOrder: drawn.order || null });
-  if (moved) await v.scatter.zoomToArea({ x: -1.04, y: -1.04, width: 2.08, height: 2.08 });
+  if (moved) {
+    v.scatter.set({ width: "auto", height: "auto" }); // the canvas's size now, should the library not have it yet
+    await v.scatter.zoomToArea({ x: -1.04, y: -1.04, width: 2.08, height: 2.08 });
+  }
   if (state.selected.length) v.scatter.select(state.selected, { preventEvent: true });
   placeLabels(v);
   redrawUnder();
@@ -396,7 +421,7 @@ function placeLabels(v, view) {
   const prim = cfg.primary && obs[cfg.primary];
   const src = drawn.kind === "categorical" ? drawn
     : prim ? { col: prim, mode: "names", name: cfg.primary, highlighted: state.highlight.filter((h) => prim.categories.includes(h)) } : null;
-  if (src) {
+  if (src && !v.layout.spatial) { // not on the tissue: a cell type is spread over it, so its middle says nothing
     for (const a of labelAnchors(v, src)) {
       const [sx, sy] = toScreen(v, a.x, a.y, view);
       out.push(`<div class="sc-label${a.hl ? " sc-label-hl" : ""}" style="left:${sx}px;top:${sy}px">${esc(a.name)}</div>`);
@@ -838,14 +863,15 @@ function syncImageControl() { // the image slider shows while a view shows the t
 }
 
 // The view as a PNG: the tissue, the cells and the names on the plot, as they are on screen
-async function savePng() {
+function viewImage() {
   const vs = shown().filter((v) => v.scatter);
-  if (!vs.length) return;
+  if (!vs.length) return null;
   const dpr = window.devicePixelRatio || 1, gap = 8 * dpr;
   const rects = vs.map((v) => v.root.getBoundingClientRect());
-  const out = document.createElement("canvas");
+  const out = document.createElement("canvas"), strip = 30 * dpr; // under the views: what the colours mean
   out.width = Math.round(rects.reduce((w, r) => w + r.width * dpr, 0) + gap * (vs.length - 1));
-  out.height = Math.round(Math.max(...rects.map((r) => r.height * dpr)));
+  const viewsH = Math.round(Math.max(...rects.map((r) => r.height * dpr)));
+  out.height = viewsH + strip;
   const ctx = out.getContext("2d");
   ctx.fillStyle = P.surface;
   ctx.fillRect(0, 0, out.width, out.height);
@@ -878,6 +904,36 @@ async function savePng() {
     }
     x0 += w + gap;
   }
+  // the legend's line
+  const d = drawn, y = viewsH + strip / 2;
+  let x = 10 * dpr;
+  ctx.textBaseline = "middle";
+  ctx.font = `${12 * dpr}px system-ui, sans-serif`;
+  const text = (t, colour = P.ink) => { ctx.fillStyle = colour; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 8 * dpr; };
+  if (d.kind === "continuous") {
+    text(d.title);
+    const g = ctx.createLinearGradient(x, 0, x + 120 * dpr, 0);
+    P.ramp.forEach((c, i) => g.addColorStop(i / (P.ramp.length - 1), c));
+    text("0", P.muted);
+    ctx.fillStyle = g; ctx.fillRect(x, y - 4 * dpr, 120 * dpr, 8 * dpr); x += 128 * dpr;
+    text(`${fmt(d.vmax)} ${d.unit || ""}`, P.muted);
+  } else {
+    const items = d.kind === "pair" ? [1, 2, 3].map((k) => [d.colours[k], [`${nm(state.gene)} only`, `${nm(state.gene2)} only`, "both"][k - 1]])
+      : d.mode === "highlight" ? d.highlighted.map((h, j) => [P.categorical[j], h]) : d.col.categories.map((c, j) => [d.colours[j], c]);
+    for (const [colour, name] of items.slice(0, 8)) {
+      ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x + 5 * dpr, y, 5 * dpr, 0, 2 * Math.PI); ctx.fill(); x += 16 * dpr;
+      text(name); x += 6 * dpr;
+    }
+  }
+  ctx.font = `${11 * dpr}px system-ui, sans-serif`;
+  ctx.fillStyle = P.muted; ctx.textAlign = "right";
+  ctx.fillText(`${cfg.dataset.title} · salmo-cells`, out.width - 10 * dpr, y);
+  return out;
+}
+
+function savePng() {
+  const out = viewImage();
+  if (!out) return;
   const a = document.createElement("a");
   a.download = `${cfg.dataset.id}${state.gene ? "_" + (state.gene.symbol || state.gene.label || "gene") : ""}.png`;
   a.href = out.toDataURL("image/png");
@@ -920,7 +976,9 @@ el.secs.addEventListener("click", (ev) => {
   syncControls();
   render();
 });
-el.png.addEventListener("click", () => savePng().catch((err) => status(`Could not save the image: ${err.message}`, true)));
+el.png.addEventListener("click", () => {
+  try { savePng(); } catch (err) { console.error(err); status(`Could not save the image: ${err.message}`, true); }
+});
 el.image.addEventListener("input", () => {
   state.image = Number(el.image.value) / 100;
   for (const v of shown()) v.scatter?.set(pointStyle(v));
@@ -930,7 +988,7 @@ el.image.addEventListener("input", () => {
 el.colour.addEventListener("change", () => { state.colour = el.colour.value; render(); });
 el.split.addEventListener("change", () => { state.split = el.split.value; render(); });
 el.groupBy.addEventListener("change", async () => { state.groupBy = el.groupBy.value; await loadColumn(state.groupBy); violin(); });
-el.size.addEventListener("input", () => { for (const v of shown()) v.scatter?.set({ pointSize: Number(el.size.value) }); });
+el.size.addEventListener("input", () => { state.sizeAuto = false; for (const v of shown()) v.scatter?.set({ pointSize: Number(el.size.value) }); });
 el.share.addEventListener("click", async (ev) => {
   ev.preventDefault();
   try { await navigator.clipboard.writeText(location.href); (el.share.querySelector("span") || el.share).textContent = "Link copied"; } catch { /* the address bar has it */ }
@@ -949,7 +1007,7 @@ async function main() {
       state.defaultHl = defaultHighlight(obs[cfg.primary]);
       if (cfg.initial.highlight === null) state.highlight = [...state.defaultHl];
     }
-    el.size.value = N < 5000 ? 5 : N < 20000 ? 4 : N < 60000 ? 3 : N < 150000 ? 2.5 : 2;
+    el.size.value = sizeFor(N);
     syncControls();
     await render();
   } catch (err) {
@@ -957,5 +1015,5 @@ async function main() {
     status(`Could not load the dataset: ${err.message}`, true);
   }
 }
-window.explorer = { state, views }; // for looking into a view from the browser's console
+window.explorer = { state, views, viewImage }; // for looking into a view from the browser's console
 main();

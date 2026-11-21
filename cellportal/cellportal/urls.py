@@ -24,5 +24,6 @@ urlpatterns = [
     path("api/datasets/<slug:id>/<str:version>/markers/", views.api_label_markers, name="api_label_markers"),
     re_path(r"^data/(?P<path>.+)$", views.data_file, name="data"),
     path("about/", views.about, name="about"),
+    path("share/", views.share, name="share"),
     path("health/", views.health, name="health"),
 ]
