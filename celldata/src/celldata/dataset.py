@@ -74,6 +74,13 @@ def _read_input(spec, src, cache):
     a.uns["spatial"] = {k: v for p in parts for k, v in p.uns["spatial"].items()}
     a.obs["spaceranger_graphclust"] = (a.obs["section"].astype(str) + ":" + a.obs["spaceranger_graphclust"].astype(str)).where(
         a.obs["spaceranger_graphclust"].notna())
+    c = inp.get("clustering")
+    if c:  # the sections clustered together (Space Ranger clusters each on its own): one set of clusters, one UMAP
+        t = readers.cluster_samples({s: src / f / "filtered_feature_cell_matrix.h5" for s, f in inp["sections"].items()},
+                                    cache / spec["id"] / "clustering", c.get("resolution", 0.8), c.get("dims", 30),
+                                    c.get("min_genes", 200), c.get("max_mito", 100), table=True).reindex(a.obs_names)
+        a.obs["seurat_clusters"] = t["seurat_clusters"].to_numpy()  # none for the cells under `min_genes`
+        a.obsm["umap"] = t[["x", "y"]].to_numpy(float)
     return a
 
 

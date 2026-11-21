@@ -1,16 +1,25 @@
-# Four Visium HD sections (head1, head2, body1, body2), Space Ranger 4.0.1 with nucleus-based cell segmentation,
-# counted against Ensembl gene models on Ssal_v3.1 (the ENSEMBL run; DECISIONS #11: the NCBI fSalSal1 run waits).
-# The files: <section>/segmented_outputs/ under data/submissions/sections-visiumhd-2025/ENSEMBL/.
-# status: provisional. Everything about the fish (stage, size, sections' planes), the id, the title, the licence and
-# the contact are to confirm; the manual annotations come in as Loupe CSV exports (one per section) once exported.
+# Four Visium HD sections (head1, head2, body1, body2) of SALMOCODE fish (G, 2026-11-21), Space Ranger 4.0.1 with
+# nucleus-based cell segmentation, counted against Ensembl gene models on Ssal_v3.1 (the ENSEMBL run; DECISIONS #11:
+# the NCBI fSalSal1 run waits). The files: <section>/segmented_outputs/ under
+# data/submissions/sections-visiumhd-2025/ENSEMBL/.
+# Space Ranger clusters each section on its own, so celldata clusters the four together (`clustering`: Seurat 5, the
+# sections integrated by RPCA; cells with fewer than 20 genes get no cluster). DECISIONS #44.
+# status: provisional. The fish's details (stage, size, the sections' planes), the licence and the contact are to
+# confirm; the project's manual annotations come in as Loupe CSV exports (one per section) once exported, and then
+# replace the cell types below as the primary label set.
 id: sections-visiumhd-2025
-version: 1
+version: 2
 status: provisional
-title: Atlantic salmon whole-body sections, head and body (Visium HD, segmented cells)
+project: salmocode
+title: Atlantic salmon tissue sections, head and body (Visium HD)
+summary: >-
+  Four tissue sections of SALMOCODE fish, two through the head and two through the body: every cell's expression, on
+  its H&E image.
 description: >-
-  Two head and two body sections, Visium HD 3' with Space Ranger 4 nucleus segmentation; cells are the segmented
-  cells. Space Ranger's graph clusters are per section (head1:3 is cluster 3 of head1). The manual annotations
-  (Loupe) and the fish's details are to come.
+  Visium HD 3' on four sections, with Space Ranger 4's nucleus-based cell segmentation: each point is a segmented cell
+  (a median of about 100 transcripts each, so single genes are sparse and cell types are broad). The four sections
+  are clustered together here, and the clusters named from their marker genes and where they lie in the tissue. These
+  names are provisional until the project's own annotations are added.
 species: Salmo salar
 technology: 10x Genomics Visium HD 3' v1 (Space Ranger 4.0.1, segmented cells)
 unit: segmented_cell
@@ -24,12 +33,75 @@ input:
     head2: ENSEMBL/head2/segmented_outputs
     body1: ENSEMBL/body1/segmented_outputs
     body2: ENSEMBL/body2/segmented_outputs
+  clustering: {resolution: 0.8, dims: 30, min_genes: 20}
 sample: {section: true, order: [head1, head2, body1, body2]}
 conditions:
   region: {by_sample: {head1: head, head2: head, body1: body, body2: body}, order: [head, body]}
+labels:
+  - {name: clusters, column: seurat_clusters}
+  # Cell types for the clusters, by Claude on 2026-11-21 (DECISIONS #44; G and the project to confirm): each cluster's
+  # most specific genes (share of its cells against the rest), and where its cells lie in the four sections. With about
+  # 100 transcripts a cell the types are broad, and a cluster is named only where its genes and its place agree;
+  # the rest are Unassigned. Not seen as clusters of their own: the liver, gut, pancreas, kidney tubules and the retina's
+  # layers (their genes are there, in a few cells of other clusters).
+  - name: cell_type
+    column: seurat_clusters
+    names:
+      0: Fast muscle                     # fast myosin heavy chains, parvalbumins, atp2a1l in 97%: the myotomes
+      1: Mucous cells                    # mucins, agr2 in 30%, fish-egg lectin: the skin's surface, the mouth
+      2: Radial glia                     # fabp7 in 55%, s100b, gja1, slc4a4a: the brain and the spinal cord
+      3: Slow muscle                     # mlrv in 46%, slow troponins, slow myosin light chain 1: the myotomes' outer layer
+      4: Epidermal cells                 # keratins 8 and 13 in 43%: the skin, the mouth and pharynx
+      5: Myelinating glia                # mpz, mbp, mag: the brain's tracts, the spinal cord, nerves
+      6: Chondrocytes                    # col2a1 in 62%, col9a1b, matn3a: the skull's cartilages and the notochord's sheath
+      7: Meningeal cells                 # ependymin (epd) in 65%: a thin layer around the brain
+      8: Erythrocytes                    # haemoglobins: in vessels, the gills, the heart
+      9: Neurons                         # neurofilaments (neff2 in 47%), snap25: the brain and the spinal cord
+      10: Head and fin muscle            # other fast myosin heavy chains, fhl1: the jaw's muscles and the pectoral fin's
+      11: Pigment cells                  # pmela in 30%, dct, tyrp1b: the skin, and around the eye (the pigment epithelium,
+                                         # where the photoreceptors' opsins are also found)
+      12: Ionocytes                      # Na+/K+-ATPase subunits, Rh ammonium transporters, carbonic anhydrase: the gills
+                                         # and the yolk sac's skin
+      13: Skeletal muscle (other)        # tnni2a.2, a myosin heavy chain of its own, prva: streaks in the trunk and head
+      14: Muscle-tendon junction         # tgfbi in 59%, comp, thrombospondins, with fast muscle genes: the myosepta's chevrons
+      15: Fibroblasts                    # tgfbi, thrombospondins, collagen I
+      16: Unassigned                     # no specific genes (few transcripts)
+      17: Kidney blood cells             # haemoglobins in 77%, with mpx in 12% (neutrophils) and a few tubule cells'
+                                         # genes: the kidney under the notochord
+      18: Fibroblasts                    # postna in 51%, collagen I: the jaws, the fins' bases
+      19: Chondrocytes                   # col9a1 and col2a1, fgfbp: the jaw's and the fins' cartilages
+      20: Basal epidermal cells          # thread keratins in 66%, col17a1: the skin's lower layer, all around the yolk sac
+      21: Elastin-rich connective tissue # two elastins in 45%: the gill arches' region
+      22: Fast muscle                    # fast myosin heavy chains of its own, with the fast muscle genes: in the myotomes
+      23: Unassigned                     # no specific genes (few transcripts)
+      24: Cardiac muscle                 # cmlc1 in 61%, myl7, tpm4, myoglobin: the heart
+      25: Neurons                        # a GABA transporter in 51%, elavl3, stmn1b: the brain
+      26: Fast muscle                    # the fast muscle genes (and one gene, a TBC1D17 homolog, in every cell)
+      27: Osteoblasts                    # col10a1 in 67%, panx3, ifitm5, spp1: the forming bones of the skull
+      28: Fibroblasts                    # ptx3, postna, col8a2: around the cartilages
+      29: Yolk syncytial layer           # cathepsin L in 82%, apolipoproteins, transferrin: a line around the yolk
+      30: Unassigned                     # keratins at low levels (few transcripts)
+      31: Unassigned                     # one gene (a nup93 homolog) and little else
+      32: Neurons                        # stmn1b, tubulins, marcks at low levels: the brain
+      33: Epidermal cells                # apoeb in 96%, with keratins: the skin of the head and the yolk sac
+      34: Fibroblasts                    # collagen I in every cell
+      35: Fibroblasts                    # collagen I, lumican, cxcl12b: under the skin
+      36: Unassigned                     # col8a2 and rbp4b, scattered
+      37: Unassigned                     # haemoglobins at low levels (few transcripts)
+      38: Fast muscle                    # the fast muscle genes
+      39: Unassigned                     # one section's cells, few transcripts
+      40: Unassigned                     # one section's cells, few transcripts
+      41: Unassigned                     # one section's cells, few transcripts
+      42: Unassigned                     # one section's cells, few transcripts
+      43: Unassigned                     # prosaposin in 98%, scattered in the brain
+      44: Unassigned                     # cndp1 and hebp2, 95 cells
+    order: [Fast muscle, Slow muscle, Head and fin muscle, Skeletal muscle (other), Muscle-tendon junction, Cardiac muscle,
+            Fibroblasts, Elastin-rich connective tissue, Chondrocytes, Osteoblasts, Epidermal cells,
+            Basal epidermal cells, Mucous cells, Ionocytes, Pigment cells, Neurons, Radial glia, Myelinating glia,
+            Meningeal cells, Erythrocytes, Kidney blood cells, Yolk syncytial layer, Unassigned]
+primary_label_set: cell_type
 embeddings: {umap: umap}
 # The manual annotations, once exported from Loupe (Barcode,<category>; one CSV per section; DECISIONS #27):
-# labels:
 #   - {name: manual, csv: {head1: loupe/head1.csv, head2: loupe/head2.csv, body1: loupe/body1.csv, body2: loupe/body2.csv}}
 licence: to confirm
 contact: to confirm

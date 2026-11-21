@@ -253,3 +253,40 @@ def test_cluster_samples(tmp_path):
     assert set(a.obs["sample"]) == {"a", "b"} and a.obs["seurat_clusters"].nunique() >= 2
     assert a.var_names[0] == ids[0] and np.issubdtype(a.X.dtype, np.integer)
     assert (tmp_path / "clustering" / "clustering.txt").read_text().startswith("resolution 0.5")
+
+
+def test_sections_clustered_together(spaceranger_dataset, cache, gene_index, tmp_path, monkeypatch):
+    """`input.clustering` on Space Ranger sections: one set of clusters and one UMAP for all of them (the cells that
+    the clustering left out have neither), so the UMAP is no longer drawn section by section."""
+    fx = spaceranger_dataset
+    spec = dataset.load_spec(fx["spec"])
+    spec["input"]["clustering"] = {"min_genes": 20}
+    spec["labels"].append({"name": "cell_type", "column": "seurat_clusters", "names": {"0": "Muscle", "1": "Skin"}})
+    seen = {}
+
+    def fake(samples, cache, resolution, dims, min_genes, max_mito, table=False):
+        seen.update(samples=samples, args=(resolution, dims, min_genes, max_mito, table))
+        names = [f"{s}_{b}" for s in fx["sections"] for b in fx["sections"][s]["barcodes"]][:-5]  # five cells left out
+        return pd.DataFrame({"seurat_clusters": [str(i % 2) for i in range(len(names))],
+                             "x": np.arange(len(names), dtype=float), "y": 1.0}, index=names)
+    monkeypatch.setattr(readers, "cluster_samples", fake)
+    cells, report = dataset.check(spec, fx["src"], cache, gene_index)
+    assert not report["errors"], report["errors"]
+    assert seen["args"] == (0.8, 30, 20, 100, True) and list(seen["samples"]) == ["head1", "body1"]
+    assert str(seen["samples"]["head1"]).endswith("head1/segmented_outputs/filtered_feature_cell_matrix.h5")
+    assert cells.obs["cell_type"].value_counts().to_dict() == {"Muscle": 48, "Skin": 47}
+    assert int(np.isnan(cells.obsm["umap"][:, 0]).sum()) == 5
+    m = json.loads((build.build(spec, cells, report, gene_index, tmp_path / "out") / "manifest.json").read_text())
+    assert m["embedding_facets"] == {} and m["label_sets"]["cell_type"] == {"Muscle": 48, "Skin": 47}
+
+
+def test_project_into_the_data_root(tmp_path):
+    from celldata import testdata
+    spec = testdata.project(tmp_path / "project")
+    dest = publish.publish_project(spec, tmp_path / "root", tmp_path / "project")
+    assert (dest / "logo.png").is_file()
+    cat = json.loads((tmp_path / "root" / "catalog.json").read_text())
+    assert [(p["id"], p["path"], p["logo"], p["featured"]) for p in cat["projects"]] == [("test-project", "projects/test-project/", "logo.png", True)]
+    (tmp_path / "project" / "logo.png").unlink()
+    with pytest.raises(SystemExit, match="logo"):
+        publish.publish_project(spec, tmp_path / "root", tmp_path / "project")

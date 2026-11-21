@@ -2,14 +2,18 @@
 
   celldata genes fetch [--raw data/raw/genes]                 download the gene sources (genes.yaml)
   celldata genes build [--raw ...] [--out data/build/genes]   build the genes release (named after today)
+  celldata geo <GSE accession> [--out data/raw/geo]           download a GEO series' files, one folder per 10x sample
+  celldata init <input file or folder> [--id ID]              draft datasets/<id>.yaml from what the input holds
   celldata check <datasets/id.yaml> [--src DIR] [--genes DIR] what the dataset holds, and what is missing
   celldata build <datasets/id.yaml> [--src DIR] [--genes DIR] [--out data/build/datasets]
   celldata atlas check [--atlas DIR] [--root data/published]  the atlas sources against the published datasets
   celldata atlas build --version V [--out data/build/atlas]   build an atlas release (then publish it)
   celldata atlas import-cas <file.cas.json> --dataset ID      a CAS file's annotations into crosswalk/<ID>.tsv
   celldata publish <release folder> [--root data/published]  copy a release into the data root, update catalog.json
+  celldata publish <projects/id.yaml> [--src DIR]             a project's description and logo into the data root
   celldata catalog [--root data/published]                    rewrite catalog.json
 
+docs/ADDING-A-DATASET.md walks through a new dataset, from the files to the portal.
 A dataset's input files are read from --src (default data/submissions/<id>/). --genes defaults to the newest genes
 release under data/published/genes/. The atlas sources are celldata/atlas/ in the repository (--atlas).
 """
@@ -22,7 +26,7 @@ import pandas as pd
 
 from . import atlas as atlas_mod
 from . import build as build_mod
-from . import dataset, genes, publish
+from . import dataset, genes, intake, publish
 from .util import today
 
 
@@ -54,6 +58,14 @@ def main(argv=None):
     g.add_argument("--raw", default="data/raw/genes")
     g.add_argument("--out", default="data/build/genes")
     g.add_argument("--version", default=None, help="release name (default: salmon-<today>)")
+    geo = sub.add_parser("geo", help="download a GEO series' supplementary files")
+    geo.add_argument("accession")
+    geo.add_argument("--out", default="data/raw/geo")
+    ini = sub.add_parser("init", help="draft a dataset's yaml from its input")
+    ini.add_argument("input", help="an .h5ad, a Seurat .rds, a 10x .h5, or a folder of 10x samples or Space Ranger outputs")
+    ini.add_argument("--id", default=None, help="the dataset's id (tissue-topic-author-year, say)")
+    ini.add_argument("--out", default="celldata/datasets")
+    ini.add_argument("--force", action="store_true", help="overwrite the yaml if it is there")
     for name in ("check", "build"):
         c = sub.add_parser(name, help=f"{name} a dataset")
         c.add_argument("spec")
@@ -71,8 +83,9 @@ def main(argv=None):
     at.add_argument("--out", default="data/build/atlas")
     at.add_argument("--dataset", default=None)
     pb = sub.add_parser("publish", help="copy a release into the data root")
-    pb.add_argument("release")
+    pb.add_argument("release", help="a release folder, or a project's yaml (celldata/projects/<id>.yaml)")
     pb.add_argument("--root", default="data/published")
+    pb.add_argument("--src", default=None, help="where a project's logo is (default data/projects/<id>/)")
     ct = sub.add_parser("catalog", help="rewrite catalog.json")
     ct.add_argument("--root", default="data/published")
     a = p.parse_args(argv)
@@ -84,6 +97,15 @@ def main(argv=None):
             version = a.version or f"salmon-{today()}"
             m = genes.build(a.raw, Path(a.out) / version, version)
             print(f"genes release {version}: {m['rows']}; Ensembl bridge {m['ensembl_bridge']} -> {Path(a.out) / version}")
+    elif a.cmd == "geo":
+        folder = intake.fetch_geo(a.accession, a.out)
+        print(f"next: celldata init {folder} --id <tissue-topic-author-year>")
+    elif a.cmd == "init":
+        path, found = intake.init(a.input, a.id, a.out, force=a.force)
+        print(f"wrote {path} ({found['input']['format']}" + (f", {found['cells']} cells" if found.get("cells") else "") + ")")
+        for prob in found["problems"]:
+            print(f"  note: {prob}")
+        print(f"next: finish the lines marked TODO, then `celldata check {path}`")
     elif a.cmd in ("check", "build"):
         spec = dataset.load_spec(a.spec)
         src = Path(a.src) if a.src else Path("data/submissions") / str(spec.get("id"))
@@ -123,7 +145,10 @@ def main(argv=None):
             atlas_mod.write_crosswalk(pd.concat([keep, rows], ignore_index=True), path)
             print(f"{len(rows)} labels from {a.file} into {path}")
     elif a.cmd == "publish":
-        dest = publish.publish(a.release, a.root)
+        if a.release.endswith((".yaml", ".yml")):
+            dest = publish.publish_project(a.release, a.root, a.src)
+        else:
+            dest = publish.publish(a.release, a.root)
         print(f"published {dest}; {Path(a.root) / 'catalog.json'} updated")
     elif a.cmd == "catalog":
         cat = publish.catalog(a.root)
