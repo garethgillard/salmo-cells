@@ -7,14 +7,18 @@
   <span class="sc-small sc-muted">against every other {{ ds.unit }} of the label set; Welch's t-test on log-normalised values</span>
 </form>
 {% if markers %}
-<div class="table-responsive"><table class="table table-sm sc-table sc-num">
-  <thead><tr><th scope="col">#</th><th scope="col">Gene</th><th scope="col">Description</th><th scope="col">Zebrafish</th><th scope="col">Human</th>
-    <th scope="col" title="log2 fold change of mean normalised counts (+1)">log2FC</th><th scope="col">% in</th><th scope="col">% rest</th><th scope="col">adj. p</th></tr></thead>
+<div class="table-responsive"><table class="table table-sm sc-table sc-num sc-markers">
+  <thead><tr><th scope="col">#</th><th scope="col">Gene</th><th scope="col">Description</th>
+    <th scope="col" title="log2 fold change of mean normalised counts (+1)">log2FC</th>
+    <th scope="col" colspan="2" title="The share of this label's {{ ds.units }} expressing the gene, and of the others'">% in · % rest</th>
+    <th scope="col">adj. p</th></tr></thead>
   <tbody>{% for m in markers %}<tr>
-    <td>{{ m.rank }}</td>
-    <td class="text-nowrap">{% if m.key %}<a href="{% url 'cellportal:gene' m.key %}">{{ m.symbol }}</a>{% else %}{{ m.symbol }}{% endif %}</td>
-    <td class="sc-desc">{{ m.description|default:"" }}</td><td>{{ m.zebrafish|default:"" }}</td><td>{{ m.human|default:"" }}</td>
-    <td>{{ m.log2fc|floatformat:2 }}</td><td>{% widthratio m.pct_in 1 100 %}</td><td>{% widthratio m.pct_out 1 100 %}</td>
-    <td>{% if m.padj < 0.0001 %}{{ m.padj|stringformat:".1e" }}{% else %}{{ m.padj|floatformat:4 }}{% endif %}</td></tr>{% endfor %}</tbody>
+    <td class="sc-muted">{{ m.rank }}</td>
+    <td class="text-nowrap">{% if m.key %}<a href="{% url 'cellportal:gene' m.key %}">{{ m.display }}</a>{% else %}{{ m.symbol }}{% endif %}</td>
+    <td class="sc-desc">{{ m.description|default:"" }}</td>
+    <td>{{ m.log2fc|floatformat:2 }}</td>
+    <td class="sc-pctbar" title="{% widthratio m.pct_in 1 100 %}% of this label's {{ ds.units }}, {% widthratio m.pct_out 1 100 %}% of the rest"><span><i style="width:{% widthratio m.pct_in 1 100 %}%"></i></span><span class="rest"><i style="width:{% widthratio m.pct_out 1 100 %}%"></i></span></td>
+    <td class="text-nowrap">{% widthratio m.pct_in 1 100 %} · {% widthratio m.pct_out 1 100 %}</td>
+    <td class="text-nowrap">{{ m.padj_text }}</td></tr>{% endfor %}</tbody>
 </table></div>
 {% else %}<p class="sc-small">No markers for this label (too few {{ ds.units }}, or none pass the filters).</p>{% endif %}

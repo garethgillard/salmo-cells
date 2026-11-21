@@ -5,7 +5,7 @@
   <li class="breadcrumb-item active">{{ ds.id }}</li></ol></nav>
 {% if project %}{% include "cellportal/_project.html" with p=project here=ds %}{% endif %}
 <div class="sc-dhead">
-  <a class="sc-dhead-pic" href="{{ explore_url }}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' ds.id ds.version %}" alt="" width="320" height="180"></a>
+  <a class="sc-dhead-pic" href="{{ explore_url }}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' ds.id ds.version %}?v={{ portal_version }}" alt="" width="320" height="180"></a>
   <div class="sc-dhead-body">
     <h1 class="h3">{{ ds.meta.title|short_title }}
       {% if ds.meta.status == "provisional" %}<span class="badge sc-badge" title="Its description and cell types are still to be confirmed">provisional</span>{% endif %}</h1>
