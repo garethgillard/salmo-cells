@@ -320,12 +320,37 @@ def markers(ds, label_set, label, limit=50):
                    FROM read_parquet({ds.table('markers')}) m {join}
                    WHERE m.label_set = $ls AND m.label = $lab ORDER BY m.rank LIMIT {int(limit)}""",
                {"ls": label_set, "lab": label})
+    for r in rows:  # a LOC symbol says little: its ortholog's name beside it
+        r["display"] = display(r["symbol"] or r["feature_id"], r.get("zebrafish"), r.get("human"))
+        p = r["padj"]  # a p-value below what a float holds reads as a bound, not as 0
+        r["padj_text"] = "–" if p is None else "< 1e-300" if p < 1e-300 else f"{p:.1e}" if p < 1e-4 else f"{p:.4f}"
     return rows
 
 
-def embedding_points(ds, name, n=2500):
+def _label_codes(ds, label_set):
+    """Every cell's code in a label set (its place in the label set's order, -1 for none), read from the release's
+    cells.zarr with the standard library; None if the column is not stored as small gzip-compressed integers."""
+    import array
+    import gzip
+    import sys
+    base = ds.path / "cells.zarr" / "obs" / label_set / "codes"
+    meta = _json(base / ".zarray")
+    kind = {"|i1": "b", "<i2": "h", "<i4": "i"}.get((meta or {}).get("dtype"))
+    if not kind or (meta.get("compressor") or {}).get("id") != "gzip" or len(meta["shape"]) != 1:
+        return None
+    out = array.array(kind)
+    for i in range((meta["shape"][0] + meta["chunks"][0] - 1) // meta["chunks"][0]):
+        part = array.array(kind, gzip.decompress((base / str(i)).read_bytes()))
+        if sys.byteorder == "big":
+            part.byteswap()
+        out.extend(part)
+    return out[:meta["shape"][0]]
+
+
+def embedding_points(ds, name, n=2500, label_set=None):
     """Up to n cells' (x, y) in an embedding (every k-th cell, so the same ones each time), read from the release's
-    cells.zarr with the standard library: zarr v2, one gzip chunk per block of rows, little-endian float32."""
+    cells.zarr with the standard library: zarr v2, one gzip chunk per block of rows, little-endian float32. With a
+    label set, each point also has its cell's label code: (x, y, code)."""
     import array
     import gzip
     import sys
@@ -349,7 +374,9 @@ def embedding_points(ds, name, n=2500):
                     cols[c].extend(part[k::cc][:n_rows])
     xs, ys = cols
     step = max(1, rows // n)
-    return [(xs[i], ys[i]) for i in range(0, rows, step) if xs[i] == xs[i] and ys[i] == ys[i]]  # no NaN
+    codes = _label_codes(ds, label_set) if label_set else None
+    keep = [i for i in range(0, rows, step) if xs[i] == xs[i] and ys[i] == ys[i]]  # no NaN
+    return [(xs[i], ys[i], codes[i]) for i in keep] if codes else [(xs[i], ys[i]) for i in keep]
 
 
 def curated_marker_table():

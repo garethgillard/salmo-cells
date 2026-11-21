@@ -38,10 +38,16 @@
 {% if missing %}
 <p>This gene is not detected in any published dataset.</p>
 {% else %}
-<h2 class="h5 mt-4">Across datasets{% if copies %}, with its Ss4R copy{% endif %}</h2>
-<p class="sc-small">Each dataset's cell types (its primary label set). Dot size: share of cells expressing the gene; colour: mean
-  log-normalised expression, on one scale for the whole plot so the two copies compare directly.</p>
-<div class="sc-scroll">{{ atlas }}</div>
+<div class="sc-section-head mt-4"><h2 class="sc-h2 m-0">Across datasets{% if copies %}, with its Ss4R copy{% endif %}</h2>
+  <span class="sc-legend-svg" title="Dot size: the share of the cell type's cells expressing the gene. Colour: mean log-normalised expression, on one scale for every dataset, so they compare directly.">{{ atlas.legend }}</span></div>
+<div class="sc-multiples">{% for p in atlas.panels %}
+  <section class="sc-multiple">
+    <h3><a href="{% url 'cellportal:dataset' p.ds.id p.ds.version %}">{{ p.ds.meta.title|short_title }}</a></h3>
+    <div class="sc-scroll">{{ p.svg }}</div>
+    <p class="sc-multiple-foot"><a class="sc-go" href="{{ p.explore }}">{% if p.ds.spatial %}{% icon "tissue" %} On the tissue{% else %}{% icon "explore" %} Explore{% endif %}</a>
+      {% if p.note %}<span class="sc-muted">{{ p.note }}</span>{% endif %}</p>
+  </section>{% endfor %}
+</div>
 {% if faint %}<p class="sc-small sc-muted">In fewer than 5% of the cells of every cell type: {% for d in faint %}{{ d.meta.title|short_title }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
 <details class="sc-tableview"><summary>Table</summary>
   <div class="table-responsive"><table class="table table-sm sc-table sc-num">

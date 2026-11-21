@@ -4,17 +4,18 @@ The salmo-cells web portal (Django; the `salmo-cells` package). It reads a data 
 (celldata/README.md, "Release format") and has no database. The pages are:
 - the home page: a gene search, "Try" examples that open the explorer on a result (`views.EXAMPLES`; one whose
   dataset is not published is left out), a block for each featured project (its logo, its datasets, its own examples
-  and what is still to come), the figures, and a card per dataset with a thumbnail of its UMAP (drawn by the server
-  from `cells.zarr` with the standard library, `/datasets/<id>/<version>/thumb.svg`; a spatial dataset shows its first
-  section's tissue);
+  and what is still to come), and a card per dataset with a thumbnail of its UMAP as the explorer first shows it, its
+  three largest cell types in colour (drawn by the server from `cells.zarr` with the standard library,
+  `/datasets/<id>/<version>/thumb.svg`; a spatial dataset shows its first section's tissue);
 - each dataset's page: its project's banner, one sentence, an Explore button and the cell types as bars (each opens
   the explorer with its cells picked out); markers, composition, samples and QC, the metadata and the downloads fold
   away, and a value written `to confirm` in the dataset's yaml is not shown;
 - a project's page (`/projects/<id>/`): what it is, its datasets, and the ones to come;
 - the explorer;
 - "Share your data" (`/share/`): what a data provider sends (docs/SHARING-YOUR-DATA.md, in short);
-- gene search and gene pages: the cell types that express the gene most first, each opening the explorer, then the
-  datasets' dot plot (the most expressing first) with each gene's Ss4R copy beside it;
+- gene search and gene pages: the cell types that express the gene most first, each opening the explorer, then one
+  small dot plot per dataset, side by side on one colour scale (the most expressing first), with each gene's Ss4R copy
+  beside it;
 - the cell types (the atlas: celldata/atlas): the vocabulary as a tree, and a page per cell type with the dataset
   labels mapped to it, their evidence, and its curated and computed markers. The dataset pages and the explorer name
   each label's atlas cell type (the explorer's "atlas cell type" and "atlas lineage" columns);

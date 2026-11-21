@@ -441,12 +441,13 @@ function scaleBar(v, view) { // a round length that is 60 to 150 pixels long at 
 }
 
 function labelAnchors(v, src) {
-  // the median position of each label's cells, per panel when split (then only the highlighted labels are named)
+  // the median position of each label's cells, per panel when split
   const { col, mode, highlighted, name } = src, L = v.layout;
   const key = `${L.key}|${name}|${mode}|${highlighted.join(",")}`;
   if (v.anchors.key === key) return v.anchors.list;
   const k = col.categories.length, np = L.panels.length;
-  const named = (mode === "highlight" || mode === "names") && np > 1 ? new Set(highlighted.map((h) => col.categories.indexOf(h))) : null;
+  // every label is named in one panel or two; in more, only the picked ones (the names would crowd the cells)
+  const named = (mode === "highlight" || mode === "names") && np > 2 ? new Set(highlighted.map((h) => col.categories.indexOf(h))) : null;
   const xs = Array.from({ length: k * np }, () => []), ys = Array.from({ length: k * np }, () => []);
   for (let i = 0; i < N; i++) {
     const c = col.codes[i], p = L.panel[i];

@@ -45,7 +45,7 @@ def _common(request):
 # block.
 HD = "sections-visiumhd-2025"
 EXAMPLES = [
-    ("T cells in five tissues", "cd3e across the datasets, beside its Ss4R copy", None, "100136516"),
+    ("T cells in five tissues", "cd3e, the T cell receptor's signalling chain, across the datasets", None, "100136516"),
     ("Interrenal cells", "cyp11c1, the cortisol enzyme, marks them in the head kidney", "headkidney-nuclei-andresen2024",
      {"gene": "100136945"}),
     ("ISA virus", "the virus's HE gene: which head kidney cells carry it", "headkidney-isav-andresen2025",
@@ -116,7 +116,12 @@ def thumb(request, id, version):
         return redirect(ds.url + first["small"])
     if (ds.id, ds.version) not in _thumbs:
         emb = (ds.manifest.get("embeddings") or [None])[0]
-        _thumbs[(ds.id, ds.version)] = svg.thumbnail(data.embedding_points(ds, emb) if emb else [])
+        # as the explorer first shows it: the three largest cell types picked out
+        sizes = list(ds.label_sets.get(ds.primary or "", {}).items())
+        picked = sorted((i for i, (lab, n) in enumerate(sizes) if n and not UNNAMED.search(lab)),
+                        key=lambda i: -sizes[i][1])[:palette.SCATTER_MAX] if len(sizes) > palette.SCATTER_MAX else []
+        _thumbs[(ds.id, ds.version)] = svg.thumbnail(
+            data.embedding_points(ds, emb, label_set=ds.primary if picked else None) if emb else [], picked=picked)
     resp = HttpResponse(_thumbs[(ds.id, ds.version)], content_type="image/svg+xml")
     resp["Cache-Control"] = "public, max-age=86400"
     return resp
@@ -270,9 +275,10 @@ FAINT = 0.05  # a dataset whose every label has the gene in fewer cells than thi
 
 
 def _atlas(keys, labels):
-    """The atlas dot plot over every (latest) dataset where any of `keys` is detected: rows = the dataset's primary
-    labels (the MAX_ROWS expressing the genes most, in the label set's order, when there are more), columns = the
-    keys. Returns (svg, table rows, per-dataset feature map)."""
+    """The atlas dot plots over every (latest) dataset where any of `keys` is detected, one small plot per dataset on
+    one shared colour scale: rows = the dataset's primary labels (the MAX_ROWS expressing the genes most, in the label
+    set's order, when there are more), columns = the keys. Returns ({panels, legend}, table rows, per-dataset feature
+    map, the datasets where the genes are faint)."""
     groups, cells, table, per_ds, faint = [], {}, [], [], []
     found = []
     for ds in data.datasets():
@@ -296,8 +302,10 @@ def _atlas(keys, labels):
         gi = len(groups)
         hidden = len(rows) - len(plotted)
         if plotted:
-            groups.append({"name": f"{ds.meta.get('title')} · {_label_name(ds.primary)}", "rows": plotted,
-                           "note": f"{hidden} more labels, with less expression, are in the table" if hidden else ""})
+            q = [("gene", k) for k in keys[:1]] + [("gene2", k) for k in keys[1:2] if feats.get(k)]
+            groups.append({"name": "", "rows": plotted, "ds": ds, "label_set": _label_name(ds.primary),
+                           "note": f"{hidden} more, with less expression, in the table" if hidden else "",
+                           "explore": reverse("cellportal:explorer", args=[ds.id, ds.version]) + "?" + urlencode(q)})
         for r in rows:
             vals = []
             for k in keys:
@@ -313,8 +321,12 @@ def _atlas(keys, labels):
         per_ds.append({"ds": ds, "features": feats, "rows": rows, "gi": gi})
     if not per_ds:
         return None, [], [], []
-    plot = svg.dotplot(groups, labels, lambda g, r, c: cells.get((g, r, c)), "Expression across datasets") if groups else ""
-    return mark_safe(plot), table, per_ds, faint
+    vmax = svg.nice_max(max((v[0] for v in cells.values() if v), default=0))
+    for gi, g in enumerate(groups):  # one plot per dataset, side by side, all on the same scale
+        g["svg"] = mark_safe(svg.dotplot([{"name": "", "rows": g["rows"]}], labels, lambda _g, r, c, gi=gi: cells.get((gi, r, c)),
+                                         f"{labels[0]} in {g['ds'].meta.get('title')}", vmax=vmax, legend=False))
+    plots = {"panels": groups, "legend": mark_safe(svg.dot_legend(vmax)) if groups else ""}
+    return plots, table, per_ds, faint
 
 
 def _top_labels(table, key, n=6):

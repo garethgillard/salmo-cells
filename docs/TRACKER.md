@@ -11,7 +11,9 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   Visium HD sections are at version 2 (SALMOCODE's, 23 cell types) and the head kidney nuclei at version 2 (#48);
   their version 1 stays published beside them. The liver's release was corrected in place (its reference, in the
   manifest: the cells' data are unchanged, checked against the demo's copy).
-- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp): see "The audit" below for what it runs.
+- The NREC demo (https://158-39-75-9.sslip.io/cells/, beside salmo-snp) runs portal version 0.5.3 with this data
+  root, deployed on 2026-11-21 at G's word after the audit and the design pass: ten dataset versions, about 4.3 GB of
+  data (6 GB of the disk left), salmo-cells using about 100 MB of memory; salmo-snp unchanged.
 - Next:
   - G and the SALMOCODE project confirm the sections' description (stage, licence, contact) and cell type names
     (DECISIONS #44), and export the manual annotations from Loupe (one CSV per section);
@@ -48,6 +50,15 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   counted on Ensembl 104 (ICSASG_v2), not Ssal_v3.1, and 42% of its genes do not join the gene pages (#47).
 - [x] The atlas pages show only certain mappings (#46). Atlas 0.3.
 - [x] A 404 page with the navigation; a favicon; tests: 23 for celldata (5 new), 19 for the portal (2 new).
+- [x] The design pass (G: minimal, the data first, sleek), checked at 1440, 1280, 768 and 375 px with the longest
+  titles and the largest label sets:
+  - one blue (buttons used Bootstrap's own), reserved for actions and data: the explorer's switches are ink;
+  - a gene across the datasets is one small dot plot per dataset, side by side on one scale, instead of one long
+    column; marker tables show the gene's known name, the two shares as bars, and p-values that read;
+  - dataset thumbnails show what the explorer opens on (three cell types in colour);
+  - the home page's four figure tiles became one line; chips, tables, cards and folds share one radius and hairline;
+  - the explorer's plot fills the screen under a navigation bar that stays in reach; names on the plot stay readable
+    over dense points; a split view names every cell type when it has two panels.
 
 ## P7: design (2026-11-18, overnight; G: fewer words, obvious buttons, icons, polished)
 - [x] Persona walk-throughs (a newcomer from salmobase, a fish immunologist with a gene, a bioinformatician after the

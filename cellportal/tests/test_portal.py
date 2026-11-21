@@ -56,8 +56,9 @@ def test_gene_search(client):
 def test_gene_page_with_its_copy(client):
     html = page(client, "/cells/genes/100/")
     assert 'href="/cells/genes/200/"' in html and "AORe" in html  # the Ss4R copy, LOC200
-    assert html.count("<svg") >= 3  # the dot plot, and a copy-against-copy scatter per dataset
-    assert "Test export · cell types" in html and "Test sections" in html
+    # one small dot plot per dataset on a shared scale, their legend once, and a copy-against-copy scatter each
+    assert html.count('class="sc-multiple"') == 2 and html.count("share of cells expressing") == 1
+    assert "Test export</a></h3>" in html and "Test sections" in html
     part = page(client, "/cells/genes/100/in/test-export/1/")
     assert "By timepoint" in part and "T8FW" in part and "Pseudobulk by sample" in part
     part = page(client, "/cells/genes/100/in/test-sections/1/?condition=region")
@@ -182,15 +183,16 @@ def test_home_examples_and_thumbnails(client, monkeypatch):
     html = page(client, "/cells/")
     assert 'href="/cells/explore/test-export/1/?gene=1001"' in html and "Unpublished" not in html
     # the featured project's block: its logo, its datasets, its own example, what is to come; its dataset comes first
-    block = html[html.index('class="sc-feature"'):html.index('class="sc-kpis"')]
+    block = html[html.index('class="sc-feature"'):html.index('sc-datasets-head')]
     assert "TESTPROJECT" in block and "/data/projects/test-project/logo.png" in block and "Its main dataset" in block
     assert f"/cells/explore/test-sections/1/?gene={ens(4)}" in block and "Explore the tissue sections" in block
     assert html.index("Test sections</a></h3>") < html.index("Test export</a></h3>")
     assert 'href="/cells/genes/100/"' in html
-    assert 'src="/cells/datasets/test-export/1/thumb.svg"' in html and "curated markers" in html
+    assert 'src="/cells/datasets/test-export/1/thumb.svg?v=' in html and "curated markers" in html
     r = client.get("/cells/datasets/test-export/1/thumb.svg")
     assert r.status_code == 200 and r["Content-Type"] == "image/svg+xml"
     assert r.content.decode().count("h0") == 240  # one dot per cell (under 2,500 cells: every one)
+    assert r.content.decode().count("<path") == 1  # three cell types or fewer: nothing to pick out, one colour
     r = client.get("/cells/datasets/test-sections/1/thumb.svg")  # a spatial dataset: its first section's tissue
     assert r.status_code == 302 and r["Location"].endswith("/spatial/head1/tissue_lowres_image.png")
 

@@ -30,18 +30,14 @@
       {% for e in p.examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}</div>{% endif %}
     {% for u in p.upcoming %}<p class="sc-feature-soon"><span class="sc-soon" title="{{ u.about }}">{% icon "datasets" %}{{ u.title }} <em>coming</em></span></p>{% endfor %}
   </div>
-  {% for d in p.datasets %}{% if forloop.first and d.spatial %}<a class="sc-feature-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' d.id d.version %}" alt=""></a>{% endif %}{% endfor %}
+  {% for d in p.datasets %}{% if forloop.first and d.spatial %}<a class="sc-feature-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' d.id d.version %}?v={{ portal_version }}" alt=""></a>{% endif %}{% endfor %}
 </section>
 {% endif %}{% endfor %}
 
-<div class="sc-kpis">
-  <a class="sc-kpi" href="#datasets">{% icon "datasets" %}<b>{{ datasets|length }}</b><span>datasets</span></a>
-  <a class="sc-kpi" href="#datasets">{% icon "explore" %}<b>{{ n_cells|floatformat:"0g" }}</b><span>cells and nuclei</span></a>
-  <a class="sc-kpi" href="{% url 'cellportal:celltypes' %}">{% icon "celltype" %}<b>{{ n_terms }}</b><span>cell types</span></a>
-  <a class="sc-kpi" href="{% url 'cellportal:markers' %}">{% icon "marker" %}<b>{{ n_markers }}</b><span>curated markers</span></a>
-</div>
-
-<h2 id="datasets" class="sc-h2">Datasets</h2>
+<div class="sc-section-head sc-datasets-head" id="datasets"><h2 class="sc-h2 m-0">Datasets <span class="sc-count">{{ datasets|length }}</span></h2>
+  <p class="sc-stats">{{ n_cells|floatformat:"0g" }} cells and nuclei ·
+    <a href="{% url 'cellportal:celltypes' %}">{{ n_terms }} cell types</a> ·
+    <a href="{% url 'cellportal:markers' %}">{{ n_markers }} curated markers</a></p></div>
 <div class="sc-cards">
   {% for d in datasets %}
   {% include "cellportal/_dataset_card.html" %}

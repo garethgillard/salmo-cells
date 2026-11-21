@@ -51,21 +51,50 @@ def colour_bar(x, y, width, vmax, title):
             f'<text x="{x + width}" y="{y + 28}" fill="{P.MUTED}" font-size="11" text-anchor="end">{vmax:g}</text>')
 
 
-def dotplot(groups, columns, cell, title, value_name="mean log-normalised expression"):
+DOT = 24  # a dot plot's row height and column width; its largest dot is 4 px smaller
+
+
+def dot_legend(vmax, value_name="mean log-normalised expression", width=440):
+    """A dot plot's legend on its own (for a page of small multiples that share one scale): the dots' sizes (share
+    of cells expressing) and the colour scale (0 to vmax)."""
+    return _svg(width, 46, _dot_legend(0, 12, width, vmax, value_name)[0], "Legend: dot size and colour")
+
+
+def _dot_legend(x, y, width, vmax, value_name):
+    """(svg, height): the size legend from x, the colour bar beside it, or under it when the width is short."""
+    rmax = DOT / 2 - 2
+    body = [f'<text x="{x}" y="{y}" fill="{P.INK_2}">share of cells expressing</text>']
+    cx = x + 4
+    for f in (0.1, 0.25, 0.5, 1.0):
+        rad = max(1.5, math.sqrt(f) * rmax)
+        body.append(f'<circle cx="{cx + rad:.1f}" cy="{y + 18}" r="{rad:.1f}" fill="{P.MUTED}"/>'
+                    f'<text x="{cx + 2 * rad + 4:.1f}" y="{y + 22}" fill="{P.MUTED}" font-size="11">{f:.0%}</text>')
+        cx += 2 * rad + 4 + _w(f"{f:.0%}", 11) + 12
+    lx = max(x + 220, x + width - 210)
+    if lx + 200 > x + width:  # no room beside: under the sizes
+        y += 44
+        lx = x
+    body.append(colour_bar(lx, y, 200, vmax, value_name))
+    return "".join(body), y + 34
+
+
+def dotplot(groups, columns, cell, title, value_name="mean log-normalised expression", vmax=None, legend=True):
     """Rows of labels (in groups: datasets or conditions) x columns (genes). cell(g, r, c) -> (mean, frac) or None.
 
     groups: [{"name": str, "rows": [{"label": str, "n": int}]}]; columns: [str]. Size = share of cells expressing
-    (area), colour = mean expression on the one-hue ramp, shared across the whole plot."""
-    size = 24
+    (area), colour = mean expression on the one-hue ramp, shared across the whole plot. Small multiples that share a
+    scale pass their common `vmax` and draw the legend once (`legend=False` here, dot_legend on the page)."""
+    size = DOT
     rmax = size / 2 - 2
-    vmax = 0.0
-    for gi, g in enumerate(groups):
-        for ri in range(len(g["rows"])):
-            for ci in range(len(columns)):
-                v = cell(gi, ri, ci)
-                if v and v[0]:
-                    vmax = max(vmax, v[0])
-    vmax = nice_max(vmax)
+    if vmax is None:
+        vmax = 0.0
+        for gi, g in enumerate(groups):
+            for ri in range(len(g["rows"])):
+                for ci in range(len(columns)):
+                    v = cell(gi, ri, ci)
+                    if v and v[0]:
+                        vmax = max(vmax, v[0])
+        vmax = nice_max(vmax)
     label_w = min(320, max([_w(r["label"]) for g in groups for r in g["rows"]] + [64]) + 16)
     col_w = [max(size + 8, _w(c, 13.5) + 18) for c in columns]  # headers are bold
     n_w = 70
@@ -104,22 +133,12 @@ def dotplot(groups, columns, cell, title, value_name="mean log-normalised expres
                             f'{dot}</g>')
             y += size
         y += 6
+    if not legend:
+        return _svg(width, y, "".join(body), title)
     # legend: size (share expressing) and colour (mean)
-    y += 12
-    body.append(f'<text x="0" y="{y}" fill="{P.INK_2}">share of cells expressing</text>')
-    cx = 4
-    for f in (0.1, 0.25, 0.5, 1.0):
-        rad = max(1.5, math.sqrt(f) * rmax)
-        body.append(f'<circle cx="{cx + rad:.1f}" cy="{y + 18}" r="{rad:.1f}" fill="{P.MUTED}"/>'
-                    f'<text x="{cx + 2 * rad + 4:.1f}" y="{y + 22}" fill="{P.MUTED}" font-size="11">{f:.0%}</text>')
-        cx += 2 * rad + 4 + _w(f"{f:.0%}", 11) + 12
-    lx = max(220, width - 230)
-    if lx < 200 + 10:
-        y += 44
-        lx = 0
-    body.append(colour_bar(lx, y, 200, vmax, value_name))
-    height = y + 40
-    return _svg(max(width, lx + 210), height, "".join(body), title)
+    leg, bottom = _dot_legend(0, y + 12, max(width, 430), vmax, value_name)
+    body.append(leg)
+    return _svg(max(width, 430), bottom + 6, "".join(body), title)
 
 
 def strip(rows, levels, colours, value, title, xlabel="log2(CPM + 1)"):
@@ -203,9 +222,11 @@ def pair_scatter(points, xname, yname, title, n_labels=3):
     return _svg(ox + size + 16, oy + pad_b + 4, "".join(body), title)
 
 
-def thumbnail(points, width=320, height=180, colour=None):
-    """A dataset's embedding as a small picture for its card: each cell a dot in one colour, in a single path (a
-    zero-length line with round caps per cell), scaled to fit with the aspect kept. Decorative: the card names it."""
+def thumbnail(points, width=320, height=180, picked=()):
+    """A dataset's embedding as a small picture for its card, as the explorer first shows it: each cell a dot (a
+    zero-length line with round caps, one path per colour), neutral but for the cells of the `picked` label codes,
+    which take the first categorical colours. points: (x, y) or (x, y, label code); without codes every cell is blue.
+    Scaled to fit with the aspect kept. Decorative: the card names it."""
     if not points:
         return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" aria-hidden="true"></svg>'
     xs, ys = [p[0] for p in points], [p[1] for p in points]
@@ -214,8 +235,13 @@ def thumbnail(points, width=320, height=180, colour=None):
     k = min((width - 2 * pad) / ((x1 - x0) or 1), (height - 2 * pad) / ((y1 - y0) or 1))
     ox = (width - k * (x1 - x0)) / 2
     oy = (height - k * (y1 - y0)) / 2
-    d = "".join(f"M{ox + k * (x - x0):.1f} {height - oy - k * (y - y0):.1f}h0" for x, y in points)
-    body = (f'<path d="{d}" fill="none" stroke="{colour or P.BLUE[500]}" stroke-opacity="0.55" '
-            f'stroke-width="2.4" stroke-linecap="round"/>')
+    coloured = len(points[0]) > 2 and picked
+    paths = {}  # colour -> its cells' path; the neutral cells first, so the picked ones lie on top
+    for pt in points:
+        col = P.CATEGORICAL[picked.index(pt[2])] if coloured and pt[2] in picked else P.NEUTRAL if coloured else P.BLUE[500]
+        paths.setdefault(col, []).append(f"M{ox + k * (pt[0] - x0):.1f} {height - oy - k * (pt[1] - y0):.1f}h0")
+    order = sorted(paths, key=lambda c: c != P.NEUTRAL)
+    body = "".join(f'<path d="{"".join(paths[c])}" fill="none" stroke="{c}" stroke-opacity="{0.9 if coloured else 0.55}" '
+                   f'stroke-width="2.4" stroke-linecap="round"/>' for c in order)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
             f'aria-hidden="true">{body}</svg>')

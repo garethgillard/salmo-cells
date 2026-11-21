@@ -8,8 +8,8 @@
       <strong>{{ ds.meta.title|short_title }}</strong>
       <a class="sc-iconlink" href="{{ config.dataset.page }}" title="The dataset: samples, cell types, markers, downloads">{% icon "info" "The dataset's page" %}</a>
     </div>
-    <div class="sc-field position-relative sc-genebox"><label for="x-gene">{% icon "gene" %} Colour by a gene</label>
-      <div class="sc-input-icon">{% icon "search" %}<input id="x-gene" class="form-control form-control-sm" autocomplete="off" placeholder="cd3e, hamp, LOC…, zebrafish name"></div>
+    <div class="sc-field position-relative sc-genebox"><label for="x-gene">{% icon "gene" %} Gene</label>
+      <div class="sc-input-icon">{% icon "search" %}<input id="x-gene" class="form-control form-control-sm" autocomplete="off" placeholder="Colour by a gene: cd3e, hamp, LOC…"></div>
       <ul id="x-gene-list" class="sc-suggest" role="listbox"></ul></div>
     <label class="sc-field">{% icon "explore" %} Colour by <select id="x-colour" class="form-select form-select-sm"></select></label>
     <label class="sc-field">{% icon "split" %} Split by <select id="x-split" class="form-select form-select-sm"></select></label>
