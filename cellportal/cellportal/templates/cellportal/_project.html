@@ -1,0 +1,13 @@
+{% load cells %}{# A project's banner: its logo, what it is, and what is still to come. `here`: the dataset whose page this is. #}
+<aside class="sc-project" aria-label="{{ p.name }}">
+  {% if p.logo_url %}<a class="sc-project-logo" href="{% url 'cellportal:project' p.id %}"><img src="{{ p.logo_url }}" alt="{{ p.name }}"></a>{% endif %}
+  <div class="sc-project-body">
+    <p class="sc-project-name"><a href="{% url 'cellportal:project' p.id %}">{{ p.name }}</a>{% if p.title %} <span>{{ p.title }}</span>{% endif %}</p>
+    <p class="sc-project-about">{% if here %}{{ p.summary }}{% else %}{{ p.about|default:p.summary }}{% endif %}</p>
+    <p class="sc-project-links">
+      {% for d in p.datasets %}{% if d.id != here.id %}<a class="sc-try-chip" href="{% url 'cellportal:dataset' d.id d.version %}">{% if d.spatial %}{% icon "tissue" %}{% else %}{% icon "explore" %}{% endif %}{{ d.meta.title|short_title }}</a>{% endif %}{% endfor %}
+      {% for u in p.upcoming %}<span class="sc-soon" title="{{ u.about }}">{% icon "datasets" %}{{ u.title }} <em>coming</em></span>{% endfor %}
+      {% if here %}<a class="sc-project-more" href="{% url 'cellportal:project' p.id %}">About the project {% icon "chevron" %}</a>{% endif %}
+    </p>
+  </div>
+</aside>

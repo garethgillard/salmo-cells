@@ -53,3 +53,22 @@ def short_title(title):
             t = t[len(prefix):]
             return t[:1].upper() + t[1:]
     return t
+
+
+@register.filter
+def shown(ds, key):
+    """A dataset's values for a descriptive field, without the ones still to confirm."""
+    return ds.shown(key)
+
+
+@register.filter
+def technology(text):
+    """A technology without its bracketed detail: '10x Genomics Visium HD 3' v1 (Space Ranger 4.0.1, ...)' -> the part before."""
+    return str(text or "").split(" (")[0]
+
+
+@register.filter
+def singular(name):
+    """'cell types' -> 'cell type', 'authors' clusters' -> 'authors' cluster' (for 'each ...')."""
+    name = str(name)
+    return name[:-1] if name.endswith("s") else name

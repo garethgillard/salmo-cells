@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 
 from . import __version__, atlas_edit, data, palette, svg
+from .templatetags import cells as cells_tags
 
 
 def _ds(id, version=None):
@@ -26,7 +27,9 @@ def _label_name(name):
             "cell_type": "cell types"}.get(name, name.replace("_", " "))
 
 
-NAV = [("datasets", "/datasets/"), ("datasets", "/explore/"), ("celltypes", "/celltypes/"), ("markers", "/markers/"),
+UNNAMED = re.compile(r"unassigned|doublet|unknown|low quality|not annotated", re.I)  # labels that are not a cell type
+
+NAV = [("datasets", "/datasets/"), ("datasets", "/explore/"), ("datasets", "/projects/"), ("celltypes", "/celltypes/"), ("markers", "/markers/"),
        ("genes", "/genes/"), ("about", "/about/")]
 
 
@@ -38,7 +41,9 @@ def _common(request):
 
 # The home page's examples: a gene in a dataset that shows a result at once (G, 2026-11-18: show off the explorer).
 # Each is (title, what it shows, dataset, explorer query), or (title, what it shows, None, gene key) for a gene's page
-# across the datasets; a dataset that is not published drops its example.
+# across the datasets; a dataset that is not published drops its example. A featured project's examples go in its
+# block.
+HD = "sections-visiumhd-2025"
 EXAMPLES = [
     ("T cells in five tissues", "cd3e across the datasets, beside its Ss4R copy", None, "100136516"),
     ("Interrenal cells", "cyp11c1, the cortisol enzyme, marks them in the head kidney", "headkidney-nuclei-andresen2024",
@@ -49,27 +54,52 @@ EXAMPLES = [
      {"gene": "100195820", "split": "treatment"}),
     ("Gill ionocytes", "NKCC1 (slc12a2) through smoltification", "gill-smolt-west2021", {"gene": "100136908", "split": "timepoint"}),
     ("NK-like cells", "perforin (prf1.3) in the spleen", "spleen-aeromonas-sun2024", {"gene": "106600810"}),
-    ("Brain on the tissue", "a head section's cells on its H&E image, by atlas lineage", "sections-visiumhd-2025",
-     {"emb": "spatial", "section": "head2", "colour": "atlas_lineage",
-      "hl": ["neural cell", "muscle cell", "connective tissue cell"]}),
+    ("The brain's cells", "neurons, radial glia and myelinating glia in a head section", HD,
+     {"section": "head2", "hl": ["Neurons", "Radial glia", "Myelinating glia"]}),
+    ("The heart", "cmlc1, a cardiac myosin light chain, where the heart is", HD, {"gene": "100196435"}),
+    ("Cartilage", "collagen II (col2a1) in the skull's cartilages and the notochord's sheath", HD, {"gene": "100286410"}),
+    ("Pigment", "pmel in the skin and around the eye", HD, {"gene": "106583277", "section": "head1"}),
+    ("Around the yolk", "apolipoprotein A-I in the yolk syncytial layer", HD, {"gene": "100196111"}),
 ]
+
+
+def _project(p, datasets):
+    """A project with its published datasets."""
+    return {**p, "datasets": [d for d in datasets if d.meta.get("project") == p["id"]]} if p else None
+
+
+def _summary(ds):
+    """A dataset in a sentence: its yaml's `summary`, else its description's first sentence."""
+    text = ds.meta.get("summary") or (ds.meta.get("description") or "")
+    return text if ds.meta.get("summary") else re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+
+
+def project_page(request, id):
+    p = _project(data.project(id), data.datasets())
+    if not p:
+        raise Http404("no such project")
+    return render(request, "cellportal/project.html", {**_common(request), "p": p})
 
 
 def home(request):
     ds = data.datasets()
     have = {d.id: d for d in ds}
+    featured = [_project(p, ds) for p in data.projects() if p.get("featured")]
+    theirs = {d.id: p for p in featured for d in p["datasets"]}
     examples = []
     for title, what, dsid, q in EXAMPLES:
         if dsid is None:
             examples.append({"title": title, "what": what, "icon": "gene", "url": reverse("cellportal:gene", args=[q])})
         elif dsid in have:
             d = have[dsid]
-            examples.append({"title": title, "what": what, "icon": "explore",
-                             "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q, doseq=True)})
+            e = {"title": title, "what": what, "icon": "tissue" if d.spatial else "explore",
+                 "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q, doseq=True)}
+            (theirs[dsid].setdefault("examples", []) if dsid in theirs else examples).append(e)
     terms = data.terms()
     return render(request, "cellportal/home.html", {
         **_common(request), "datasets": ds, "n_cells": sum(d.manifest["counts"]["cells"] for d in ds),
         "n_terms": len(terms), "n_markers": len(data.curated_marker_table()), "examples": examples,
+        "featured": featured,
         "tissues": sorted({t for d in ds for t in d.meta.get("tissue") or []}),
         "genes": (data.catalog().get("genes") or [{}])[-1].get("version")})
 
@@ -125,10 +155,19 @@ def dataset_page(request, id, version=None):
                 cells.append({"share": share, "fill": fill, "ink": palette.text_on(fill), "n": comp.get((s, lab), 0),
                               "pct": f"{share * 100:.1f}%" if share else ""})
             comp_rows.append({"label": lab, "n": n, "cells": cells, "term": terms.get(lab)})
-    first = next(iter(ds.label_sets.get(ls, {})), None) if ls else None
+    first = request.GET.get("label") if request.GET.get("label") in ds.label_sets.get(ls or "", {}) else \
+        next(iter(ds.label_sets.get(ls, {})), None) if ls else None
     explore = reverse("cellportal:explorer", args=[ds.id, ds.version])
-    beside = f"&beside={ds.manifest['embeddings'][0]}" if ds.manifest["embeddings"] else ""
-    sections = [{"name": s, "cells": v["cells"], "explore": f"{explore}?emb=spatial&section={s}{beside}",
+    # the cell types, largest first, each opening the explorer with its cells picked out
+    total = ds.manifest["counts"]["cells"] or 1
+    sizes = sorted(((lab, n) for lab, n in ds.label_sets.get(ls, {}).items() if n),
+                   key=lambda x: (bool(UNNAMED.search(x[0])), -x[1])) if ls else []  # Unassigned and Doublets last
+    biggest = sizes[0][1] if sizes else 1
+    celltypes = [{"label": lab, "n": n, "pct": f"{100 * n / total:.1f}%", "width": max(1.5, round(100 * n / biggest, 1)),
+                  "explore": explore + "?" + urlencode(([("colour", ls)] if ls != ds.primary else []) + [("hl", lab)])}
+                 for lab, n in sizes]
+    unconfirmed = [k for k in ("stage", "licence", "contact", "tissue") if ds.meta.get(k) and not ds.shown(k)]
+    sections = [{"name": s, "cells": v["cells"], "explore": f"{explore}?section={s}",
                  "thumb": ds.url + (v["image"].get("small") or v["image"]["file"]) if v.get("image") else None}
                 for s, v in ((ds.manifest.get("spatial") or {}).get("sections") or {}).items()]
     return render(request, "cellportal/dataset.html", {
@@ -137,7 +176,9 @@ def dataset_page(request, id, version=None):
         "composition": comp_rows, "versions": data.versions(ds.id), "downloads": data.downloads(ds),
         "markers": data.markers(ds, ls, first) if first else [], "marker_label": first,
         "marker_labels": list(ds.label_sets.get(ls, {}).items()) if ls else [],
-        "explore_url": explore, "sections": sections, "mapped": bool(terms),
+        "explore_url": explore, "sections": sections, "mapped": bool(terms), "celltypes": celltypes,
+        "project": _project(ds.project, data.datasets()), "summary": _summary(ds), "unconfirmed": unconfirmed,
+        "open_markers": "label" in request.GET,
     })
 
 
@@ -177,20 +218,22 @@ def explorer(request, id, version=None):
     if sections:
         columns.append({"name": "section", "kind": "section", "title": "section", "categories": sections})
     facets = ds.manifest.get("embedding_facets") or {}
-    embeddings = [{"name": e, "path": f"obsm/X_{e}", "title": e.upper() + (" (each section its own)" if facets.get(e) else ""),
+    embeddings = [{"name": e, "path": f"obsm/X_{e}", "short": e.upper() if len(e) <= 5 else e.replace("_", " "),
+                   "title": e.upper() + (": each section has its own" if facets.get(e) else ""),
                    "facet": facets.get(e)} for e in ds.manifest["embeddings"]]
-    if sections:
+    if sections:  # the tissue first: a spatial dataset opens on it
         # micrometres per coordinate unit, so that every section is drawn at the same scale (and with a scale bar)
         um = {s: v.get("microns_per_unit") for s, v in secs.items()}
-        embeddings.append({"name": "spatial", "path": "obsm/spatial", "title": "on the tissue", "flip_y": True,
-                           "facet": "section", "scale": um if all(um.values()) else None})
+        embeddings.insert(0, {"name": "spatial", "path": "obsm/spatial", "short": "Tissue", "title": "The cells on the tissue",
+                              "flip_y": True, "facet": "section", "scale": um if all(um.values()) else None})
     spatial = {s: {"um": v.get("microns_per_unit"), "image": _tissue_image(ds, v.get("image"))} for s, v in secs.items()}
     try:
         image = min(1.0, max(0.0, float(request.GET["img"]) / 100)) if "img" in request.GET else None
     except ValueError:
         image = None
     initial = {"colour": request.GET.get("colour") or "", "split": request.GET.get("split") or "",
-               "embedding": request.GET.get("emb") or "", "highlight": request.GET.getlist("hl"),
+               "embedding": request.GET.get("emb") or "",
+               "highlight": [h for h in request.GET.getlist("hl") if h] if "hl" in request.GET else None,
                "beside": request.GET.get("beside") or "", "section": request.GET.get("section") or "", "image": image}
     for slot in ("gene", "gene2"):
         key = request.GET.get(slot)
@@ -203,6 +246,7 @@ def explorer(request, id, version=None):
         "columns": columns, "embeddings": embeddings, "spatial": spatial,
         "numeric": [{"name": "n_counts", "title": "UMIs per cell"}, {"name": "n_genes", "title": "genes per cell"}],
         "palette": palette.for_js(), "initial": initial,
+        "icons": {n: cells_tags.icon(n) for n in ("tissue", "explore", "split")},
         "api": reverse("cellportal:api_dataset_genes", args=[ds.id, ds.version]),
         "api_markers": reverse("cellportal:api_label_markers", args=[ds.id, ds.version]),
         "gene_page": reverse("cellportal:gene", args=["KEY"]),
@@ -274,7 +318,7 @@ def _atlas(keys, labels):
 def _top_labels(table, key, n=6):
     """The labels that express the gene most, across datasets (mean log-normalised value, in 10% of cells or more),
     each with a link to it in the explorer; Doublets and Unassigned are left out."""
-    rows = [r for r in table if r["values"][0] and r["values"][0][1] >= 0.10 and r["label"] not in ("Doublets", "Unassigned")]
+    rows = [r for r in table if r["values"][0] and r["values"][0][1] >= 0.10 and not UNNAMED.search(r["label"])]
     rows.sort(key=lambda r: -r["values"][0][0])
     out = []
     for r in rows[:n]:
@@ -313,8 +357,7 @@ def gene_page(request, key):
             continue
         explore = reverse("cellportal:explorer", args=[p["ds"].id, p["ds"].version]) + f"?gene={key}" \
             + (f"&gene2={keys[1]}" if len(keys) > 1 and p["features"].get(keys[1]) else "")
-        on_tissue = (explore + "&emb=spatial" + (f"&beside={p['ds'].manifest['embeddings'][0]}" if p["ds"].manifest["embeddings"] else "")
-                     if (p["ds"].manifest.get("spatial") or {}).get("sections") else None)
+        on_tissue = bool((p["ds"].manifest.get("spatial") or {}).get("sections"))
         sections.append({"ds": p["ds"], "feature": p["features"][key], "explore": explore, "on_tissue": on_tissue,
                          "url": reverse("cellportal:gene_dataset", args=[key, p["ds"].id, p["ds"].version])})
     return render(request, "cellportal/gene.html", {
@@ -425,6 +468,11 @@ def data_file(request, path):
     resp = FileResponse(open(p, "rb"), content_type=ctype)
     resp["Cache-Control"] = "public, max-age=3600"
     return resp
+
+
+def not_found(request, exception=None):
+    """The 404 page, with the portal's navigation (cellsite/urls.py: handler404)."""
+    return render(request, "cellportal/404.html", _common(request), status=404)
 
 
 def about(request):

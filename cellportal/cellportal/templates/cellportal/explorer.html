@@ -13,14 +13,10 @@
       <ul id="x-gene-list" class="sc-suggest" role="listbox"></ul></div>
     <label class="sc-field">{% icon "explore" %} Colour by <select id="x-colour" class="form-select form-select-sm"></select></label>
     <label class="sc-field">{% icon "split" %} Split by <select id="x-split" class="form-select form-select-sm"></select></label>
-    <label class="sc-field">{% icon "datasets" %} Layout <select id="x-emb" class="form-select form-select-sm"></select></label>
-    <label class="sc-field" hidden>{% icon "tissue" %} Sections <select id="x-only" class="form-select form-select-sm"></select></label>
-    <label class="sc-field" hidden>{% icon "tissue" %} Tissue image <input id="x-image" type="range" min="0" max="100" step="5" class="form-range"></label>
     <div id="x-legend" class="sc-legend" aria-live="polite"></div>
     <div id="x-selection" class="sc-selection" aria-live="polite"></div>
     <details class="sc-field sc-moreopts"><summary>More options</summary>
-      <label class="sc-field mt-2">Beside it, linked <select id="x-emb2" class="form-select form-select-sm"></select></label>
-      <div class="sc-field position-relative"><label for="x-gene2">Compare with a second gene (its Ss4R copy, say)</label>
+      <div class="sc-field position-relative mt-2"><label for="x-gene2">Compare with a second gene (its Ss4R copy, say)</label>
         <input id="x-gene2" class="form-control form-control-sm" autocomplete="off" placeholder="a second gene">
         <ul id="x-gene2-list" class="sc-suggest" role="listbox"></ul></div>
       <div class="sc-field"><label for="x-set">Score a gene set</label>
@@ -28,9 +24,14 @@
         <button id="x-set-go" type="button" class="btn btn-sm btn-outline-primary mt-1">Score these genes</button>
         <p id="x-set-msg" class="sc-small mt-1 mb-0"></p></div>
       <label class="sc-field">Point size <input id="x-size" type="range" min="1" max="10" step="0.5" class="form-range"></label>
+      <label class="sc-field" hidden>Tissue image <input id="x-image" type="range" min="0" max="100" step="5" class="form-range"></label>
     </details>
   </aside>
   <section class="sc-main">
+    <div class="sc-topbar">
+      <div id="x-layouts" class="sc-seg" role="group" aria-label="Layout" hidden></div>
+      <div id="x-sections" class="sc-secs" role="group" aria-label="Sections" hidden></div>
+    </div>
     <div id="x-views" class="sc-views">
       {% for k in "01" %}<div class="sc-canvas-wrap sc-view"{% if k == "1" %} hidden{% endif %}>
         <canvas class="sc-under"></canvas><canvas class="sc-gl"></canvas>
@@ -41,6 +42,7 @@
     </div>
     <div class="sc-toolbar">
       <a id="x-share" class="btn btn-sm btn-outline-secondary sc-btn" href="#">{% icon "link" %} <span>Copy link</span></a>
+      <button id="x-png" type="button" class="btn btn-sm btn-outline-secondary sc-btn" title="Save this view as a PNG image">{% icon "download" %} Image</button>
       <span class="sc-small sc-muted" title="Scroll to zoom, drag to pan, shift-drag to select cells (double-click clears); a selection in one view shows in the other. On the tissue, zoom in to see each cell's outline.">{% icon "info" %} Scroll to zoom · drag to pan · shift-drag to select</span>
     </div>
     <div class="sc-field sc-violin-by" hidden><label>Violins by <select id="x-group" class="form-select form-select-sm d-inline-block w-auto"></select></label></div>

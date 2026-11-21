@@ -3,84 +3,101 @@
 {% block page %}
 <nav aria-label="breadcrumb"><ol class="breadcrumb sc-small"><li class="breadcrumb-item"><a href="{% url 'cellportal:home' %}#datasets">Datasets</a></li>
   <li class="breadcrumb-item active">{{ ds.id }}</li></ol></nav>
+{% if project %}{% include "cellportal/_project.html" with p=project here=ds %}{% endif %}
 <div class="sc-dhead">
   <a class="sc-dhead-pic" href="{{ explore_url }}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' ds.id ds.version %}" alt="" width="320" height="180"></a>
   <div class="sc-dhead-body">
     <h1 class="h3">{{ ds.meta.title|short_title }}
       {% if ds.meta.status == "provisional" %}<span class="badge sc-badge" title="Its description and cell types are still to be confirmed">provisional</span>{% endif %}</h1>
-    <p class="sc-chips">{% for t in ds.meta.tissue %}<span>{{ t }}</span>{% endfor %}{% for s in ds.meta.stage %}<span>{{ s }}</span>{% endfor %}{% for c in ds.conditions %}<span title="Condition">{{ c|cut:"_" }}</span>{% endfor %}</p>
-    <p class="sc-meta mb-2">{{ ds.manifest.counts.cells|floatformat:"0g" }} {{ ds.units }} · {{ ds.manifest.counts.samples }} sample{{ ds.manifest.counts.samples|pluralize }} · {{ ds.meta.technology }}</p>
+    <p class="sc-chips">{% for t in ds|shown:"tissue" %}<span>{{ t }}</span>{% endfor %}{% for s in ds|shown:"stage" %}<span>{{ s }}</span>{% endfor %}{% for c in ds.conditions %}<span title="Condition">{{ c|cut:"_" }}</span>{% endfor %}</p>
+    <p class="sc-meta mb-2">{{ ds.manifest.counts.cells|floatformat:"0g" }} {{ ds.units }} · {{ ds.manifest.counts.samples }} {% if sections %}section{% else %}sample{% endif %}{{ ds.manifest.counts.samples|pluralize }} · {{ ds.meta.technology|technology }}</p>
     <div class="sc-actions">
-      <a class="btn btn-primary sc-btn" href="{{ explore_url }}">{% icon "explore" %} Explore</a>
+      <a class="btn btn-primary btn-lg sc-btn" href="{{ explore_url }}">{% if sections %}{% icon "tissue" %} Explore the tissue{% else %}{% icon "explore" %} Explore the cells{% endif %}</a>
       {% for f in downloads %}{% if f.name|slice:"-5:" == ".h5ad" %}<a class="btn btn-outline-secondary sc-btn" href="{{ f.url }}" download title="AnnData: counts, labels, embeddings ({{ f.size|filesizeformat }})">{% icon "download" %} h5ad <span class="sc-muted">{{ f.size|filesizeformat }}</span></a>{% endif %}{% endfor %}
       {% if ds.meta.publication.doi %}<a class="btn btn-outline-secondary sc-btn" href="https://doi.org/{{ ds.meta.publication.doi }}" rel="noreferrer" title="doi:{{ ds.meta.publication.doi }}">{% icon "paper" %} Paper</a>{% endif %}
       {% if editing %}<a class="btn btn-outline-primary sc-btn" href="{% url 'cellportal:edit' ds.id ds.version %}">{% icon "edit" %} Edit the atlas mappings</a>{% endif %}
     </div>
   </div>
 </div>
-{% if ds.meta.description %}<p class="sc-lead-sm">{{ ds.meta.description }}</p>{% endif %}
+{% if summary %}<p class="sc-lead-sm">{{ summary }}</p>{% endif %}
+
 {% if sections %}
-<h2 class="h5">Sections</h2>
-<p class="sc-small">Each opens on its tissue image in the explorer, with its UMAP beside it.</p>
-<div class="sc-sections mb-4">{% for s in sections %}
-  <a class="sc-section-card" href="{{ s.explore }}">{% if s.thumb %}<img src="{{ s.thumb }}" alt="Section {{ s.name }}, its tissue image" loading="lazy">{% endif %}
+<h2 class="sc-h2">{% icon "tissue" %} Sections</h2>
+<div class="sc-sections mb-2">{% for s in sections %}
+  <a class="sc-section-card" href="{{ s.explore }}" title="Open {{ s.name }} on its tissue image">{% if s.thumb %}<img src="{{ s.thumb }}" alt="Section {{ s.name }}, its tissue image" loading="lazy">{% endif %}
     <span><strong>{{ s.name }}</strong> · {{ s.cells|floatformat:"0g" }} {{ ds.units }}</span></a>{% endfor %}
 </div>
 {% endif %}
 
-<div class="row g-4">
-  <div class="col-lg-5">
-    <h2 class="h5">About this dataset</h2>
-    <table class="table table-sm sc-table">
-      <tr><th scope="row">Technology</th><td>{{ ds.meta.technology }} ({{ ds.units }})</td></tr>
-      <tr><th scope="row">Tissue</th><td>{{ ds.meta.tissue|join:", " }}</td></tr>
-      <tr><th scope="row">Stage</th><td>{{ ds.meta.stage|join:", " }}</td></tr>
-      <tr><th scope="row">Cells</th><td>{{ ds.manifest.counts.cells|floatformat:"0g" }} in {{ ds.manifest.counts.samples }} samples</td></tr>
-      <tr><th scope="row">Reference</th><td>{{ ds.meta.reference.assembly }}, {{ ds.meta.reference.annotation }}</td></tr>
-      <tr><th scope="row">Genes</th><td>{{ ds.manifest.counts.features|floatformat:"0g" }} features;
-        {% widthratio ds.manifest.expressed_features_with_geneid 1 100 %}% of the expressed ones have an NCBI GeneID</td></tr>
-      {% if ds.meta.publication %}<tr><th scope="row">Publication</th><td>{{ ds.meta.publication.citation|default:"" }}
-        {% if ds.meta.publication.doi %}<a href="https://doi.org/{{ ds.meta.publication.doi }}" rel="noreferrer">doi:{{ ds.meta.publication.doi }}</a>{% endif %}</td></tr>{% endif %}
-      <tr><th scope="row">Licence</th><td>{{ ds.meta.licence }}</td></tr>
-      <tr><th scope="row">Contact</th><td>{{ ds.meta.contact }}</td></tr>
-      <tr><th scope="row">Version</th><td>{{ ds.version }}, built {{ ds.manifest.built }} with genes release {{ ds.manifest.genes }}
-        {% if versions|length > 1 %}· other versions: {% for v in versions %}{% if v != ds.version %}<a href="{% url 'cellportal:dataset' ds.id v %}">{{ v }}</a> {% endif %}{% endfor %}{% endif %}</td></tr>
-    </table>
-  </div>
-  <div class="col-lg-7">
-    <h2 class="h5">Samples</h2>
-    <div class="table-responsive"><table class="table table-sm sc-table sc-num">
-      <thead><tr><th scope="col">Sample</th>{% for c in ds.conditions %}<th scope="col">{{ c }}</th>{% endfor %}
-        <th scope="col">{{ ds.units|capfirst }}</th><th scope="col" title="10th, 50th and 90th percentiles">UMIs per {{ ds.unit }}</th>
-        <th scope="col" title="10th, 50th and 90th percentiles">Genes per {{ ds.unit }}</th></tr></thead>
-      <tbody>{% for s in design %}<tr><th scope="row">{{ s.sample }}</th>{% for v in s.conditions %}<td>{{ v|default:"–" }}</td>{% endfor %}
-        <td>{{ s.cells|floatformat:"0g" }}</td>
-        <td>{% if s.qc %}{{ s.qc.counts.1|floatformat:"0g" }} <span class="sc-muted">({{ s.qc.counts.0 }}–{{ s.qc.counts.2 }})</span>{% endif %}</td>
-        <td>{% if s.qc %}{{ s.qc.genes.1|floatformat:"0g" }} <span class="sc-muted">({{ s.qc.genes.0 }}–{{ s.qc.genes.2 }})</span>{% endif %}</td></tr>{% endfor %}</tbody>
-    </table></div>
-  </div>
-</div>
-
 {% if label_set %}
-<h2 class="h5 mt-4" id="composition">Composition: {{ label_set_name }}</h2>
-<p class="sc-small">Share of each sample's {{ ds.units }} in each label (darker = larger share).
-  {% if label_sets|length > 1 %}Label set: {% for k, name in label_sets %}{% if k == label_set %}<strong>{{ name }}</strong>{% else %}<a href="?labels={{ k }}#composition">{{ name }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}{% endif %}</p>
-<div class="table-responsive sc-scroll"><table class="table table-sm sc-heat">
-  <thead><tr><th scope="col">Label</th>{% if mapped %}<th scope="col">Atlas cell type</th>{% endif %}{% for s in samples %}<th scope="col">{{ s }}</th>{% endfor %}<th scope="col">All</th></tr></thead>
-  <tbody>{% for r in composition %}<tr><th scope="row">{{ r.label }}</th>
-    {% if mapped %}<td class="sc-small">{% if r.term %}<a href="{% url 'cellportal:celltype' r.term.0 %}">{{ r.term.1 }}</a>{% endif %}</td>{% endif %}
-    {% for c in r.cells %}<td style="background:{{ c.fill }};color:{{ c.ink }}" title="{{ r.label }}: {{ c.n }} {{ ds.units }}">{{ c.pct }}</td>{% endfor %}
-    <td class="sc-muted">{{ r.n|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
-</table></div>
+<h2 class="sc-h2" id="composition">{% icon "celltype" %} {{ label_set_name|capfirst }} <span class="sc-count">{{ celltypes|length }}</span></h2>
+{% if label_sets|length > 1 %}<p class="sc-small sc-switch">{% for k, name in label_sets %}{% if k == label_set %}<strong>{{ name }}</strong>{% else %}<a href="?labels={{ k }}#composition">{{ name }}</a>{% endif %}{% endfor %}</p>{% endif %}
+<ul class="sc-ctlist{% if celltypes|length > 12 %} sc-ctlist-long{% endif %}">{% for r in celltypes %}
+  <li><a href="{{ r.explore }}" title="{{ r.label }}: {{ r.n|floatformat:'0g' }} {{ ds.units }} ({{ r.pct }}). Open the explorer with them picked out.">
+    <span class="sc-ct-name">{{ r.label }}</span>
+    <span class="sc-ct-bar"><i style="width:{{ r.width }}%"></i></span>
+    <span class="sc-ct-n">{{ r.n|floatformat:"0g" }}</span></a></li>{% endfor %}
+</ul>
+{% if celltypes|length > 12 %}<p class="sc-small"><button type="button" class="btn btn-link btn-sm p-0" onclick="this.closest('p').previousElementSibling.classList.remove('sc-ctlist-long');this.remove()">Show all {{ celltypes|length }}</button></p>{% endif %}
 
-<h2 class="h5 mt-4" id="markers">Markers</h2>
-<div id="markers-panel">{% include "cellportal/_markers.html" %}</div>
+<details class="sc-fold" id="markers"{% if open_markers %} open{% endif %}>
+  <summary>{% icon "marker" %} Marker genes of each {{ label_set_name|singular }}</summary>
+  <div id="markers-panel">{% include "cellportal/_markers.html" %}</div>
+</details>
+<details class="sc-fold">
+  <summary>{% icon "split" %} Composition by {% if sections %}section{% else %}sample{% endif %}</summary>
+  <p class="sc-small">Share of each sample's {{ ds.units }} in each label (darker = larger share).</p>
+  <div class="table-responsive sc-scroll"><table class="table table-sm sc-heat">
+    <thead><tr><th scope="col">Label</th>{% if mapped %}<th scope="col">Atlas cell type</th>{% endif %}{% for s in samples %}<th scope="col">{{ s }}</th>{% endfor %}<th scope="col">All</th></tr></thead>
+    <tbody>{% for r in composition %}<tr><th scope="row">{{ r.label }}</th>
+      {% if mapped %}<td class="sc-small">{% if r.term %}<a href="{% url 'cellportal:celltype' r.term.0 %}">{{ r.term.1 }}</a>{% endif %}</td>{% endif %}
+      {% for c in r.cells %}<td style="background:{{ c.fill }};color:{{ c.ink }}" title="{{ r.label }}: {{ c.n }} {{ ds.units }}">{{ c.pct }}</td>{% endfor %}
+      <td class="sc-muted">{{ r.n|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
 {% endif %}
 
-<h2 class="h5 mt-4">{% icon "download" %} Downloads</h2>
-<ul class="sc-downloads">{% for f in downloads %}<li><a href="{{ f.url }}" download>{{ f.name }}</a> <span class="sc-muted">{{ f.size|filesizeformat }}</span></li>{% endfor %}
-  <li><a href="{{ ds.url }}SHA256SUMS">SHA256SUMS</a> <span class="sc-muted">checksums of every file</span></li></ul>
-<p class="sc-small">The h5ad holds raw counts (<code>layers["counts"]</code>), log-normalised values (<code>X</code>),
-  every cell's labels and the embeddings. Pseudobulk counts (per sample × label) are in <code>pseudobulk.parquet</code>,
-  with each group's cells and library size in <code>pseudobulk_groups.parquet</code>.</p>
+<details class="sc-fold">
+  <summary>{% icon "datasets" %} Samples and quality</summary>
+  <div class="table-responsive"><table class="table table-sm sc-table sc-num">
+    <thead><tr><th scope="col">Sample</th>{% for c in ds.conditions %}<th scope="col">{{ c }}</th>{% endfor %}
+      <th scope="col">{{ ds.units|capfirst }}</th><th scope="col" title="10th, 50th and 90th percentiles">UMIs per {{ ds.unit }}</th>
+      <th scope="col" title="10th, 50th and 90th percentiles">Genes per {{ ds.unit }}</th></tr></thead>
+    <tbody>{% for s in design %}<tr><th scope="row">{{ s.sample }}</th>{% for v in s.conditions %}<td>{{ v|default:"–" }}</td>{% endfor %}
+      <td>{{ s.cells|floatformat:"0g" }}</td>
+      <td>{% if s.qc %}{{ s.qc.counts.1|floatformat:"0g" }} <span class="sc-muted">({{ s.qc.counts.0 }}–{{ s.qc.counts.2 }})</span>{% endif %}</td>
+      <td>{% if s.qc %}{{ s.qc.genes.1|floatformat:"0g" }} <span class="sc-muted">({{ s.qc.genes.0 }}–{{ s.qc.genes.2 }})</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="sc-small sc-muted">Median, with the 10th and 90th percentiles.</p>
+</details>
+
+<details class="sc-fold">
+  <summary>{% icon "info" %} About the data</summary>
+  {% if ds.meta.description %}<p class="sc-prose">{{ ds.meta.description }}</p>{% endif %}
+  <table class="table table-sm sc-table sc-about">
+    <tr><th scope="row">Technology</th><td>{{ ds.meta.technology }}</td></tr>
+    {% if ds|shown:"tissue" %}<tr><th scope="row">Tissue</th><td>{{ ds|shown:"tissue"|join:", " }}</td></tr>{% endif %}
+    {% if ds|shown:"stage" %}<tr><th scope="row">Stage</th><td>{{ ds|shown:"stage"|join:", " }}</td></tr>{% endif %}
+    <tr><th scope="row">Reference</th><td>{{ ds.meta.reference.assembly }}, {{ ds.meta.reference.annotation }}</td></tr>
+    <tr><th scope="row">Genes</th><td>{{ ds.manifest.counts.features|floatformat:"0g" }} features;
+      {% widthratio ds.manifest.expressed_features_with_geneid 1 100 %}% of the expressed ones have an NCBI GeneID</td></tr>
+    {% if ds.meta.publication %}<tr><th scope="row">Publication</th><td>{{ ds.meta.publication.citation|default:"" }}
+      {% if ds.meta.publication.doi %}<a href="https://doi.org/{{ ds.meta.publication.doi }}" rel="noreferrer">doi:{{ ds.meta.publication.doi }}</a>{% endif %}</td></tr>{% endif %}
+    {% if ds.meta.raw_reads %}<tr><th scope="row">Raw reads</th><td>{{ ds.meta.raw_reads }}</td></tr>{% endif %}
+    {% if ds|shown:"licence" %}<tr><th scope="row">Licence</th><td>{{ ds.meta.licence }}</td></tr>{% endif %}
+    {% if ds|shown:"contact" %}<tr><th scope="row">Contact</th><td>{{ ds.meta.contact }}</td></tr>{% endif %}
+    <tr><th scope="row">Version</th><td>{{ ds.version }}, built {{ ds.manifest.built }} with genes release {{ ds.manifest.genes }}
+      {% if versions|length > 1 %}· other versions: {% for v in versions %}{% if v != ds.version %}<a href="{% url 'cellportal:dataset' ds.id v %}">{{ v }}</a> {% endif %}{% endfor %}{% endif %}</td></tr>
+  </table>
+  {% if unconfirmed %}<p class="sc-small sc-muted">Still to be confirmed: {{ unconfirmed|join:", " }}.</p>{% endif %}
+</details>
+
+<details class="sc-fold">
+  <summary>{% icon "download" %} Downloads</summary>
+  <ul class="sc-downloads">{% for f in downloads %}<li><a href="{{ f.url }}" download>{{ f.name }}</a> <span class="sc-muted">{{ f.size|filesizeformat }}</span></li>{% endfor %}
+    <li><a href="{{ ds.url }}SHA256SUMS">SHA256SUMS</a> <span class="sc-muted">checksums of every file</span></li></ul>
+  <p class="sc-small">The h5ad holds raw counts (<code>layers["counts"]</code>), log-normalised values (<code>X</code>),
+    every cell's labels and the embeddings. Pseudobulk counts (per sample × label) are in <code>pseudobulk.parquet</code>,
+    with each group's cells and library size in <code>pseudobulk_groups.parquet</code>.</p>
+</details>
 {% endblock page %}

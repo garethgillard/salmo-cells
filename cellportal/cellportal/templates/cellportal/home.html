@@ -15,6 +15,25 @@
   </div>{% endif %}
 </section>
 
+{% for p in featured %}{% if p.datasets %}
+<section class="sc-feature" aria-label="{{ p.name }}">
+  {% if p.logo_url %}<a class="sc-feature-logo" href="{% url 'cellportal:project' p.id %}"><img src="{{ p.logo_url }}" alt="{{ p.name }}"></a>{% endif %}
+  <div class="sc-feature-body">
+    <p class="sc-feature-kicker">Featured</p>
+    <h2><a href="{% url 'cellportal:project' p.id %}">{{ p.name }}</a></h2>
+    <p class="sc-feature-about">{{ p.summary }}</p>
+    <div class="sc-actions">
+      {% for d in p.datasets %}<a class="btn btn-primary btn-lg sc-btn" href="{% url 'cellportal:explorer' d.id d.version %}">{% if d.spatial %}{% icon "tissue" %} Explore the tissue sections{% else %}{% icon "explore" %} Explore {{ d.meta.title|short_title }}{% endif %}</a>{% endfor %}
+      <a class="btn btn-outline-secondary sc-btn" href="{% url 'cellportal:project' p.id %}">{% icon "info" %} About the project</a>
+    </div>
+    {% if p.examples %}<div class="sc-try sc-feature-try" aria-label="Examples"><span class="sc-try-h">Try</span>
+      {% for e in p.examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}</div>{% endif %}
+    {% for u in p.upcoming %}<p class="sc-feature-soon"><span class="sc-soon" title="{{ u.about }}">{% icon "datasets" %}{{ u.title }} <em>coming</em></span></p>{% endfor %}
+  </div>
+  {% for d in p.datasets %}{% if forloop.first and d.spatial %}<a class="sc-feature-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' d.id d.version %}" alt=""></a>{% endif %}{% endfor %}
+</section>
+{% endif %}{% endfor %}
+
 <div class="sc-kpis">
   <a class="sc-kpi" href="#datasets">{% icon "datasets" %}<b>{{ datasets|length }}</b><span>datasets</span></a>
   <a class="sc-kpi" href="#datasets">{% icon "explore" %}<b>{{ n_cells|floatformat:"0g" }}</b><span>cells and nuclei</span></a>
@@ -25,20 +44,7 @@
 <h2 id="datasets" class="sc-h2">Datasets</h2>
 <div class="sc-cards">
   {% for d in datasets %}
-  <article class="sc-dcard">
-    <a class="sc-dcard-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true">
-      <img src="{% url 'cellportal:thumb' d.id d.version %}" alt="" loading="lazy" width="320" height="180"></a>
-    <div class="sc-dcard-body">
-      <h3><a href="{% url 'cellportal:dataset' d.id d.version %}">{{ d.meta.title|short_title }}</a></h3>
-      <p class="sc-chips">{% for t in d.meta.tissue %}<span>{{ t }}</span>{% endfor %}{% for s in d.meta.stage %}<span>{{ s }}</span>{% endfor %}{% for c in d.conditions %}<span title="Condition">{{ c|cut:"_" }}</span>{% endfor %}</p>
-      <p class="sc-dcard-meta">{{ d.manifest.counts.cells|floatformat:"0g" }} {{ d.units }} · {{ d.manifest.counts.samples }} sample{{ d.manifest.counts.samples|pluralize }}{% if d.meta.status == "provisional" %} · <span title="Its description and cell types are still to be confirmed">provisional</span>{% endif %}</p>
-      <div class="sc-dcard-actions">
-        <a class="btn btn-primary btn-sm" href="{% url 'cellportal:explorer' d.id d.version %}">{% icon "explore" %} Explore</a>
-        <a class="btn btn-outline-secondary btn-sm" href="{% url 'cellportal:dataset' d.id d.version %}">{% icon "info" %} Details</a>
-        {% if d.meta.publication.doi %}<a class="sc-iconlink" href="https://doi.org/{{ d.meta.publication.doi }}" rel="noreferrer" title="The paper: doi:{{ d.meta.publication.doi }}">{% icon "paper" "The paper" %}</a>{% endif %}
-      </div>
-    </div>
-  </article>
+  {% include "cellportal/_dataset_card.html" %}
   {% empty %}
   <p>No datasets are published yet.</p>
   {% endfor %}

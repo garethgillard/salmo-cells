@@ -1,5 +1,6 @@
 {% extends "salmobase/base.html" %}{% load static cells %}
-{% block head %}<link href="{% static 'cellportal/style.css' %}?v={{ portal_version }}" rel="stylesheet">{% block page_head %}{% endblock page_head %}{% endblock head %}
+{% block head %}<link href="{% static 'cellportal/style.css' %}?v={{ portal_version }}" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a78d6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Ccircle cx='13.5' cy='10.5' r='3'/%3E%3Cpath d='M7.5 15.5h.01'/%3E%3C/svg%3E">{% block page_head %}{% endblock page_head %}{% endblock head %}
 {% block content %}
 <nav class="navbar navbar-expand navbar-light sc-nav" aria-label="salmo-cells">
   <div class="container-fluid">

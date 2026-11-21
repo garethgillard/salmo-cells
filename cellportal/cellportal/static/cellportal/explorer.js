@@ -9,7 +9,8 @@
 // Colour rules (palette.py): identity uses at most three categorical colours at once on a scatter, so a label set with
 // more categories draws every cell neutral, names the labels on the plot, and colours up to three chosen labels;
 // magnitude uses the one-hue ramp, with cells not expressing the gene in neutral, drawn underneath. Over a tissue
-// image the neutral cells are see-through, so the tissue shows.
+// image the neutral cells are not drawn, so the tissue shows (their outlines appear when zoomed in). A dataset opens
+// with its three largest cell types picked out, so the first view shows how the legend works.
 import { createScatterplot } from "./vendor/regl-scatterplot-1.16.0.min.js";
 import { openStore } from "./zarr.js";
 
@@ -18,8 +19,9 @@ const P = cfg.palette;
 const $ = (id) => document.getElementById(id);
 const el = {
   views: $("x-views"), tip: $("x-tip"), status: $("x-status"),
-  emb: $("x-emb"), emb2: $("x-emb2"), only: $("x-only"), image: $("x-image"), colour: $("x-colour"), split: $("x-split"),
+  layouts: $("x-layouts"), secs: $("x-sections"), image: $("x-image"), colour: $("x-colour"), split: $("x-split"),
   size: $("x-size"), legend: $("x-legend"), selection: $("x-selection"), violin: $("x-violin"), share: $("x-share"),
+  png: $("x-png"),
   gene: $("x-gene"), geneList: $("x-gene-list"), gene2: $("x-gene2"), gene2List: $("x-gene2-list"),
   set: $("x-set"), setGo: $("x-set-go"), setMsg: $("x-set-msg"), groupBy: $("x-group"),
 };
@@ -29,7 +31,7 @@ const spatial = cfg.spatial || {}; // section -> {um: micrometres per coordinate
 const sections = Object.keys(spatial);
 const hasImages = sections.some((s) => spatial[s].image);
 const OUTLINE_PX = 7; // outlines are drawn, instead of points, once a 10 µm cell is this many pixels across
-const NEUTRAL_OVER_IMAGE = 0.12; // the neutral cells' opacity over a tissue image
+const UNNAMED = /unassigned|doublet|unknown|low quality|not annotated/i; // labels that are not a cell type
 
 const state = {
   emb: cfg.initial.embedding || cfg.embeddings[0]?.name,
@@ -38,7 +40,8 @@ const state = {
   image: cfg.initial.image ?? 0.6,
   colour: cfg.initial.colour || "",
   split: cfg.initial.split || "",
-  highlight: [...(cfg.initial.highlight || [])],
+  highlight: [...(cfg.initial.highlight || [])], // null from the server: none asked for, so the default ones
+  defaultHl: null,
   gene: cfg.initial.gene, gene2: cfg.initial.gene2, set: null,
   groupBy: cfg.primary,
   selected: [], hover: -1,
@@ -83,16 +86,18 @@ const rgba = (h, a) => `rgba(${hex(h).join(",")},${a})`;
 const RAMP64 = Array.from({ length: 64 }, (_, i) => (i === 0 ? P.neutral : rampColour((i - 1) / 62)));
 
 // Data ---------------------------------------------------------------------------------------------------------------
-async function loadColumn(name) {
-  if (!obs[name]) {
+const loading = {};
+function loadColumn(name) { // one fetch per column, however many ask for it at once
+  loading[name] ||= (async () => {
     const c = columns[name];
     if (c?.from) { // an atlas column: the label set's labels mapped to atlas terms (or their lineages)
       const src = await loadColumn(c.from);
       const to = src.categories.map((lab) => c.categories.indexOf(c.map[lab] ?? ""));
       obs[name] = { categories: c.categories, codes: Int32Array.from(src.codes, (k) => (k >= 0 ? to[k] : -1)) };
     } else obs[name] = await store.obsColumn(name);
-  }
-  return obs[name];
+    return obs[name];
+  })();
+  return loading[name];
 }
 async function loadNumeric(name) {
   if (!numeric[name]) numeric[name] = Float32Array.from((await store.obsColumn(name)).values, Number);
@@ -191,6 +196,14 @@ async function colouring() {
   return categorical(col, await loadColumn(col));
 }
 
+function defaultHighlight(col) { // the three largest cell types of the primary label set
+  const counts = new Int32Array(col.categories.length);
+  for (let i = 0; i < N; i++) if (col.codes[i] >= 0) counts[col.codes[i]]++;
+  if (col.categories.length <= P.scatter_max) return [];
+  return col.categories.map((c, j) => [c, counts[j]]).filter(([c]) => !UNNAMED.test(c))
+    .sort((a, b) => b[1] - a[1]).slice(0, P.scatter_max).map(([c]) => c);
+}
+
 function categorical(name, col) {
   const k = col.categories.length;
   const counts = new Int32Array(k);
@@ -258,11 +271,13 @@ function colourIndex() {
   return drawn.idx;
 }
 
-// A view's point colours: the neutral ones see-through over a tissue image
-function pointColours(v) {
-  if (!(v.layout?.spatial && hasImages && state.image > 0)) return drawn.colours;
-  const [r, g, b] = hex(P.neutral).map((x) => x / 255);
-  return drawn.colours.map((c) => (c === P.neutral ? [r, g, b, NEUTRAL_OVER_IMAGE] : c));
+// A view's points: over a tissue image the neutral ones are not drawn, so the tissue shows (they still answer the
+// mouse); where the cells' outlines are drawn, no point is. Opacity goes by the colour's value: one entry per colour.
+const overImage = (v) => Boolean(v.layout?.spatial && hasImages && state.image > 0);
+function pointStyle(v) {
+  const by = drawn.kind === "continuous" ? "valueB" : "valueA";
+  const opacity = v.outlined ? drawn.colours.map(() => 0) : drawn.colours.map((c) => (overImage(v) && c === P.neutral ? 0 : 1));
+  return { pointColor: drawn.colours, opacityBy: by, opacity };
 }
 
 // Drawing ------------------------------------------------------------------------------------------------------------
@@ -341,7 +356,7 @@ async function drawView(v) {
   if (!v.scatter) initScatter(v);
   const isCat = drawn.kind !== "continuous", L = v.layout;
   const pts = { x: L.x, y: L.y, z: isCat ? drawn.z : new Float32Array(N), w: isCat ? new Float32Array(N) : drawn.w };
-  v.scatter.set({ aspectRatio: L.aspect, colorBy: isCat ? "valueA" : "valueB", pointColor: pointColours(v),
+  v.scatter.set({ aspectRatio: L.aspect, colorBy: isCat ? "valueA" : "valueB", ...pointStyle(v),
                   pointSize: Number(el.size.value) });
   await v.scatter.draw(pts, { zDataType: "categorical", wDataType: "continuous", spatialIndex: v.spatialIndex || undefined });
   v.spatialIndex = v.scatter.get("spatialIndex");
@@ -504,7 +519,7 @@ function drawUnder(v) {
 function setOutlined(v, on) {
   if (v.outlined === on || !v.scatter) return;
   v.outlined = on;
-  v.scatter.set({ opacity: [on ? 0 : 1] }); // an array: regl-scatterplot takes 0 only in one
+  v.scatter.set(pointStyle(v));
 }
 
 function drawOutlines(ctx, v, p, A, rect) { // true once drawn (the outlines are loaded)
@@ -558,9 +573,9 @@ function legend() {
   if (d.kind === "categorical") {
     const title = columns[d.name]?.title || d.name;
     if (d.mode === "highlight") {
-      html += `<p class="sc-small mb-1"><strong>${esc(title)}</strong>: click up to ${P.scatter_max} to colour them
-        ${d.highlighted.length ? `· <a href="#" data-clear>clear</a>` : ""}</p>`;
-    } else html += `<p class="sc-small mb-1"><strong>${esc(title)}</strong></p>`;
+      html += `<p class="sc-legend-h"><strong>${esc(title)}</strong> <span class="sc-muted">click to colour, up to ${P.scatter_max}</span>
+        ${d.highlighted.length ? `<a href="#" data-clear>clear</a>` : ""}</p>`;
+    } else html += `<p class="sc-legend-h"><strong>${esc(title)}</strong></p>`;
     html += `<ul class="sc-legend-list">`;
     d.col.categories.forEach((cat, j) => {
       let colour = P.neutral, on = false;
@@ -791,11 +806,18 @@ function options(select, items, value) {
 }
 
 function syncControls() {
-  const layouts = cfg.embeddings.map((e) => [e.name, e.title]);
-  options(el.emb, layouts, state.emb);
-  options(el.emb2, [["", "nothing"]].concat(layouts), state.emb2);
-  el.only.closest(".sc-field").hidden = sections.length < 2;
-  options(el.only, [["", "all sections"]].concat(sections.map((s) => [s, s])), state.only);
+  // the layouts as buttons (when there is more than one), with "side by side" for two of them, linked
+  const embs = cfg.embeddings;
+  el.layouts.hidden = embs.length < 2;
+  el.layouts.innerHTML = embs.map((e) => `<button type="button" class="${e.name === state.emb ? "on" : ""}" data-emb="${esc(e.name)}"
+    title="${esc(e.title)}">${cfg.icons[e.name === "spatial" ? "tissue" : "explore"]}${esc(e.short)}</button>`).join("") +
+    `<button type="button" class="sc-seg-side${state.emb2 ? " on" : ""}" data-beside aria-pressed="${Boolean(state.emb2)}"
+      title="Two layouts side by side: a cell picked in one shows in the other">${cfg.icons.split}Side by side</button>`;
+  // the sections as pictures: one of them, or all
+  el.secs.hidden = sections.length < 2;
+  el.secs.innerHTML = `<button type="button" class="${state.only ? "" : "on"}" data-sec="">All</button>` + sections.map((s) =>
+    `<button type="button" class="${state.only === s ? "on" : ""}" data-sec="${esc(s)}" title="Only ${esc(s)}">${
+      spatial[s].image?.small ? `<img src="${esc(spatial[s].image.small)}" alt="">` : ""}${esc(s)}</button>`).join("");
   const colourItems = cfg.columns.map((c) => [c.name, c.title]).concat(cfg.numeric.map((m) => [m.name, m.title]));
   if (state.gene) colourItems.push(["gene", `gene: ${nm(state.gene)}`]);
   if (state.gene && state.gene2) colourItems.push(["pair", `both genes: ${nm(state.gene)}, ${nm(state.gene2)}`]);
@@ -803,8 +825,8 @@ function syncControls() {
   options(el.colour, colourItems, state.colour);
   const e = cfg.embeddings.find((x) => x.name === state.emb);
   const splitItems = [["", "no split"]].concat(cfg.columns.filter((c) => c.kind !== "label").map((c) => [c.name, c.title]));
-  options(el.split, e?.facet ? [[e.facet, `${e.facet} (always, for this layout)`]] : splitItems, e?.facet || state.split);
-  el.split.disabled = Boolean(e?.facet);
+  options(el.split, splitItems, state.split);
+  el.split.closest(".sc-field").hidden = Boolean(e?.facet) || splitItems.length < 2; // a layout drawn section by section
   options(el.groupBy, cfg.columns.filter((c) => c.kind === "label" || c.kind === "condition").map((c) => [c.name, c.title]), state.groupBy);
   el.image.value = Math.round(100 * state.image);
   if (state.gene && !el.gene.value) el.gene.value = nm(state.gene);
@@ -815,28 +837,93 @@ function syncImageControl() { // the image slider shows while a view shows the t
   el.image.closest(".sc-field").hidden = !(hasImages && shown().some((v) => v.layout?.spatial));
 }
 
+// The view as a PNG: the tissue, the cells and the names on the plot, as they are on screen
+async function savePng() {
+  const vs = shown().filter((v) => v.scatter);
+  if (!vs.length) return;
+  const dpr = window.devicePixelRatio || 1, gap = 8 * dpr;
+  const rects = vs.map((v) => v.root.getBoundingClientRect());
+  const out = document.createElement("canvas");
+  out.width = Math.round(rects.reduce((w, r) => w + r.width * dpr, 0) + gap * (vs.length - 1));
+  out.height = Math.round(Math.max(...rects.map((r) => r.height * dpr)));
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = P.surface;
+  ctx.fillRect(0, 0, out.width, out.height);
+  let x0 = 0;
+  for (const [k, v] of vs.entries()) {
+    const r = rects[k], w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    ctx.drawImage(v.under, x0, 0, w, h);
+    if (!v.outlined) { // where the outlines are drawn the points are hidden
+      const im = v.scatter.export(), tmp = document.createElement("canvas");
+      tmp.width = im.width; tmp.height = im.height;
+      tmp.getContext("2d").putImageData(im, 0, 0);
+      ctx.drawImage(tmp, x0, 0, w, h);
+    }
+    ctx.textBaseline = "middle";
+    for (const d of v.labels.children) { // the names, the panels' titles and the scale bar
+      const b = d.getBoundingClientRect(), cs = getComputedStyle(d);
+      const tx = x0 + (b.left - r.left) * dpr, ty = (b.top - r.top + b.height / 2) * dpr;
+      if (d.classList.contains("sc-scale")) {
+        ctx.strokeStyle = P.ink; ctx.lineWidth = 2 * dpr;
+        ctx.strokeRect(tx, (b.top - r.top) * dpr, b.width * dpr, b.height * dpr);
+        ctx.fillStyle = P.ink; ctx.font = `${11 * dpr}px system-ui, sans-serif`;
+        ctx.fillText(d.textContent, tx, (b.top - r.top - 8) * dpr);
+        continue;
+      }
+      ctx.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * dpr}px system-ui, sans-serif`;
+      ctx.lineWidth = 3 * dpr; ctx.strokeStyle = P.surface; ctx.lineJoin = "round";
+      ctx.strokeText(d.textContent, tx, ty);
+      ctx.fillStyle = cs.color;
+      ctx.fillText(d.textContent, tx, ty);
+    }
+    x0 += w + gap;
+  }
+  const a = document.createElement("a");
+  a.download = `${cfg.dataset.id}${state.gene ? "_" + (state.gene.symbol || state.gene.label || "gene") : ""}.png`;
+  a.href = out.toDataURL("image/png");
+  a.click();
+}
+
 function saveUrl() {
   const q = new URLSearchParams();
   if (state.emb !== cfg.embeddings[0]?.name) q.set("emb", state.emb);
   if (state.emb2) q.set("beside", state.emb2);
   if (state.only) q.set("section", state.only);
+  const hl = state.highlight, dflt = state.defaultHl || [];
   if (state.colour && state.colour !== cfg.primary && state.colour !== "set") q.set("colour", state.colour);
   if (state.split) q.set("split", state.split);
   if (state.gene) q.set("gene", state.gene.key || state.gene.feature_id);
   if (state.gene2) q.set("gene2", state.gene2.key || state.gene2.feature_id);
-  for (const h of state.highlight) q.append("hl", h);
+  if (hl.length !== dflt.length || hl.some((h, i) => h !== dflt[i])) for (const h of hl.length ? hl : [""]) q.append("hl", h);
   if (hasImages && Math.abs(state.image - 0.6) > 0.001) q.set("img", Math.round(100 * state.image));
   const url = `${location.pathname}${q.toString() ? "?" + q : ""}`;
   history.replaceState(null, "", url);
   el.share.href = url;
 }
 
-el.emb.addEventListener("change", () => { state.emb = el.emb.value; syncControls(); render(); });
-el.emb2.addEventListener("change", () => { state.emb2 = el.emb2.value; render(); });
-el.only.addEventListener("change", () => { state.only = el.only.value; render(); });
+el.layouts.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  const other = (name) => cfg.embeddings.find((e) => e.name !== name)?.name || "";
+  if ("beside" in b.dataset) state.emb2 = state.emb2 ? "" : other(state.emb);
+  else {
+    if (state.emb2 === b.dataset.emb) state.emb2 = state.emb; // side by side: the two change places
+    state.emb = b.dataset.emb;
+  }
+  syncControls();
+  render();
+});
+el.secs.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  state.only = b.dataset.sec;
+  syncControls();
+  render();
+});
+el.png.addEventListener("click", () => savePng().catch((err) => status(`Could not save the image: ${err.message}`, true)));
 el.image.addEventListener("input", () => {
   state.image = Number(el.image.value) / 100;
-  for (const v of shown()) v.scatter?.set({ pointColor: pointColours(v) });
+  for (const v of shown()) v.scatter?.set(pointStyle(v));
   redrawUnder();
   saveUrl();
 });
@@ -858,6 +945,10 @@ async function main() {
     const shape = store.zarray("X").shape;
     if (shape[0] !== N) throw new Error(`the store has ${shape[0]} cells, the manifest ${N}`);
     await Promise.all(cfg.columns.map((c) => loadColumn(c.name)));
+    if (cfg.primary && obs[cfg.primary]) {
+      state.defaultHl = defaultHighlight(obs[cfg.primary]);
+      if (cfg.initial.highlight === null) state.highlight = [...state.defaultHl];
+    }
     el.size.value = N < 5000 ? 5 : N < 20000 ? 4 : N < 60000 ? 3 : N < 150000 ? 2.5 : 2;
     syncControls();
     await render();
