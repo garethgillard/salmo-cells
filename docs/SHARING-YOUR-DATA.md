@@ -1,7 +1,7 @@
 # Sharing your data with salmo-cells
 
 For researchers who want their single-cell or spatial dataset on the portal. One page: what to send, and what happens
-to it. (The portal has the same page: About → Share your data.)
+to it. (The portal has the same page: Help → Share your data.)
 
 ## The short version
 Send **one file per dataset**, with your cell types and your UMAP inside, and a few lines about the study.

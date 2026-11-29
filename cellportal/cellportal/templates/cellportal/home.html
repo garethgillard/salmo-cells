@@ -43,7 +43,7 @@
 
 <div class="sc-section-head sc-datasets-head" id="datasets"><h2 class="sc-h2">Datasets <span class="sc-count">{{ datasets|length }}</span></h2></div>
 {% if groups %}
-<div class="sc-groups">{% for g in groups %}
+<div class="sc-groups">{% for g in shelves %}
   <section class="sc-group" id="g-{{ g.name|slugify }}" aria-label="{{ g.name }}">
     <h3 class="sc-group-h">{{ g.name }}{% if g.project %} <a href="{% url 'cellportal:project' g.project.id %}" title="The project">{{ g.project.name }}</a>{% endif %}</h3>
     <div class="sc-cards">{% for d in g.datasets %}{% include "cellportal/_dataset_card.html" %}{% endfor %}

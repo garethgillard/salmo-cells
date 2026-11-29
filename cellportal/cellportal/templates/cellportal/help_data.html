@@ -1,0 +1,60 @@
+{% extends "cellportal/_help.html" %}{% load cells %}
+{% comment %}Data and citing (/cells/help/data/): how datasets are built, the downloads, the releases and citing.
+   The footer's How to cite and Releases link here.{% endcomment %}
+{% block help %}
+<p class="sc-lead">Every dataset is built from its raw counts in the same way, so the datasets compare directly; each
+  keeps its own citation and licence.</p>
+
+<section class="sc-hsection" id="build" aria-labelledby="build-h"><h2 id="build-h">How a dataset is built</h2>
+  <ol class="sc-steps-list">
+    <li><b>Counts.</b> The authors' count matrix of every cell they kept, read as it was published.</li>
+    <li><b>Expression.</b> Each cell's counts divided by its total, times 10,000, then log(1 + x).</li>
+    <li><b>Cell types and map.</b> The authors' cell types and UMAP where they shared them. Where they did not (most
+      data on GEO), the cells are clustered here with Seurat 5 and the clusters named from the paper's marker genes;
+      those names are provisional.</li>
+    <li><b>Markers.</b> The genes of each cell type against the rest (<a href="{% url 'cellportal:help_page' 'atlas' %}#computed">how</a>).</li>
+    <li><b>Pseudobulk.</b> Counts summed per sample and cell type.</li>
+  </ol>
+  <p>Tissue sections (Visium HD) are read from Space Ranger's cell segmentation, with its images. The SALMOCODE
+    sections are clustered together and their clusters named from their genes and where they lie; those names are
+    provisional until the project's own annotations arrive.</p>
+  <p>The browser loads only genes detected in at least 3 cells; the downloads have them all. Each release records the
+    settings it was built with.</p>
+</section>
+
+<section class="sc-hsection" id="downloads" aria-labelledby="downloads-h"><h2 id="downloads-h">Downloads</h2>
+  <p>Each dataset's page has its files under <b>Downloads</b>:</p>
+  <dl class="sc-terms">
+    <dt>.h5ad</dt><dd>The cells: raw counts in <code>layers["counts"]</code>, log-normalised values in <code>X</code>,
+      every label and the embeddings. Open it with scanpy (<code>sc.read_h5ad</code>) in Python, or zellkonverter in
+      R.</dd>
+    <dt>pseudobulk.parquet</dt><dd>Summed counts per sample and cell type; <code>pseudobulk_groups.parquet</code> has
+      each group's cells and library size.</dd>
+    <dt>SHA256SUMS</dt><dd>A checksum of every file.</dd>
+  </dl>
+</section>
+
+<section class="sc-hsection" id="releases" aria-labelledby="releases-h"><h2 id="releases-h">Releases</h2>
+  <p>A dataset gets a new version when its cell types change; the old one stays reachable from its page. The gene
+    identities and the atlas have releases of their own.</p>
+  <table class="table table-sm sc-plain">
+    <thead><tr><th scope="col">Release</th><th scope="col">Version</th><th scope="col" class="text-end">Cells</th></tr></thead>
+    <tbody>
+      {% for g in catalog.genes %}<tr><td>Genes</td><td>{{ g.version }}</td><td></td></tr>{% endfor %}
+      {% for a in catalog.atlas %}<tr><td>Atlas</td><td>{{ a.version }}</td><td></td></tr>{% endfor %}
+      {% for d in catalog.datasets %}<tr><td><a href="{% url 'cellportal:dataset' d.id d.version %}">{{ d.id }}</a></td>
+        <td>{{ d.version }}{% if not d.latest %} <span class="sc-muted">older</span>{% endif %}</td>
+        <td class="text-end">{{ d.cells|floatformat:"0g" }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="sc-hsection" id="cite" aria-labelledby="cite-h"><h2 id="cite-h">How to cite</h2>
+  <ul>
+    <li>Cite each dataset's own paper: it is on the dataset's page, with the data's licence.</li>
+    <li>For the portal: salmo-cells, Norwegian University of Life Sciences (NMBU), portal version {{ portal_version }},
+      with the date you used it.</li>
+    <li>The code is copyright NMBU, under the PolyForm Noncommercial 1.0.0 licence.</li>
+  </ul>
+</section>
+{% endblock help %}

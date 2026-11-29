@@ -16,7 +16,9 @@ The salmo-cells web portal (Django; the `salmo-cells` package). It reads a data 
   away, and a value written `to confirm` in the dataset's yaml is not shown;
 - a project's page (`/projects/<id>/`): what it is, its datasets, and the ones to come;
 - the explorer;
-- "Share your data" (`/share/`): what a data provider sends (docs/SHARING-YOUR-DATA.md, in short);
+- Help (`/help/`, `/help/<page>/`; `/about/` leads there): getting started, the explorer, genes, cell types and markers,
+  the data and citing, and "Share your data" (`/share/`: what a data provider sends, docs/SHARING-YOUR-DATA.md in short),
+  each with a contents box at its left as salmo-snp's Help (`views.HELP`, `_help.html`);
 - gene search and gene pages: the cell types that express the gene most first, each opening the explorer, then one
   small dot plot per dataset, side by side on one colour scale (the most expressing first), with each gene's Ss4R copy
   beside it;

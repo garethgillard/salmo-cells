@@ -1,9 +1,10 @@
-{% extends "cellportal/base.html" %}{% load cells %}
-{% block title %}Share your data{% endblock title %}
-{% block page %}
-<header class="sc-page-header"><div><h1>Share your data</h1></div></header>
+{% extends "cellportal/_help.html" %}{% load cells %}
+{% comment %}Share your data (/cells/share/), a Help page: what a data provider sends (docs/SHARING-YOUR-DATA.md, in
+   short).{% endcomment %}
+{% block help %}
 <p class="sc-lead">Your single-cell or spatial dataset on salmo-cells: one file per dataset, and a few lines about the study.</p>
 
+<section class="sc-hsection" id="send" aria-labelledby="send-h"><h2 id="send-h">What to send</h2>
 <div class="sc-steps">
   <section><h2><b>1</b> One file</h2>
     <table class="table table-sm sc-table"><tbody>
@@ -34,6 +35,9 @@
     </ul></section>
 </div>
 
+</section>
+
+<section class="sc-hsection" id="next" aria-labelledby="next-h"><h2 id="next-h">What happens next</h2>
 <div class="sc-folds"><details class="sc-fold"><summary>What does not work on its own</summary>
   <ul><li>Normalised, scaled, SCT or integrated values without the counts</li>
     <li>An object cut down to the variable genes</li>
@@ -45,4 +49,5 @@
     <li>You confirm the names, the description and the licence. Then it goes public, with your citation on its page.</li></ol>
   <p class="sc-small">Every dataset here is public and downloadable. A new version can replace it later; the old one stays reachable.</p></details></div>
 <p class="mt-3">Ready, or not sure? Write to Gareth Gillard at NMBU, who maintains salmo-cells.</p>
-{% endblock page %}
+</section>
+{% endblock help %}

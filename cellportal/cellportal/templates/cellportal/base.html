@@ -14,7 +14,7 @@
         <li><a href="{% url 'cellportal:home' %}#datasets"{% if nav == "datasets" %} aria-current="page"{% endif %} title="The datasets: explore each one">{% icon "datasets" %}<span>Datasets</span></a></li>
         <li><a href="{% url 'cellportal:celltypes' %}"{% if nav == "celltypes" %} aria-current="page"{% endif %} title="The atlas's cell types">{% icon "celltype" %}<span>Cell types</span></a></li>
         <li><a href="{% url 'cellportal:markers' %}"{% if nav == "markers" %} aria-current="page"{% endif %} title="Curated marker genes, with their references">{% icon "marker" %}<span>Markers</span></a></li>
-        <li><a href="{% url 'cellportal:about' %}"{% if nav == "about" %} aria-current="page"{% endif %} title="How the data are made, releases, citation">{% icon "info" %}<span>About</span></a></li>
+        <li><a href="{% url 'cellportal:help' %}"{% if nav == "help" %} aria-current="page"{% endif %} title="Help: getting started, the explorer, genes, the atlas, the data">{% icon "help" %}<span>Help</span></a></li>
       </ul>
       {# the one gene search (G, 2026-11-29: "Just need one place to search for genes"); its results are the Genes page. #}
       {# The explorer leaves it out: there its own gene box colours the plot, and a second box would lead away from it. #}
@@ -31,10 +31,10 @@
   <footer class="sc-foot">
     <div class="sc-wrap">
       <span title="The releases these pages read: the gene identities and the atlas">Genes {{ release.genes|default:"–" }}{% if release.atlas %} · Atlas {{ release.atlas }}{% endif %} · Ssal_v3.1</span>
-      <a href="{% url 'cellportal:about' %}">About</a>
+      <a href="{% url 'cellportal:help' %}">Help</a>
       <a href="{% url 'cellportal:share' %}">Share your data</a>
-      <a href="{% url 'cellportal:about' %}#cite">How to cite</a>
-      <a href="{% url 'cellportal:about' %}#releases">Releases</a>
+      <a href="{% url 'cellportal:help_page' 'data' %}#cite">How to cite</a>
+      <a href="{% url 'cellportal:help_page' 'data' %}#releases">Releases</a>
       <span class="sc-foot-by">&copy; 2026 NMBU &middot; Gareth Gillard</span>
     </div>
   </footer>

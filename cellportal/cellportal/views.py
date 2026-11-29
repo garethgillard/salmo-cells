@@ -29,8 +29,9 @@ def _label_name(name):
 
 UNNAMED = re.compile(r"unassigned|doublet|unknown|low quality|not annotated", re.I)  # labels that are not a cell type
 
-NAV = [("datasets", "/datasets/"), ("datasets", "/explore/"), ("datasets", "/projects/"), ("celltypes", "/celltypes/"), ("markers", "/markers/"),
-       ("genes", "/genes/"), ("about", "/about/"), ("about", "/share/")]
+NAV = [("help", "/help/"), ("help", "/share/"),  # first: Help's pages hold the others' words (/help/explore/, /help/genes/)
+       ("datasets", "/datasets/"), ("datasets", "/explore/"), ("datasets", "/projects/"), ("celltypes", "/celltypes/"),
+       ("markers", "/markers/"), ("genes", "/genes/")]
 
 
 def _common(request):
@@ -109,10 +110,28 @@ def home(request):
                  "url": reverse("cellportal:explorer", args=[d.id, d.version]) + "?" + urlencode(q, doseq=True)}
             (theirs[dsid].setdefault("examples", []) if dsid in theirs else examples).append(e)
     terms = data.terms()
+    groups = _groups(ds, data.projects())
     return render(request, "cellportal/home.html", {
         **_common(request), "datasets": ds, "n_cells": sum(d.manifest["counts"]["cells"] for d in ds),
         "n_terms": len(terms), "n_markers": len(data.curated_marker_table()), "examples": examples,
-        "featured": featured, "groups": _groups(ds, data.projects())})
+        "featured": featured, "groups": groups, "shelves": _pack(groups)})
+
+
+def _pack(groups, per_row=4):
+    """The groups in the order that fills rows of `per_row` cards (G, 2026-11-29: "shuffle around the tissue groups so
+    we fit 4 a row when possible"): the first stays first; then each row takes, in their order, the groups that fit
+    what it has left; when none fits, the next one starts a new row."""
+    size = lambda g: len(g["datasets"]) + len(g["upcoming"])  # noqa: E731 (the cards a group shows)
+    if not groups:
+        return []
+    order, rest, used = [groups[0]], list(groups[1:]), size(groups[0]) % per_row
+    while rest:
+        room = per_row - used if used else per_row
+        pick = next((g for g in rest if size(g) <= room), rest[0])
+        rest.remove(pick)
+        order.append(pick)
+        used = (used + size(pick)) % per_row if size(pick) <= room else size(pick) % per_row
+    return order
 
 
 def _groups(datasets, projects):
@@ -529,13 +548,51 @@ def not_found(request, exception=None):
     return render(request, "cellportal/404.html", _common(request), status=404)
 
 
+# Help (G, 2026-11-29: "comprehensive but clear and simple", indexed as salmo-snp's Help): every page has the contents
+# box at its left, listing the pages and, under the open one, its sections. (page, title, url name, [(anchor, section)])
+HELP = [
+    ("start", "Getting started", "help", [("quick-start", "Quick start"), ("words", "Words used"), ("colours", "Colour key")]),
+    ("explore", "Exploring a dataset", "help_page", [("plot", "The plot"), ("colour", "Colour by"), ("pick", "Pick cell types"),
+                                                    ("gene", "A gene"), ("split", "Split by a condition"),
+                                                    ("tissue", "Tissue sections"), ("select", "Select cells"),
+                                                    ("more", "More options"), ("keep", "Share and save")]),
+    ("genes", "Genes", "help_page", [("search", "Finding a gene"), ("page", "The gene page"), ("copies", "Ss4R copies"),
+                                     ("ids", "Gene IDs")]),
+    ("atlas", "Cell types and markers", "help_page", [("vocabulary", "The vocabulary"), ("mappings", "Mappings"),
+                                                     ("computed", "Markers in the data"), ("curated", "Curated markers"),
+                                                     ("change", "Suggest a change")]),
+    ("data", "Data and citing", "help_page", [("build", "How a dataset is built"), ("downloads", "Downloads"),
+                                             ("releases", "Releases"), ("cite", "How to cite")]),
+    ("share", "Share your data", "share", [("send", "What to send"), ("next", "What happens next")]),
+]
+
+
+def _help(request, page, extra=None):
+    """A Help page in the contents layout (_help.html)."""
+    contents = [{"title": title, "current": key == page, "sections": sections if key == page else [],
+                 "url": reverse(f"cellportal:{name}", args=[key] if name == "help_page" else [])}
+                for key, title, name, sections in HELP]
+    title = next(t for k, t, _, _ in HELP if k == page)
+    key = {"categorical": palette.CATEGORICAL[:palette.SCATTER_MAX], "neutral": palette.NEUTRAL,
+           "ramp": [palette.ramp(t) for t in (0.05, 0.35, 0.65, 1.0)], "ordinal": palette.ORDINAL[4]}
+    return render(request, f"cellportal/help_{page}.html" if page != "share" else "cellportal/share.html",
+                  {**_common(request), "contents": contents, "help_title": title, "key": key, **(extra or {})})
+
+
+def help_page(request, page="start"):
+    if page not in {k for k, *_ in HELP} or page == "share":
+        raise Http404("no such help page")
+    return _help(request, page, {"catalog": data.catalog()} if page == "data" else None)
+
+
 def share(request):
-    """What a data provider sends (docs/SHARING-YOUR-DATA.md, in short)."""
-    return render(request, "cellportal/share.html", _common(request))
+    """What a data provider sends (docs/SHARING-YOUR-DATA.md, in short), as a Help page."""
+    return _help(request, "share")
 
 
 def about(request):
-    return render(request, "cellportal/about.html", {**_common(request), "catalog": data.catalog()})
+    """The About page became Help (2026-11-29)."""
+    return redirect("cellportal:help", permanent=True)
 
 
 def health(request):

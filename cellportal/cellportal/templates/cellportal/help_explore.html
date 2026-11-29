@@ -1,0 +1,95 @@
+{% extends "cellportal/_help.html" %}{% load cells %}
+{% comment %}Exploring a dataset (/cells/help/explore/): what the explorer shows and every control in it.{% endcomment %}
+{% block help %}
+<p class="sc-lead">The explorer draws every cell of a dataset, on its UMAP or, for tissue sections, on the tissue
+  image, and colours them by cell type, by a gene or by the study's design. The controls are at the left, the plot
+  takes the rest of the window.</p>
+
+<section class="sc-hsection" id="plot" aria-labelledby="plot-h"><h2 id="plot-h">The plot</h2>
+  <ul>
+    <li>Each dot is one cell (or nucleus). A dataset opens on its UMAP; a tissue dataset opens on its sections.</li>
+    <li><b>Scroll</b> to zoom, <b>drag</b> to move. <b>Hover</b> a cell to see its labels and values.</li>
+    <li>On a UMAP the cell types' names are written in the middle of each group. On the tissue they are not, because a
+      cell type is spread out there: hover or use the legend instead.</li>
+    <li>The {% icon "info" %} beside the dataset's name opens its page: samples, cell types, markers and downloads.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="colour" aria-labelledby="colour-h"><h2 id="colour-h">Colour by</h2>
+  <p>The <b>Colour by</b> menu colours the cells by one of:</p>
+  <dl class="sc-terms">
+    <dt>A label set</dt><dd>The dataset's cell types, or its clusters.</dd>
+    <dt>A condition</dt><dd>The study's design: timepoint, treatment, infection, day; and the sample.</dd>
+    <dt>Quality</dt><dd>Each cell's UMIs or genes detected.</dd>
+    <dt>A gene</dt><dd>Chosen in the Gene box above it (<a href="#gene">A gene</a>).</dd>
+  </dl>
+  <p>The legend under the menus lists what the colours mean, with the number of cells in each.</p>
+</section>
+
+<section class="sc-hsection" id="pick" aria-labelledby="pick-h"><h2 id="pick-h">Pick cell types</h2>
+  <ul>
+    <li>A dataset opens with its three largest cell types picked out in colour; the others are grey.</li>
+    <li><b>Click</b> a cell type in the legend to pick it; up to three at once, so a fourth replaces the first.
+      Click it again, or its {{ "×" }} above the list, to drop it; <b>clear</b> drops them all.</li>
+    <li>Under the legend are the marker genes of the cell type you picked last, found in this dataset: click one to
+      colour the cells by it.</li>
+    <li>A cell type's bar on the dataset page opens the explorer with it picked.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="gene" aria-labelledby="gene-h"><h2 id="gene-h">A gene</h2>
+  <ul>
+    <li>Type in the <b>Gene</b> box: a symbol (<i>cd3e</i>), an NCBI LOC symbol or GeneID, an Ensembl ID, or a
+      zebrafish or human gene name. Pick a match from the list.</li>
+    <li>The cells are coloured by its expression, light to dark blue; cells where it was not detected stay grey. The
+      legend shows the scale, from 0 to the highest value.</li>
+    <li>Under the plot, violins show its expression in each cell type, among the cells that express it, with the share
+      that do. <b>Violins by</b> groups them by another label set or condition.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="split" aria-labelledby="split-h"><h2 id="split-h">Split by a condition</h2>
+  <p><b>Split by</b> draws one panel per level of a condition, such as each timepoint or treatment, side by side on
+    the same scale: the quickest way to see a cell type or a gene change with the design.</p>
+</section>
+
+<section class="sc-hsection" id="tissue" aria-labelledby="tissue-h"><h2 id="tissue-h">Tissue sections</h2>
+  <ul>
+    <li>Above the plot: <b>Tissue</b> or <b>UMAP</b>, or <b>Side by side</b> to see both at once; then <b>All</b>
+      sections or one.</li>
+    <li>Cells are drawn only where they are coloured, so the H&amp;E shows through: a picked cell type, or the cells
+      expressing the gene.</li>
+    <li>Zoom in and each cell is drawn as its outline. The bar at the bottom left gives the scale.</li>
+    <li>The image's strength is under <b>More options</b>.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="select" aria-labelledby="select-h"><h2 id="select-h">Select cells</h2>
+  <ul>
+    <li><b>Shift-drag</b> round a group of cells to select them. The panel then shows how many, their cell types and,
+      with a gene, its mean and the share expressing it.</li>
+    <li>Side by side, a selection in one view shows in the other: select a region of the tissue and see where its cells
+      lie on the UMAP.</li>
+    <li><b>Double-click</b> or press <b>Esc</b> to clear it.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="more" aria-labelledby="more-h"><h2 id="more-h">More options</h2>
+  <dl class="sc-terms">
+    <dt>A second gene</dt><dd>Colours the cells by both: neither, one, the other, or both. Useful for a gene and its
+      Ss4R copy.</dd>
+    <dt>A gene set</dt><dd>Paste genes, one per line: each cell is coloured by the mean of their log-normalised
+      values.</dd>
+    <dt>Point size</dt><dd>Larger dots for a sparse plot, smaller for a dense one.</dd>
+    <dt>Tissue image</dt><dd>How strongly the H&amp;E shows, for tissue sections.</dd>
+  </dl>
+</section>
+
+<section class="sc-hsection" id="keep" aria-labelledby="keep-h"><h2 id="keep-h">Share and save</h2>
+  <dl class="sc-terms">
+    <dt>Copy link</dt><dd>A link to this view: the dataset, the colouring, the gene, the picked cell types, the split
+      and the section. Anyone opening it sees the same.</dd>
+    <dt>Image</dt><dd>Saves the plot as it is shown as a PNG, with its legend and the dataset's name.</dd>
+  </dl>
+</section>
+{% endblock help %}
