@@ -1,0 +1,56 @@
+{% extends "cellportal/_help.html" %}{% load cells %}
+{% comment %}Genes (/cells/help/genes/): the search, the gene page, Ss4R copies and how genes are joined.{% endcomment %}
+{% block help %}
+<p class="sc-lead">Every gene has one page across all the datasets: where it is expressed most, then one plot per
+  dataset on a shared scale, beside its Ss4R copy.</p>
+
+<section class="sc-hsection" id="search" aria-labelledby="search-h"><h2 id="search-h">Finding a gene</h2>
+  <p>Use the search box at the top of any page. It finds:</p>
+  <ul>
+    <li>a symbol or synonym: <a href="{% url 'cellportal:genes' %}?q=cd3e">cd3e</a>, <a href="{% url 'cellportal:genes' %}?q=hamp">hamp</a>;</li>
+    <li>an NCBI GeneID or LOC symbol, or an Ensembl ID (ENSSSAG…);</li>
+    <li>a zebrafish or human gene name: <a href="{% url 'cellportal:genes' %}?q=PTPRC">PTPRC</a>;</li>
+    <li>words of a gene's description.</li>
+  </ul>
+  <p>One exact match opens its page; otherwise a list, the closest first. A zebrafish or human name often finds two
+    salmon genes: the two Ss4R copies.</p>
+</section>
+
+<section class="sc-hsection" id="page" aria-labelledby="page-h"><h2 id="page-h">The gene page</h2>
+  <dl class="sc-terms">
+    <dt>Its title</dt><dd>The gene's name and description, where it lies on Ssal_v3.1 and its Ss4R copy. <b>Gene
+      details</b> folds open its IDs and orthologs.</dd>
+    <dt>Where it is expressed most</dt><dd>Up to six cell types, across all datasets, with the highest mean
+      expression among those in which at least 10% of cells express it; each opens the explorer with the gene and
+      that cell type. Doublets and unassigned cells are left out.</dd>
+    <dt>Across datasets</dt><dd>One dot plot per dataset: a row per cell type, dot size the share expressing it, colour
+      the mean expression on one scale for every dataset, so they compare directly. Each shows its 12 cell types with
+      the most expression; <b>Table</b> lists them all.</dd>
+    <dt>Per dataset</dt><dd>Further down, each dataset's cell types by condition, and pseudobulk by sample: one dot per
+      sample, so you see how much fish vary. Groups of fewer than 10 cells are left out.</dd>
+  </dl>
+</section>
+
+<section class="sc-hsection" id="copies" aria-labelledby="copies-h"><h2 id="copies-h">Ss4R copies</h2>
+  <p>A whole-genome duplication in the salmonids' ancestor (Ss4R) left salmon with two copies of many genes. The copies
+    often divide the work: one expressed in some cells, the other elsewhere. The copy of each gene comes from the
+    AQUA-FAANG salmon and trout gene families.</p>
+  <ul>
+    <li>The gene page names the copy and shows it beside the gene in each dataset's plot.</li>
+    <li>A scatter per dataset sets the two copies against each other, one dot per cell type: those off the diagonal
+      use one copy more.</li>
+    <li>In the explorer, <b>More options</b> colours the cells by both copies at once.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="ids" aria-labelledby="ids-h"><h2 id="ids-h">Gene IDs</h2>
+  <ul>
+    <li>Genes are joined across datasets by their NCBI GeneID on the Ssal_v3.1 assembly, or by their Ensembl ID where a
+      gene has no GeneID. Orthologs come from Ensembl Compara.</li>
+    <li>A dataset counted against Ensembl is joined through Ensembl's links to NCBI genes, else through genes that
+      overlap on the genome.</li>
+    <li>A dataset counted against an older annotation keeps the genes it cannot join under their own IDs: you find them
+      in its explorer, not on the shared gene pages. Its page says how many.</li>
+  </ul>
+</section>
+{% endblock help %}

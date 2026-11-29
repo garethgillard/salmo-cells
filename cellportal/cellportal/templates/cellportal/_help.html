@@ -1,0 +1,41 @@
+{% extends "cellportal/base.html" %}{% load cells %}
+{% comment %}A Help page (G, 2026-11-29: "comprehensive but clear and simple", indexed as salmo-snp's Help): the contents
+   box at the left (above the page on phones) lists every Help page (views.HELP), the open one with its sections, the
+   section in view marked as the page scrolls; the page beside it, its title first. Sections are spaced, not ruled;
+   words and their meaning side by side (.sc-terms); details fold (.sc-fold).{% endcomment %}
+{% block title %}{{ help_title }} · Help{% endblock title %}
+{% block page %}
+<div class="sc-help">
+  <nav class="sc-help-nav" aria-label="Help contents">
+    <p class="sc-help-nav-h">Help</p>
+    <ol>{% for p in contents %}
+      <li><a href="{{ p.url }}"{% if p.current %} aria-current="page"{% endif %}>{{ p.title }}</a>{% if p.sections %}
+        <ol>{% for anchor, label in p.sections %}<li><a href="#{{ anchor }}">{{ label }}</a></li>{% endfor %}</ol>{% endif %}</li>{% endfor %}
+    </ol>
+  </nav>
+  <div class="sc-help-body">
+    <header class="sc-page-header"><div><h1>{{ help_title }}</h1></div></header>
+    {% block help %}{% endblock help %}
+  </div>
+</div>
+{% endblock page %}
+{% block page_scripts %}<script>
+/* the contents box marks the section you are reading: the last whose top has passed a third of the way down the
+   window, the first before that, and the last once the page is scrolled to its end (as salmo-snp's Help) */
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.sc-help-nav ol ol a[href^="#"]'));
+  if (!links.length) return;
+  var targets = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
+  var queued = false;
+  function mark() {
+    queued = false;
+    var line = window.innerHeight / 3, current = 0;
+    targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top <= line) current = i; });
+    if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = links.length - 1;
+    links.forEach(function (a, i) { a.classList.toggle("sc-here", i === current); });
+  }
+  window.addEventListener("scroll", function () { if (!queued) { queued = true; window.requestAnimationFrame(mark); } }, { passive: true });
+  window.addEventListener("resize", mark);
+  mark();
+})();
+</script>{% endblock page_scripts %}

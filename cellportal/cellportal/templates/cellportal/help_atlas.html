@@ -1,0 +1,59 @@
+{% extends "cellportal/_help.html" %}{% load cells %}
+{% comment %}Cell types and markers (/cells/help/atlas/): the atlas's vocabulary, mappings and markers, and how they
+   change.{% endcomment %}
+{% block help %}
+<p class="sc-lead">The atlas names the cell types of every dataset with one vocabulary, so one cell type can be found
+  across datasets, and lists the genes that identify each. Everything in it stays provisional until it is reviewed, and
+  only what is certain is shown.</p>
+
+<section class="sc-hsection" id="vocabulary" aria-labelledby="vocabulary-h"><h2 id="vocabulary-h">The vocabulary</h2>
+  <ul>
+    <li>Its terms come from the <a href="https://obofoundry.org/ontology/cl.html" rel="noreferrer">Cell Ontology</a> (CL)
+      and the zebrafish anatomy ontology (ZFA), arranged as lineage, type and subtype: epithelial cell, ionocyte,
+      freshwater-type ionocyte.</li>
+    <li>Salmonid and teleost cell types that CL and ZFA lack, such as the gill's pavement cells, are added and marked
+      "salmonid or teleost".</li>
+    <li>A term reviewed by the curator has a tick; the rest are provisional. Terms that no dataset has yet are listed in
+      grey.</li>
+  </ul>
+</section>
+
+<section class="sc-hsection" id="mappings" aria-labelledby="mappings-h"><h2 id="mappings-h">Mappings</h2>
+  <p>Each dataset's cell types are mapped to the vocabulary, with the reason and the genes that support it.</p>
+  <dl class="sc-terms">
+    <dt>Match</dt><dd><b>Exact</b>, or the term is <b>broader</b> or <b>narrower</b> than the dataset's cell type.
+      <b>Uncertain</b> mappings are kept for the curator but not shown on these pages.</dd>
+    <dt>Status</dt><dd><b>Suggested</b> (drafted, not yet reviewed) or <b>reviewed</b>.</dd>
+    <dt>Unmapped</dt><dd>A cell type with no fitting term stays unmapped rather than given a guess.</dd>
+  </dl>
+</section>
+
+<section class="sc-hsection" id="computed" aria-labelledby="computed-h"><h2 id="computed-h">Markers in the data</h2>
+  <p>Each cell type of a dataset is compared with all the dataset's other cells:</p>
+  <ul>
+    <li>a Welch's t-test on the log-normalised values;</li>
+    <li>a marker is expressed in at least 10% of the cell type's cells, with a log2 fold change of 0.25 or more;</li>
+    <li>p-values are adjusted (Benjamini–Hochberg) within each cell type, and the best 200 kept;</li>
+    <li>cell types of fewer than 10 cells get none.</li>
+  </ul>
+  <p>A dataset's markers are on its page under <b>Marker genes</b>. A cell type's page ranks the genes that mark it in
+    the most datasets.</p>
+</section>
+
+<section class="sc-hsection" id="curated" aria-labelledby="curated-h"><h2 id="curated-h">Curated markers</h2>
+  <p>The genes the literature uses to name a cell type, each with its reference (a DOI) and the kind of evidence, kept
+    only where the datasets here agree.</p>
+  <dl class="sc-terms sc-evidence">
+    <dt>{% icon "microscope" %} Salmonid in situ</dt><dd>In situ hybridisation or immunostaining in a salmonid.</dd>
+    <dt>{% icon "book" %} Salmonid single-cell</dt><dd>A marker a salmonid single-cell paper used.</dd>
+    <dt>{% icon "fish" %} Zebrafish</dt><dd>Known in zebrafish, carried over by homology.</dd>
+    <dt>{% icon "human" %} Mammals</dt><dd>Known in mammals, carried over by homology.</dd>
+  </dl>
+</section>
+
+<section class="sc-hsection" id="change" aria-labelledby="change-h"><h2 id="change-h">Suggest a change</h2>
+  <p>The vocabulary, the mappings and the curated markers are files that the curator reviews before any change goes
+    public. A cell type named wrongly, a missing marker or a better term: write to Gareth Gillard at NMBU, with the
+    evidence (a reference, or the genes).</p>
+</section>
+{% endblock help %}

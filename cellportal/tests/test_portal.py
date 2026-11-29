@@ -242,7 +242,35 @@ def test_project_page_and_not_found(client):
 def test_share_your_data(client):
     html = page(client, "/cells/share/")
     assert "Raw counts" in html and ".h5ad" in html and "Space Ranger" in html
-    assert 'href="/cells/share/"' in page(client, "/cells/about/") and 'href="/cells/share/"' in page(client, "/cells/")
+    assert 'class="sc-help-nav"' in html and 'href="#send"' in html  # a Help page, in its contents box
+    assert 'href="/cells/share/"' in page(client, "/cells/help/") and 'href="/cells/share/"' in page(client, "/cells/")
+
+
+def test_help_pages(client):
+    # Help (G, 2026-11-29: as salmo-snp's): every page lists the others, and the open one's sections
+    pages = {"/cells/help/": "Getting started", "/cells/help/explore/": "Exploring a dataset", "/cells/help/genes/": "Genes",
+             "/cells/help/atlas/": "Cell types and markers", "/cells/help/data/": "Data and citing"}
+    for url, title in pages.items():
+        html = page(client, url)
+        assert f"<h1>{title}</h1>" in html and html.count('aria-current="page"') == 2  # the page, and Help in the top bar
+        assert all(f'href="{u}"' in html for u in pages) and 'href="/cells/share/"' in html
+    html = page(client, "/cells/help/")
+    assert 'href="#words"' in html and 'href="#gene"' not in html  # its own sections only
+    assert html.count('class="sc-sw"') == 5  # the colour key: three cell types and the rest, not detected
+    data = page(client, "/cells/help/data/")
+    assert 'id="cite"' in data and 'id="releases"' in data and "test-export" in data
+    assert 'href="/cells/help/data/#cite"' in data  # the footer's How to cite
+    page(client, "/cells/help/nothing/", 404)
+    r = client.get("/cells/about/")  # the old About page
+    assert r.status_code == 301 and r["Location"] == "/cells/help/"
+
+
+def test_shelves_fill_rows_of_four():
+    from cellportal.views import _pack
+    group = lambda name, n, soon=0: {"name": name, "datasets": [None] * n, "upcoming": [None] * soon}  # noqa: E731
+    groups = [group("Embryogenesis", 1, 1), group("Gill", 1), group("Head kidney", 3), group("Liver", 1), group("Spleen", 1)]
+    assert [g["name"] for g in _pack(groups)] == ["Embryogenesis", "Gill", "Liver", "Head kidney", "Spleen"]
+    assert _pack([]) == []
 
 
 def test_page_colours_pass_contrast():

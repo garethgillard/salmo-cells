@@ -506,9 +506,61 @@ svg.chart .hit:hover circle:last-child { stroke: var(--sc-ink); }
 .sc-plain li { padding: .25rem 0; border-bottom: 1px solid var(--sc-line); font-size: var(--sc-fs-sm); }
 .sc-plain li:last-child { border-bottom: 0; }
 
-/* == about == */
-.sc-about-page h2 { margin: 1.75rem 0 .5rem; font-size: var(--sc-fs-lg); scroll-margin-top: 4rem; }
-.sc-about-page ul { padding-left: 1.2rem; }
+/* == help (G, 2026-11-29: "comprehensive but clear and simple", indexed as salmo-snp's Help). Every Help page has the
+   contents box at its left (above the page on phones): the pages, the open one with its sections, the one in view
+   marked (_help.html's script). The page beside it: sections spaced rather than ruled, prose about 70 characters a
+   line, words and their meanings side by side. == */
+.sc-help { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.sc-help-nav { padding: .85rem 1rem .9rem; border-radius: var(--sc-radius); background: var(--sc-grey-50); font-size: var(--sc-fs-sm); }
+.sc-help-nav-h { margin: 0 0 .3rem; color: var(--sc-muted); font-size: var(--sc-fs-xs); font-weight: 600; }
+.sc-help-nav ol { margin: 0; padding: 0; list-style: none; }
+.sc .sc-help-nav a { display: block; padding: .2rem 0; color: var(--sc-ink-2); text-decoration: none; }
+.sc .sc-help-nav a:hover { color: var(--sc-link); }
+.sc .sc-help-nav a[aria-current="page"] { color: var(--sc-ink); font-weight: 600; }
+.sc-help-nav ol ol { margin: .1rem 0 .4rem .1rem; border-left: 1px solid var(--sc-line-2); }
+.sc .sc-help-nav ol ol a { margin-left: -1px; padding: .13rem 0 .13rem .75rem; border-left: 2px solid transparent; }
+.sc .sc-help-nav ol ol a.sc-here { border-left-color: var(--sc-accent); color: var(--sc-ink); }
+.sc-help-body { min-width: 0; }
+.sc-help-body > .sc-page-header { margin-bottom: .6rem; }
+.sc-help-body [id] { scroll-margin-top: calc(var(--sc-nav-h) + 1rem); }
+.sc-hsection { margin-top: 2.5rem; }
+.sc-hsection > h2 { margin-bottom: .7rem; }
+.sc-hsection > h3 { margin: 1.4rem 0 .35rem; font-size: var(--sc-fs-md); }
+.sc-hsection > :is(p, ul, ol, dl), .sc-help .sc-fold > :is(p, ul, ol, dl) { max-width: 70ch; }
+.sc-hsection > ul, .sc-hsection > ol { padding-left: 1.2rem; }
+.sc-hsection li { margin-bottom: .3rem; }
+.sc-steps-list li { margin-bottom: .45rem; padding-left: .2rem; }
+.sc-steps-list li::marker { color: var(--sc-accent-strong); font-weight: 600; }
+/* words: the word on the left, its meaning beside it (stacked on phones) */
+.sc dl.sc-terms { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .55rem 1.5rem; margin: 0 0 1rem; }
+.sc-terms dt { font-weight: 600; }
+.sc-terms dd { margin: 0; }
+.sc-terms dd p { margin: .2rem 0 0; color: var(--sc-ink-2); font-size: var(--sc-fs-sm); }
+.sc-evidence dt { display: flex; align-items: center; gap: .45rem; }
+.sc-evidence dt .sc-icon { color: var(--sc-ink-2); }
+@media (max-width: 575.98px) { .sc dl.sc-terms { display: block; } .sc-terms dd { margin: .1rem 0 .8rem; } }
+/* the colour key: a swatch, then what it means; the colours are palette.py's */
+.sc-key dd > span { display: inline-flex; align-items: center; margin: 0 1.1rem .2rem 0; white-space: nowrap; }
+.sc-sw { display: inline-block; width: 1rem; height: 1rem; margin-right: .4rem; border-radius: 50%; }
+.sc-sw-accent { border-radius: .2rem; background: var(--sc-accent-strong); }
+.sc-ramp { display: inline-flex; margin-right: .4rem; }
+.sc-ramp i { display: block; width: 1.1rem; height: 1rem; }
+.sc-ramp i:first-child { border-radius: .2rem 0 0 .2rem; }
+.sc-ramp i:last-child { border-radius: 0 .2rem .2rem 0; }
+/* a plain reference table: as wide as its content */
+.sc .sc-plain { width: auto; max-width: 100%; margin-bottom: .75rem; font-size: var(--sc-fs-sm); }
+.sc .sc-plain > :not(caption) > * > * { padding: .35rem 1.5rem .35rem 0; vertical-align: top; }
+.sc .sc-plain > :not(caption) > * > :last-child { padding-right: 0; }
+.sc .sc-plain thead th { color: var(--sc-ink-2); font-weight: 600; white-space: nowrap; border-bottom-color: var(--sc-line-2); }
+@media (min-width: 992px) {
+  .sc-help { grid-template-columns: 14rem minmax(0, 1fr); column-gap: 3.5rem; }
+  .sc-help-nav { position: sticky; top: calc(var(--sc-nav-h) + .75rem); align-self: start;
+    max-height: calc(100vh - var(--sc-nav-h) - 1.5rem); overflow-y: auto; }
+}
+@media (max-width: 991.98px) {  /* phones and tablets: the pages in a row, each page's own sections under its title */
+  .sc-help-nav > ol { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+  .sc-help-nav ol ol { display: none; }
+}
 
 /* == the atlas editor (local install) == */
 .sc-editor { display: grid; grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr); gap: 1.5rem; }

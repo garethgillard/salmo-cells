@@ -1,0 +1,78 @@
+{% extends "cellportal/_help.html" %}{% load cells %}
+{% comment %}Getting started, the first Help page (/cells/help/): the quick start, the words used, the colour key.{% endcomment %}
+{% block help %}
+<p class="sc-lead">salmo-cells shows where genes are expressed in salmon tissues, cell by cell: single-cell and
+  single-nucleus RNA-seq, and Visium HD tissue sections in which every cell sits on its tissue image. Start here; the
+  contents lead to each part.</p>
+
+<section class="sc-hsection" id="quick-start" aria-labelledby="quick-start-h"><h2 id="quick-start-h">Quick start</h2>
+  <ol class="sc-steps-list">
+    <li>Pick a dataset on the <a href="{% url 'cellportal:home' %}#datasets">home page</a> and click <b>Explore</b>: its
+      cells as a map (a UMAP) or, for tissue sections, on the tissue.</li>
+    <li>Type a gene in the explorer's <b>Gene</b> box to colour the cells by its expression.</li>
+    <li>Click cell types in the legend to pick out up to three in colour.</li>
+    <li>To see one gene in every dataset, search for it in the box at the top of any page.</li>
+    <li>Browse the <a href="{% url 'cellportal:celltypes' %}">cell types</a> and their
+      <a href="{% url 'cellportal:markers' %}">marker genes</a>, named the same way across the datasets.</li>
+  </ol>
+  <p>The <b>Try</b> examples on the home page open a real result in one click.</p>
+</section>
+
+<section class="sc-hsection" id="words" aria-labelledby="words-h"><h2 id="words-h">Words used</h2>
+  <dl class="sc-terms">
+    <dt>Dataset</dt>
+    <dd>One study's cells, built from its raw counts in the same way as every other dataset here. Each has a page, a
+      version and downloads.</dd>
+    <dt>Cell, nucleus, segmented cell</dt>
+    <dd>What a dataset measured: whole cells (scRNA-seq), nuclei (snRNA-seq), or cells outlined on a Visium HD tissue
+      section.</dd>
+    <dt>Sample, section</dt>
+    <dd>The fish or library a cell came from; for Visium HD, the tissue section.</dd>
+    <dt>Cell type</dt>
+    <dd>The name of a group of cells, from the dataset's paper where it has one. A name given here, where the paper
+      gave none, is marked provisional.</dd>
+    <dt>Label set</dt>
+    <dd>One way of naming a dataset's cells, such as the authors' clusters or their cell types. A dataset can have
+      several; its cell types come first.</dd>
+    <dt>UMAP</dt>
+    <dd>A map of the cells in which cells with similar expression lie close together. Neighbours are meaningful;
+      distances between far-apart groups are not.</dd>
+    <dt>Expression</dt>
+    <dd>A gene's count in a cell divided by the cell's total count, times 10,000, then log(1 + x): the
+      log-normalised value. 0 means the gene was not detected in that cell.</dd>
+    <dt>% expressing</dt>
+    <dd>The share of a group's cells in which the gene was detected.</dd>
+    <dt>Marker gene</dt>
+    <dd>A gene that sets a cell type apart: found in the data (expressed more than in the dataset's other cells) or
+      curated from the literature, with its reference.</dd>
+    <dt>Pseudobulk</dt>
+    <dd>A sample's counts summed over the cells of one cell type, so that samples and conditions can be compared.</dd>
+    <dt>Ss4R copy</dt>
+    <dd>The second copy of a gene from the salmonid genome duplication (Ss4R). Many salmon genes have one, and the two
+      copies are often used in different cells.</dd>
+    <dt>Atlas cell type</dt>
+    <dd>A term of the portal's vocabulary, drawn from the Cell Ontology and the zebrafish anatomy ontology, to which
+      each dataset's cell types are mapped so they can be found across datasets.</dd>
+    <dt>Provisional, suggested</dt>
+    <dd>Not yet reviewed: cell type names given here, the vocabulary, and the mappings to it.</dd>
+  </dl>
+</section>
+
+<section class="sc-hsection" id="colours" aria-labelledby="colours-h"><h2 id="colours-h">Colour key</h2>
+  <p>A colour means the same on every page and plot.</p>
+  <dl class="sc-terms sc-key">
+    <dt>Cell types</dt>
+    <dd>{% for c in key.categorical %}<span><span class="sc-sw" style="background:{{ c }}"></span>picked {{ forloop.counter }}</span>{% endfor %}<span><span class="sc-sw" style="background:{{ key.neutral }}"></span>the rest</span>
+      <p>Up to three cell types are picked out at once, always in this order of colours; the others stay grey.</p></dd>
+    <dt>Expression</dt>
+    <dd><span><span class="sc-ramp">{% for c in key.ramp %}<i style="background:{{ c }}"></i>{% endfor %}</span>low to high</span><span><span class="sc-sw" style="background:{{ key.neutral }}"></span>not detected</span>
+      <p>One blue, darker for more; the scale's highest value is the legend's right end.</p></dd>
+    <dt>Ordered conditions</dt>
+    <dd><span><span class="sc-ramp">{% for c in key.ordinal %}<i style="background:{{ c }}"></i>{% endfor %}</span>first to last</span>
+      <p>Timepoints and days in steps of blue, light to dark.</p></dd>
+    <dt>Orange</dt>
+    <dd><span><span class="sc-sw sc-sw-accent"></span>what to click</span>
+      <p>Outside the plots, orange (SALMOCODE's) marks the main button, the page you are on and the links.</p></dd>
+  </dl>
+</section>
+{% endblock help %}
