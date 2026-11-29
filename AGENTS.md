@@ -80,6 +80,9 @@ and #28 to #34):
 - The Visium HD sections are published from the Ensembl run; the NCBI fSalSal1 run waits (#11). They are SALMOCODE's
   (G, 2026-11-21), clustered together and named as 23 cell types by Claude from markers and place (#44), until the
   project's Loupe annotations come.
+- The portal's look (G, 2026-11-29, DECISIONS #49 to #51): salmo-snp's design (style.css says how), with SALMOCODE's
+  orange as the accent; one gene search, in the top bar; the home page's datasets grouped by tissue, embryogenesis
+  first. The old design is on the branch `backup/design-0.5.4`.
 - The portal (2026-11-17, DECISIONS #28 to #31; 2026-11-21, #45 and #46):
   - the explorer colours at most three labels at once and names every label on a UMAP (not on the tissue);
   - a dataset opens with its three largest cell types picked out, a spatial one on its tissue;

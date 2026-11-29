@@ -3,9 +3,14 @@ they need no icon font or file and take the colour and size of the text around t
 from django import template
 from django.utils.safestring import mark_safe
 
+from .. import palette
+
 register = template.Library()
 
 ICONS = {
+    # the brand (2026-11-29, beside salmo-snp's): a cell in warm grey, its nucleus and a granule in the accent
+    "brand": '<circle class="sc-brand-cell" cx="12" cy="12" r="8.75"/><circle cx="13.7" cy="10.3" r="3.3" fill="currentColor"/>'
+             '<path d="M8.3 15.4h.01"/>',
     "search": '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>',
     "explore": '<circle cx="7" cy="15.5" r="3"/><circle cx="15.5" cy="8.5" r="3.5"/><circle cx="17.5" cy="18" r="1.6"/>'
                '<circle cx="6" cy="6" r="1.4"/>',
@@ -43,6 +48,23 @@ def icon(name, label=""):
     a11y = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
     return mark_safe(f'<svg class="sc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
                      f'stroke-linecap="round" stroke-linejoin="round" focusable="false" {a11y}>{body}</svg>')
+
+
+@register.simple_tag
+def palette_css():
+    """The colours of palette.py as the page's custom properties (base.html)."""
+    return mark_safe(palette.css())
+
+
+@register.simple_tag
+def favicon():
+    """The brand mark as the browser tab's icon (an inline SVG data URL in the accent colour)."""
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{palette.ACCENT}" '
+           f'color="{palette.ACCENT}" stroke-width="2.2" stroke-linecap="round">'
+           + ICONS["brand"].replace('class="sc-brand-cell"', f'fill="{palette.GREY[200]}" stroke="{palette.GREY[300]}"')
+           + '</svg>')
+    return mark_safe('<link rel="icon" href="data:image/svg+xml,' + svg.replace("#", "%23").replace('"', "'")
+                     .replace("<", "%3C").replace(">", "%3E") + '">')
 
 
 @register.filter

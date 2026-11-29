@@ -286,7 +286,8 @@ def test_project_into_the_data_root(tmp_path):
     dest = publish.publish_project(spec, tmp_path / "root", tmp_path / "project")
     assert (dest / "logo.png").is_file()
     cat = json.loads((tmp_path / "root" / "catalog.json").read_text())
-    assert [(p["id"], p["path"], p["logo"], p["featured"]) for p in cat["projects"]] == [("test-project", "projects/test-project/", "logo.png", True)]
+    assert [(p["id"], p["path"], p["logo"], p["featured"], p["group"]) for p in cat["projects"]] == \
+        [("test-project", "projects/test-project/", "logo.png", True, "development")]
     (tmp_path / "project" / "logo.png").unlink()
     with pytest.raises(SystemExit, match="logo"):
         publish.publish_project(spec, tmp_path / "root", tmp_path / "project")

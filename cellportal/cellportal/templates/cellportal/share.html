@@ -1,11 +1,11 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}Share your data{% endblock title %}
 {% block page %}
-<div class="sc-head"><h1 class="h3">{% icon "upload" %} Share your data</h1></div>
-<p class="sc-lead-sm">Your single-cell or spatial dataset on salmo-cells: one file per dataset, and a few lines about the study.</p>
+<header class="sc-page-header"><div><h1>Share your data</h1></div></header>
+<p class="sc-lead">Your single-cell or spatial dataset on salmo-cells: one file per dataset, and a few lines about the study.</p>
 
 <div class="sc-steps">
-  <section><h2>{% icon "datasets" %} 1 · One file</h2>
+  <section><h2><b>1</b> One file</h2>
     <table class="table table-sm sc-table"><tbody>
       <tr><th scope="row">Scanpy / AnnData</th><td>the <code>.h5ad</code></td></tr>
       <tr><th scope="row">Seurat</th><td>the <code>.rds</code></td></tr>
@@ -13,7 +13,7 @@
       <tr><th scope="row">Visium HD</th><td>each section's Space Ranger <code>outs</code> folder, and your Loupe annotations as CSV</td></tr>
       <tr><th scope="row">On GEO already</th><td>the accession; and the annotated object, if the series has none</td></tr>
     </tbody></table></section>
-  <section><h2>{% icon "check" %} 2 · What it holds</h2>
+  <section><h2><b>2</b> What it holds</h2>
     <ul class="sc-checks">
       <li class="must">{% icon "check" %}<b>Raw counts</b> integers, all genes, all cells</li>
       <li class="must">{% icon "check" %}<b>Gene IDs</b> Ensembl (ENSSSAG…) or NCBI (GeneID, LOC…)</li>
@@ -23,7 +23,7 @@
       <li>{% icon "explore" %}<b>Your UMAP</b> so it looks like your figure</li>
     </ul>
     <p class="sc-small sc-muted">The first three are required. Without the others we cluster the cells ourselves, and the names stay provisional.</p></section>
-  <section><h2>{% icon "paper" %} 3 · A few lines</h2>
+  <section><h2><b>3</b> A few lines</h2>
     <ul class="sc-plain">
       <li>Title, tissue, life stage</li>
       <li>Technology; cells or nuclei</li>
@@ -34,15 +34,15 @@
     </ul></section>
 </div>
 
-<details class="sc-fold"><summary>{% icon "info" %} What does not work on its own</summary>
+<div class="sc-folds"><details class="sc-fold"><summary>What does not work on its own</summary>
   <ul><li>Normalised, scaled, SCT or integrated values without the counts</li>
     <li>An object cut down to the variable genes</li>
     <li>Gene symbols alone: IDs always map, symbols only where they name one gene</li>
     <li><code>.cloupe</code> files: export each annotation category from Loupe Browser as CSV instead</li></ul></details>
-<details class="sc-fold"><summary>{% icon "arrow" %} What happens next</summary>
+<details class="sc-fold"><summary>What happens next</summary>
   <ol><li>We check the files and tell you what was found, and anything missing.</li>
     <li>We build the dataset and show it to you before anyone else sees it.</li>
     <li>You confirm the names, the description and the licence. Then it goes public, with your citation on its page.</li></ol>
-  <p class="sc-small">Every dataset here is public and downloadable. A new version can replace it later; the old one stays reachable.</p></details>
+  <p class="sc-small">Every dataset here is public and downloadable. A new version can replace it later; the old one stays reachable.</p></details></div>
 <p class="mt-3">Ready, or not sure? Write to Gareth Gillard at NMBU, who maintains salmo-cells.</p>
 {% endblock page %}

@@ -1,14 +1,14 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}{{ t.name }} · Cell types{% endblock title %}
 {% block page %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small">
-  <li class="breadcrumb-item"><a href="{% url 'cellportal:celltypes' %}">Cell types</a></li>
-  {% for c in chain %}{% if forloop.last %}<li class="breadcrumb-item active">{{ c.name }}</li>
-  {% else %}<li class="breadcrumb-item"><a href="{% url 'cellportal:celltype' c.id %}">{{ c.name }}</a></li>{% endif %}{% endfor %}
+<nav aria-label="Breadcrumb"><ol class="sc-crumbs">
+  <li><a href="{% url 'cellportal:celltypes' %}">Cell types</a></li>
+  {% for c in chain %}{% if forloop.last %}<li><span aria-current="page">{{ c.name }}</span></li>
+  {% else %}<li><a href="{% url 'cellportal:celltype' c.id %}">{{ c.name }}</a></li>{% endif %}{% endfor %}
 </ol></nav>
-<div class="sc-head"><h1 class="h3">{% icon "celltype" %} {{ t.name|capfirst }}
-  {% if t.status != "reviewed" %}<span class="badge sc-badge" title="Drafted for the atlas; to be reviewed">provisional</span>{% endif %}</h1></div>
-<p class="sc-lead-sm">{{ t.definition }}</p>
+<header class="sc-page-header"><div><h1>{{ t.name|capfirst }}
+  {% if t.status != "reviewed" %}<span class="sc-badge" title="Drafted for the atlas; to be reviewed">provisional</span>{% endif %}</h1></div></header>
+<p class="sc-lead">{{ t.definition }}</p>
 {% if see_them %}<div class="sc-try mb-3"><span class="sc-try-h">See them</span>
   {% for g in see_them %}<a class="sc-try-chip" href="{{ g.url }}" title="{{ g.n }} cells, picked out in the explorer">{% icon "explore" %}{{ g.title|short_title }}</a>{% endfor %}
 </div>{% endif %}
@@ -20,7 +20,7 @@
 </table>
 
 {% if labels %}
-<h2 class="h5 mt-4">{% icon "datasets" %} In the datasets</h2>
+<h2 class="sc-h2">In the datasets</h2>
 <p class="sc-small sc-muted">Each dataset's label mapped here{% if children %} or to a type below{% endif %}, with the
   markers that support it in that dataset. <em>Suggested</em>: not yet reviewed.</p>
 <div class="table-responsive"><table class="table table-sm sc-table">
@@ -29,7 +29,7 @@
   <tbody>{% for r in labels %}
     <tr><td class="sc-small"><a href="{{ r.page }}">{{ r.title }}</a></td>
       <td><a href="{{ r.explore }}" title="Open in the explorer, this label coloured">{{ r.label }}</a>
-        {% if r.status != "reviewed" %}<span class="badge sc-badge sc-badge-suggested">suggested</span>{% endif %}
+        {% if r.status != "reviewed" %}<span class="sc-badge sc-badge-suggested">suggested</span>{% endif %}
         {% if editing %}<a class="sc-small" href="{% url 'cellportal:edit' r.dataset r.version %}?labels={{ r.label_set|urlencode }}&amp;label={{ r.label|urlencode }}">edit</a>{% endif %}</td>
       {% if children %}<td class="sc-small"><a href="{% url 'cellportal:celltype' r.term %}">{{ r.term_name }}</a></td>{% endif %}
       <td class="sc-small">{{ r.match }}</td>
@@ -41,7 +41,7 @@
 </table></div>
 {% endif %}
 
-<h2 class="h5 mt-4">{% icon "marker" %} Curated markers</h2>
+<h2 class="sc-h2">Curated markers</h2>
 {% if curated %}
 <p class="sc-small sc-muted">From the literature, each with its evidence and reference. <a href="{% url 'cellportal:markers' %}">All markers</a></p>
 <div class="table-responsive"><table class="table table-sm sc-table">
@@ -58,7 +58,7 @@
   immunostaining in a salmonid, the teleost literature, or zebrafish or mammal knowledge by homology.</p>
 {% endif %}
 
-<h2 class="h5 mt-4">{% icon "explore" %} Markers found in the data</h2>
+<h2 class="sc-h2">Markers found in the data</h2>
 {% if computed %}
 <p class="sc-small">Genes that are markers of most of this cell type's labels in a dataset (each label against the
   rest of its label set), best first: found in more datasets, then in more of the labels, then with a larger fold
@@ -82,7 +82,7 @@
 {% endif %}
 
 {% if dois %}
-<h2 class="h5 mt-4">References</h2>
+<h2 class="sc-h2">References</h2>
 <ul class="sc-small">{% for d in dois %}<li><a href="https://doi.org/{{ d }}" rel="noopener">doi:{{ d }}</a></li>{% endfor %}</ul>
 {% endif %}
 <p class="sc-small sc-muted mt-3">Atlas release {{ atlas.version }} (vocabulary {{ atlas.vocabulary }}), built {{ atlas.built }}.</p>

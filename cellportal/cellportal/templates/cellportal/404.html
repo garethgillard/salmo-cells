@@ -1,12 +1,10 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}Not found{% endblock title %}
 {% block page %}
-<section class="sc-hero">
+<section class="sc-hero sc-notfound">
   <h1>Nothing here</h1>
-  <p class="sc-lead">This page does not exist, or the dataset has moved.</p>
-  <div class="sc-actions">
-    <a class="btn btn-primary btn-lg sc-btn" href="{% url 'cellportal:home' %}#datasets">{% icon "datasets" %} The datasets</a>
-    <a class="btn btn-outline-secondary btn-lg sc-btn" href="{% url 'cellportal:genes' %}">{% icon "gene" %} Find a gene</a>
-  </div>
+  <p class="sc-lead">This page does not exist, or the dataset has moved. The datasets are all on the home page; a gene,
+    from the search box at the top.</p>
+  <a class="btn btn-primary btn-lg sc-btn" href="{% url 'cellportal:home' %}#datasets">{% icon "datasets" %} The datasets</a>
 </section>
 {% endblock page %}

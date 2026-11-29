@@ -1,12 +1,12 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}About{% endblock title %}
 {% block page %}
-<div class="sc-head"><h1 class="h3">{% icon "info" %} About salmo-cells</h1><p class="sc-meta">Portal version {{ portal_version }}</p></div>
-<div class="sc-prose">
-<p class="sc-lead-sm">Single-cell and spatial transcriptomics of salmonids on salmobase: each dataset to explore and
+<header class="sc-page-header"><div><h1>About salmo-cells</h1><p class="sc-meta">Portal version {{ portal_version }}</p></div>
+  <div class="sc-actions"><a class="btn btn-outline-secondary sc-btn" href="{% url 'cellportal:share' %}">{% icon "upload" %} Share your data</a></div></header>
+<div class="sc-prose sc-about-page">
+<p class="sc-lead">Single-cell and spatial transcriptomics of salmonids on salmobase: each dataset to explore and
   download, every gene across the datasets beside its Ss4R duplicate, and a cell atlas of cell types and their markers.</p>
-<p><a class="btn btn-primary sc-btn" href="{% url 'cellportal:share' %}">{% icon "upload" %} Share your data</a></p>
-<h2 class="h5">How the data are made</h2>
+<h2 id="how">How the data are made</h2>
 <ul>
   <li>Every dataset is built from its raw counts by <code>celldata</code>, the same way: counts normalised per cell (log1p
     of counts per 10,000), markers of each label against the rest of its label set, pseudobulk counts per sample and
@@ -17,12 +17,12 @@
     clusters named from the paper's marker genes. These names, the atlas's cell types and its mappings are
     <strong>provisional</strong> until they are reviewed.</li>
 </ul>
-<h2 class="h5">Releases</h2>
-<ul>{% for g in catalog.genes %}<li>genes release {{ g.version }}</li>{% endfor %}
+<h2 id="cite">How to cite</h2>
+<p>Cite each dataset's own paper: it is on the dataset's page, with its licence. The code is copyright the Norwegian
+  University of Life Sciences (NMBU), under the PolyForm Noncommercial 1.0.0 licence.</p>
+<h2 id="releases">Releases</h2>
+<ul class="sc-small">{% for g in catalog.genes %}<li>genes release {{ g.version }}</li>{% endfor %}
   {% for a in catalog.atlas %}<li>atlas release {{ a.version }}</li>{% endfor %}
-  {% for d in catalog.datasets %}<li>{{ d.id }}, version {{ d.version }} ({{ d.cells|floatformat:"0g" }} cells){% if d.latest %}{% else %}, older version{% endif %}</li>{% endfor %}</ul>
-<h2 class="h5">Licence and citation</h2>
-<p>The code: copyright Norwegian University of Life Sciences (NMBU), PolyForm Noncommercial 1.0.0. Each dataset keeps
-  its own licence and citation, on its page.</p>
+  {% for d in catalog.datasets %}<li>{{ d.id }}, version {{ d.version }} ({{ d.cells|floatformat:"0g" }} cells){% if not d.latest %}, an older version{% endif %}</li>{% endfor %}</ul>
 </div>
 {% endblock page %}

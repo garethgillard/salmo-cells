@@ -36,7 +36,9 @@ NAV = [("datasets", "/datasets/"), ("datasets", "/explore/"), ("datasets", "/pro
 def _common(request):
     path = request.path if request else ""
     nav = next((name for name, part in NAV if part in path), "")
-    return {"portal_version": __version__, "editing": atlas_edit.folder() is not None, "nav": nav}
+    cat = data.catalog()
+    release = {k: ((cat.get(k) or [{}])[-1]).get("version") for k in ("genes", "atlas")}  # the footer's line
+    return {"portal_version": __version__, "editing": atlas_edit.folder() is not None, "nav": nav, "release": release}
 
 
 # The home page's examples: a gene in a dataset that shows a result at once (G, 2026-11-18: show off the explorer).
@@ -68,6 +70,14 @@ def _project(p, datasets):
     return {**p, "datasets": [d for d in datasets if d.meta.get("project") == p["id"]]} if p else None
 
 
+def _sections(ds):
+    """A spatial dataset's sections: each one's name, cells, tissue image and the explorer opened on it."""
+    explore = reverse("cellportal:explorer", args=[ds.id, ds.version])
+    return [{"name": s, "cells": v["cells"], "explore": f"{explore}?section={s}",
+             "thumb": ds.url + (v["image"].get("small") or v["image"]["file"]) if v.get("image") else None}
+            for s, v in ((ds.manifest.get("spatial") or {}).get("sections") or {}).items()]
+
+
 def _summary(ds):
     """A dataset in a sentence: its yaml's `summary`, else its description's first sentence."""
     text = ds.meta.get("summary") or (ds.meta.get("description") or "")
@@ -85,6 +95,9 @@ def home(request):
     ds = data.datasets()
     have = {d.id: d for d in ds}
     featured = [_project(p, ds) for p in data.projects() if p.get("featured")]
+    for p in featured:  # its first spatial dataset's sections, as pictures that open the explorer on each
+        p["lead"] = next((d for d in p["datasets"] if d.spatial), p["datasets"][0] if p["datasets"] else None)
+        p["sections"] = _sections(p["lead"]) if p["lead"] and p["lead"].spatial else []
     theirs = {d.id: p for p in featured for d in p["datasets"]}
     examples = []
     for title, what, dsid, q in EXAMPLES:
@@ -99,9 +112,38 @@ def home(request):
     return render(request, "cellportal/home.html", {
         **_common(request), "datasets": ds, "n_cells": sum(d.manifest["counts"]["cells"] for d in ds),
         "n_terms": len(terms), "n_markers": len(data.curated_marker_table()), "examples": examples,
-        "featured": featured,
-        "tissues": sorted({t for d in ds for t in d.meta.get("tissue") or []}),
-        "genes": (data.catalog().get("genes") or [{}])[-1].get("version")})
+        "featured": featured, "groups": _groups(ds, data.projects())})
+
+
+def _groups(datasets, projects):
+    """The datasets in groups (G, 2026-11-29: "group datasets by tissue, the first set being embryogenesis"): a
+    dataset's own `group`, else its project's (SALMOCODE: Embryogenesis), else its first tissue. The groups that
+    projects name come first, featured projects' before the others, then the tissues by name. A project's upcoming
+    datasets join its group, as cards to come."""
+    by_id = {p["id"]: p for p in projects}
+    groups = {}
+    for d in datasets:
+        p = by_id.get(d.meta.get("project")) or {}
+        name = d.meta.get("group") or p.get("group") or ((d.meta.get("tissue") or ["other"])[0])
+        name = name[:1].upper() + name[1:]
+        g = groups.setdefault(name, {"name": name, "datasets": [], "upcoming": [], "project": None})
+        g["datasets"].append(d)
+        if p.get("group") and p["group"].lower() == name.lower():
+            g["project"] = p
+    for p in projects:  # a project's datasets still to come, in its group (made if none of them is out yet)
+        if p.get("group") and p.get("upcoming"):
+            name = p["group"][:1].upper() + p["group"][1:]
+            g = groups.setdefault(name, {"name": name, "datasets": [], "upcoming": [], "project": p})
+            g["upcoming"] += p["upcoming"]
+    named = [p["group"].lower() for p in sorted(projects, key=lambda p: not p.get("featured")) if p.get("group")]
+    rank = {n: i for i, n in enumerate(dict.fromkeys(named))}
+    out = sorted(groups.values(), key=lambda g: (rank.get(g["name"].lower(), len(rank)), g["name"].lower()))
+    for g in out:  # the home page's bars: cells per group
+        g["cells"] = sum(d.manifest["counts"]["cells"] for d in g["datasets"])
+    top = max([g["cells"] for g in out] + [1])
+    for g in out:
+        g["width"] = max(1.5, round(100 * g["cells"] / top, 1)) if g["cells"] else 0
+    return out
 
 
 _thumbs = {}
@@ -172,9 +214,7 @@ def dataset_page(request, id, version=None):
                   "explore": explore + "?" + urlencode(([("colour", ls)] if ls != ds.primary else []) + [("hl", lab)])}
                  for lab, n in sizes]
     unconfirmed = [k for k in ("stage", "licence", "contact", "tissue") if ds.meta.get(k) and not ds.shown(k)]
-    sections = [{"name": s, "cells": v["cells"], "explore": f"{explore}?section={s}",
-                 "thumb": ds.url + (v["image"].get("small") or v["image"]["file"]) if v.get("image") else None}
-                for s, v in ((ds.manifest.get("spatial") or {}).get("sections") or {}).items()]
+    sections = _sections(ds)
     return render(request, "cellportal/dataset.html", {
         **_common(request), "ds": ds, "label_set": ls, "label_set_name": _label_name(ls or ""),
         "label_sets": [(k, _label_name(k)) for k in ds.label_sets], "design": design, "samples": samples,
@@ -267,7 +307,7 @@ def gene_search(request):
     exact = [r for r in rows if r["rank"] <= 1]
     if len(exact) == 1 and (len(rows) == 1 or request.GET.get("go")):
         return redirect("cellportal:gene", key=exact[0]["key"])
-    return render(request, "cellportal/genes.html", {**_common(request), "q": q, "rows": rows})
+    return render(request, "cellportal/genes.html", {**_common(request), "q": q, "rows": rows, "search_page": True})
 
 
 MAX_ROWS = 12  # labels per dataset in the gene page's dot plot; the table view has them all

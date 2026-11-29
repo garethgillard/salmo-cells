@@ -1,10 +1,11 @@
 {% extends "cellportal/base.html" %}
 {% block title %}Atlas editor · {{ ds.meta.title }}{% endblock title %}
-{% block main_class %}container-fluid py-3{% endblock main_class %}
+{% block sc_class %} sc-wide{% endblock sc_class %}
+{% block search %}{% endblock search %}
 {% block page %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small">
-  <li class="breadcrumb-item"><a href="{% url 'cellportal:dataset' ds.id ds.version %}">{{ ds.meta.title }}</a></li>
-  <li class="breadcrumb-item active">Atlas editor</li></ol></nav>
+<nav aria-label="Breadcrumb"><ol class="sc-crumbs">
+  <li><a href="{% url 'cellportal:dataset' ds.id ds.version %}">{{ ds.meta.title }}</a></li>
+  <li><span aria-current="page">Atlas editor</span></li></ol></nav>
 <p class="sc-small sc-editor-note">The editor writes <code>{{ path }}</code>. Commit it and open a pull request for G to
   review. The cell type pages show the change once the atlas is rebuilt
   (<code>celldata atlas build --version …</code>, then <code>celldata publish</code>).

@@ -58,6 +58,7 @@ page when it is `featured`.
 | `logo` | optional: an image's file name. The image is read from `data/projects/<id>/` (or `--src`) when published: images are not in the repository, so the yaml's comment says where it comes from |
 | `featured` | `true` puts the project's block on the home page |
 | `upcoming` | datasets still to come: a list of `{title, about}`, shown as "coming" |
+| `group` | the home page's group for its datasets (SALMOCODE: `Embryogenesis`), shown first; without one a dataset goes under its first tissue. A dataset's own `group` in its yaml wins |
 
 `celldata publish projects/<id>.yaml` writes `<root>/projects/<id>/project.json` beside the logo and lists the
 project in `catalog.json`. A dataset joins with `project: <id>`.

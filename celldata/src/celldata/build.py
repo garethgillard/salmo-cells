@@ -345,7 +345,7 @@ def build(spec, cells, report, genes, out_root):
             shutil.copyfileobj(f, g)
 
     meta_keys = ["title", "summary", "description", "species", "technology", "unit", "tissue", "stage", "reference",
-                 "publication", "raw_reads", "licence", "contact", "status", "project"]
+                 "publication", "raw_reads", "licence", "contact", "status", "project", "group"]
     primary = spec.get("primary_label_set") or next((lab["name"] for lab in spec.get("labels") or []), None) \
         or (label_sets[0] if label_sets else None)
     qc = {}

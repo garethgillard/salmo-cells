@@ -1,17 +1,11 @@
 {% extends "cellportal/base.html" %}{% load cells %}
-{% block title %}Genes{% endblock title %}
+{% block title %}{% if q %}{{ q }} · Genes{% else %}Genes{% endif %}{% endblock title %}
 {% block page %}
-<div class="sc-head"><h1 class="h3">{% icon "gene" %} Genes</h1></div>
-<form class="sc-bigsearch mt-2 mb-2" action="{% url 'cellportal:genes' %}" method="get" role="search">
-  <span class="sc-bigsearch-icon">{% icon "search" %}</span>
-  <input class="form-control" name="q" value="{{ q }}" aria-label="Search genes" autofocus
-         placeholder="Symbol, GeneID, LOC or Ensembl ID, zebrafish or human name">
-  <button class="btn btn-primary" type="submit">Search</button>
-</form>
+{# The results of the top bar's gene search, the portal's one gene search (G, 2026-11-29). #}
+<header class="sc-page-header"><div><h1>{% if q %}Genes matching “{{ q }}”{% else %}Find a gene{% endif %}</h1>
+  {% if q and rows %}<p class="sc-meta">{{ rows|length }} gene{{ rows|length|pluralize }}, the closest first</p>{% endif %}</div></header>
 {% if q %}
   {% if rows %}
-  <p class="sc-small">{{ rows|length }} gene{{ rows|length|pluralize }} for <strong>{{ q }}</strong>, the closest matches first
-    (ID or symbol, then ortholog names, then names starting with it, then descriptions).</p>
   <div class="table-responsive"><table class="table table-sm sc-table">
     <thead><tr><th scope="col">Gene</th><th scope="col">Description</th><th scope="col">Location</th><th scope="col">Zebrafish</th>
       <th scope="col">Human</th><th scope="col">Datasets</th></tr></thead>
@@ -20,13 +14,15 @@
       <td>{{ r.chrom|default:"" }}</td><td>{{ r.zebrafish|default:"" }}</td><td>{{ r.human|default:"" }}</td>
       <td>{% if r.datasets %}{{ r.datasets }}{% else %}<span class="sc-muted">not detected</span>{% endif %}</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}<p>No gene matches <strong>{{ q }}</strong>.</p>{% endif %}
+  <p class="sc-small sc-muted">Matched by ID or symbol first, then ortholog names, names starting with it, and descriptions.</p>
+  {% else %}<p>No gene matches <strong>{{ q }}</strong>. Try its NCBI or Ensembl ID, or its zebrafish or human name.</p>{% endif %}
 {% else %}
+  <p class="sc-lead">Type a gene in the search box at the top: a symbol, an NCBI or Ensembl ID, or a zebrafish or human name.</p>
   <div class="sc-try mb-2"><span class="sc-try-h">Try</span>
     <a class="sc-try-chip" href="?q=cd3e">{% icon "gene" %}cd3e</a><a class="sc-try-chip" href="?q=hamp">{% icon "gene" %}hamp</a>
     <a class="sc-try-chip" href="?q=vgll3">{% icon "gene" %}vgll3</a><a class="sc-try-chip" href="?q=atp1a1a">{% icon "gene" %}atp1a1a (zebrafish)</a>
     <a class="sc-try-chip" href="?q=PTPRC">{% icon "gene" %}PTPRC (human)</a></div>
-  <p class="sc-small sc-muted">Several salmon genes often match one zebrafish or human name: the salmonid genome
-    duplication (Ss4R) left two copies of many genes.</p>
 {% endif %}
+<p class="sc-small sc-muted mt-3">Several salmon genes often match one zebrafish or human name: the salmonid genome
+  duplication (Ss4R) left two copies of many genes.</p>
 {% endblock page %}
