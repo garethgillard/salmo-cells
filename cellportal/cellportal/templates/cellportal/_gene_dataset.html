@@ -6,10 +6,10 @@
       <select class="form-select form-select-sm d-inline-block w-auto" name="condition">{% for c in conditions %}<option value="{{ c }}" {% if c == condition %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>{% endif %}
   </form>
   <div class="row g-4">
-    {% if by_cond %}<div class="col-xl-6"><h3 class="h6">By {{ condition }}</h3>
+    {% if by_cond %}<div class="col-xl-6"><h3 class="sc-small fw-semibold">By {{ condition }}</h3>
       <p class="sc-small">Each label at each {{ condition }}{% if names|length > 1 %}, the gene above its Ss4R copy{% endif %}: dot size = share expressing, colour = mean.</p>
       <div class="sc-scroll">{{ by_cond }}</div></div>{% endif %}
-    {% if strip %}<div class="col-xl-6"><h3 class="h6">Pseudobulk by sample</h3>
+    {% if strip %}<div class="col-xl-6"><h3 class="sc-small fw-semibold">Pseudobulk by sample</h3>
       <p class="sc-small">{{ names.0 }}'s summed counts per sample and label, as log2(CPM + 1) of the group's library; one dot per
         sample{% if condition %}, coloured by {{ condition }}, with a tick at each level's mean{% endif %}. Groups under 10 {{ ds.units }} are left out.</p>
       <div class="sc-scroll">{{ strip }}</div>

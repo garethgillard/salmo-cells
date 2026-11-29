@@ -7,8 +7,8 @@
     <p class="sc-chips">{% for t in d|shown:"tissue" %}<span>{{ t }}</span>{% endfor %}{% for s in d|shown:"stage" %}<span>{{ s }}</span>{% endfor %}{% for c in d.conditions %}<span title="Condition">{{ c|cut:"_" }}</span>{% endfor %}</p>
     <p class="sc-dcard-meta">{{ d.manifest.counts.cells|floatformat:"0g" }} {{ d.units }} · {{ d.manifest.counts.samples }} {% if d.spatial %}section{% else %}sample{% endif %}{{ d.manifest.counts.samples|pluralize }}</p>
     <div class="sc-dcard-actions">
-      <a class="btn btn-primary btn-sm" href="{% url 'cellportal:explorer' d.id d.version %}">{% if d.spatial %}{% icon "tissue" %}{% else %}{% icon "explore" %}{% endif %} Explore</a>
-      <a class="btn btn-outline-secondary btn-sm" href="{% url 'cellportal:dataset' d.id d.version %}">{% icon "info" %} Details</a>
+      <a class="btn btn-outline-secondary btn-sm sc-btn" href="{% url 'cellportal:explorer' d.id d.version %}">{% if d.spatial %}{% icon "tissue" %}{% else %}{% icon "explore" %}{% endif %} Explore</a>
+      <a class="btn btn-outline-secondary btn-sm sc-btn" href="{% url 'cellportal:dataset' d.id d.version %}">Details</a>
       {% if d.meta.publication.doi %}<a class="sc-iconlink" href="https://doi.org/{{ d.meta.publication.doi }}" rel="noreferrer" title="The paper: doi:{{ d.meta.publication.doi }}">{% icon "paper" "The paper" %}</a>{% endif %}
     </div>
   </div>

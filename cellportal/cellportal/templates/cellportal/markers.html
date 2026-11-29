@@ -1,11 +1,9 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}Markers{% endblock title %}
 {% block page %}
-<div class="sc-head">
-  <h1 class="h3">{% icon "marker" %} Markers</h1>
-  <p class="sc-meta">{{ n }} curated markers · {{ n_genes }} genes · {{ groups|length }} cell types</p>
-</div>
-<p class="sc-lead-sm">Genes the literature uses to name salmonid cell types, each with its reference, and kept only where
+<header class="sc-page-header"><div><h1>Markers</h1>
+  <p class="sc-meta">{{ n }} curated markers · {{ n_genes }} genes · {{ groups|length }} cell types</p></div></header>
+<p class="sc-lead">Genes the literature uses to name salmonid cell types, each with its reference, and kept only where
   the public datasets here agree.</p>
 <p class="sc-legend-inline sc-small">
   <span>{% icon "microscope" %} salmonid in situ or immunostaining</span>
@@ -16,7 +14,7 @@
 <nav class="sc-jump" aria-label="Cell types">{% for g in groups %}<a href="#{{ g.term }}">{{ g.name }} <span>{{ g.rows|length }}</span></a>{% endfor %}</nav>
 {% for g in groups %}
 <section class="sc-mgroup" id="{{ g.term }}">
-  <h2 class="h6"><a href="{% url 'cellportal:celltype' g.term %}">{% icon "celltype" %} {{ g.name }}</a>{% if g.lineage and g.lineage != g.name %} <span class="sc-muted sc-small">{{ g.lineage }}</span>{% endif %}</h2>
+  <h2><a href="{% url 'cellportal:celltype' g.term %}">{{ g.name|capfirst }}</a>{% if g.lineage and g.lineage != g.name %} <span class="sc-muted sc-small">{{ g.lineage }}</span>{% endif %}</h2>
   <div class="table-responsive"><table class="table table-sm sc-table sc-mtable">
     <tbody>{% for m in g.rows %}
       <tr><td class="sc-mgene"><a href="{% url 'cellportal:gene' m.key %}" title="The gene's page: where it is expressed">{{ m.display }}</a></td>

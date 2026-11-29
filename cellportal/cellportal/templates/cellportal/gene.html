@@ -1,25 +1,20 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}{{ labels.0 }}{% endblock title %}
 {% block page %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb sc-small"><li class="breadcrumb-item"><a href="{% url 'cellportal:genes' %}">Genes</a></li>
-  <li class="breadcrumb-item active">{{ labels.0 }}</li></ol></nav>
-<div class="sc-head"><h1 class="h3">{% icon "gene" %} {{ labels.0 }}</h1>
-  {% if g.description %}<p class="sc-meta">{{ g.description }}</p>{% endif %}</div>
+<header class="sc-page-header"><div><h1>{{ labels.0 }}</h1>
+  <p class="sc-meta">{% if g.description %}{{ g.description }}{% endif %}{% if g %} · {{ g.chrom }}:{{ g.start|floatformat:"0g" }}–{{ g.end|floatformat:"0g" }}{% endif %}{% if copies %} · Ss4R copy {% for c in copies %}<a href="{% url 'cellportal:gene' c.key %}">{{ c.display }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</p></div></header>
 
 {% if top %}
-<h2 class="sc-h2 mt-3">Where it is expressed most</h2>
-<div class="sc-tops">{% for t in top %}
-  <a class="sc-top" href="{{ t.explore }}" title="Open {{ t.ds.meta.title }} in the explorer, coloured by the gene, {{ t.label }} picked out">
-    <span class="sc-top-pct">{{ t.pct }}%</span>
-    <span class="sc-top-label">{{ t.label }}</span>
-    <span class="sc-top-ds">{{ t.ds.meta.title|short_title }}</span>
-    <span class="sc-top-go">{% icon "explore" %} Explore</span></a>{% endfor %}
+<h2 class="sc-h2 mt-0">Where it is expressed most</h2>
+<div class="sc-kpis">{% for t in top %}
+  <a class="sc-kpi" href="{{ t.explore }}" title="Open {{ t.ds.meta.title }} in the explorer, coloured by the gene, {{ t.label }} picked out">
+    <b>{{ t.pct }}%</b><strong>{{ t.label }}</strong><span>{{ t.ds.meta.title|short_title }}</span></a>{% endfor %}
 </div>
-<p class="sc-small sc-muted">The share of the cell type's cells expressing it; ranked by mean expression.</p>
+<p class="sc-caption">The share of the cell type's cells that express it, ranked by mean expression. Each opens the explorer.</p>
 {% elif not missing %}
-<p class="sc-lead-sm mt-3">Detected, but in fewer than 10% of the cells of every cell type.</p>
+<p class="sc-lead">Detected, but in fewer than 10% of the cells of every cell type.</p>
 {% endif %}
-<details class="sc-more mt-3"><summary>{% icon "info" %} Gene details: location, IDs, orthologs, Ss4R copy</summary>
+<details class="sc-more mt-3"><summary>Gene details: location, IDs, orthologs, Ss4R copy</summary>
 <table class="table table-sm sc-table sc-gene-meta">
   {% if g %}
   <tr><th scope="row">Location</th><td>{{ g.chrom }}:{{ g.start|floatformat:"0g" }}–{{ g.end|floatformat:"0g" }} ({{ g.strand }}), Ssal_v3.1 · {{ g.biotype|default:"" }}</td></tr>
@@ -38,13 +33,13 @@
 {% if missing %}
 <p>This gene is not detected in any published dataset.</p>
 {% else %}
-<div class="sc-section-head mt-4"><h2 class="sc-h2 m-0">Across datasets{% if copies %}, with its Ss4R copy{% endif %}</h2>
+<div class="sc-section-head"><h2 class="sc-h2">Across datasets{% if copies %}, with its Ss4R copy{% endif %}</h2>
   <span class="sc-legend-svg" title="Dot size: the share of the cell type's cells expressing the gene. Colour: mean log-normalised expression, on one scale for every dataset, so they compare directly.">{{ atlas.legend }}</span></div>
 <div class="sc-multiples">{% for p in atlas.panels %}
-  <section class="sc-multiple">
+  <section class="sc-figure">
     <h3><a href="{% url 'cellportal:dataset' p.ds.id p.ds.version %}">{{ p.ds.meta.title|short_title }}</a></h3>
     <div class="sc-scroll">{{ p.svg }}</div>
-    <p class="sc-multiple-foot"><a class="sc-go" href="{{ p.explore }}">{% if p.ds.spatial %}{% icon "tissue" %} On the tissue{% else %}{% icon "explore" %} Explore{% endif %}</a>
+    <p class="sc-multiple-foot"><a class="sc-go-link" href="{{ p.explore }}">{% if p.ds.spatial %}{% icon "tissue" %} On the tissue{% else %}{% icon "explore" %} Explore{% endif %}</a>
       {% if p.note %}<span class="sc-muted">{{ p.note }}</span>{% endif %}</p>
   </section>{% endfor %}
 </div>
@@ -59,16 +54,16 @@
 </details>
 
 {% if pairs %}
-<h2 class="h5 mt-4">The two copies, cell type by cell type</h2>
+<h2 class="sc-h2">The two copies, cell type by cell type</h2>
 <p class="sc-small">One dot per cell type: mean expression of {{ labels.0 }} (across) against {{ labels.1 }} (up). Cell types off
   the diagonal express one copy more than the other; the three furthest from it are named.</p>
 <div class="d-flex flex-wrap gap-4">{% for p in pairs %}<figure class="m-0"><figcaption class="sc-small">{{ p.ds.meta.title }}</figcaption>{{ p.svg }}</figure>{% endfor %}</div>
 {% endif %}
 
 {% for s in sections %}
-<section class="mt-4 sc-section">
-  <div class="sc-section-head"><h2 class="h5 m-0">{{ s.ds.meta.title|short_title }}</h2>
-    <a class="btn btn-sm btn-primary sc-btn" href="{{ s.explore }}">{% if s.on_tissue %}{% icon "tissue" %} See it on the tissue{% else %}{% icon "explore" %} Explore{% endif %}</a></div>
+<section class="sc-dsblock">
+  <div class="sc-section-head mt-0"><h2>{{ s.ds.meta.title|short_title }}</h2>
+    <a class="btn btn-sm btn-outline-secondary sc-btn" href="{{ s.explore }}">{% if s.on_tissue %}{% icon "tissue" %} See it on the tissue{% else %}{% icon "explore" %} Explore{% endif %}</a></div>
   <div hx-get="{{ s.url }}" hx-trigger="revealed" hx-swap="outerHTML"><p class="sc-small sc-muted">Loading…</p></div>
 </section>
 {% endfor %}

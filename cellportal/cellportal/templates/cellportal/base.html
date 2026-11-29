@@ -1,24 +1,43 @@
 {% extends "salmobase/base.html" %}{% load static cells %}
+{# Every page extends this: the top bar (the brand, icon + label links, the gene search), the page, the footer; #}
+{# style.css with palette.py's colours. As salmo-snp's base_portal.html (G's design, 2026-11-27; here 2026-11-29). #}
 {% block head %}<link href="{% static 'cellportal/style.css' %}?v={{ portal_version }}" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a78d6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Ccircle cx='13.5' cy='10.5' r='3'/%3E%3Cpath d='M7.5 15.5h.01'/%3E%3C/svg%3E">{% block page_head %}{% endblock page_head %}{% endblock head %}
+<style>{% palette_css %}</style>
+{% favicon %}{% block page_head %}{% endblock page_head %}{% endblock head %}
 {% block content %}
-<nav class="navbar navbar-expand navbar-light sc-nav" aria-label="salmo-cells">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="{% url 'cellportal:home' %}">{% icon "celltype" %} salmo-cells</a>
-    <ul class="navbar-nav me-auto">
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:home' %}#datasets"{% if nav == "datasets" %} aria-current="page"{% endif %}>{% icon "datasets" %}<span>Datasets</span></a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:celltypes' %}"{% if nav == "celltypes" %} aria-current="page"{% endif %}>{% icon "celltype" %}<span>Cell types</span></a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:markers' %}"{% if nav == "markers" %} aria-current="page"{% endif %}>{% icon "marker" %}<span>Markers</span></a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:genes' %}"{% if nav == "genes" %} aria-current="page"{% endif %}>{% icon "gene" %}<span>Genes</span></a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'cellportal:about' %}"{% if nav == "about" %} aria-current="page"{% endif %}>{% icon "info" %}<span>About</span></a></li>
-    </ul>
-    <form class="d-flex sc-search" action="{% url 'cellportal:genes' %}" method="get" role="search">
-      <input class="form-control form-control-sm" name="q" value="{{ q|default:'' }}" aria-label="Search genes" placeholder="Find a gene">
-      <input type="hidden" name="go" value="1">
-      <button class="btn btn-sm btn-primary ms-1 sc-iconbtn" type="submit" title="Search">{% icon "search" "Search" %}</button>
-    </form>
-  </div>
-</nav>
-<main class="{% block main_class %}container py-4{% endblock main_class %}">{% block page %}{% endblock page %}</main>
+<div class="sc{% block sc_class %}{% endblock sc_class %}">
+  <a class="sc-skip" href="#sc-main">Skip to content</a>
+  <nav class="sc-nav" aria-label="salmo-cells">
+    <div class="sc-wrap">
+      <a class="sc-brand" href="{% url 'cellportal:home' %}">{% icon "brand" %}<span>salmo-cells</span></a>
+      <ul class="sc-links">
+        <li><a href="{% url 'cellportal:home' %}#datasets"{% if nav == "datasets" %} aria-current="page"{% endif %} title="The datasets: explore each one">{% icon "datasets" %}<span>Datasets</span></a></li>
+        <li><a href="{% url 'cellportal:celltypes' %}"{% if nav == "celltypes" %} aria-current="page"{% endif %} title="The atlas's cell types">{% icon "celltype" %}<span>Cell types</span></a></li>
+        <li><a href="{% url 'cellportal:markers' %}"{% if nav == "markers" %} aria-current="page"{% endif %} title="Curated marker genes, with their references">{% icon "marker" %}<span>Markers</span></a></li>
+        <li><a href="{% url 'cellportal:about' %}"{% if nav == "about" %} aria-current="page"{% endif %} title="How the data are made, releases, citation">{% icon "info" %}<span>About</span></a></li>
+      </ul>
+      {# the one gene search (G, 2026-11-29: "Just need one place to search for genes"); its results are the Genes page. #}
+      {# The explorer leaves it out: there its own gene box colours the plot, and a second box would lead away from it. #}
+      {% block search %}<form class="sc-search" action="{% url 'cellportal:genes' %}" method="get" role="search">
+        <label class="visually-hidden" for="sc-q">Find a gene</label>
+        <span class="sc-search-icon">{% icon "search" %}</span>
+        <input class="form-control form-control-sm" id="sc-q" name="q" type="search" value="{{ q|default:'' }}" placeholder="Find a gene: cd3e, hamp, LOC…" title="A gene: its symbol, an NCBI or Ensembl ID, or a zebrafish or human name" autocomplete="off"{% if search_page and not q %} autofocus{% endif %}>
+        <input type="hidden" name="go" value="1">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+      </form>{% endblock search %}
+    </div>
+  </nav>
+  <main id="sc-main" class="sc-main"><div class="sc-wrap">{% block page %}{% endblock page %}</div></main>
+  <footer class="sc-foot">
+    <div class="sc-wrap">
+      <span title="The releases these pages read: the gene identities and the atlas">Genes {{ release.genes|default:"–" }}{% if release.atlas %} · Atlas {{ release.atlas }}{% endif %} · Ssal_v3.1</span>
+      <a href="{% url 'cellportal:about' %}">About</a>
+      <a href="{% url 'cellportal:share' %}">Share your data</a>
+      <a href="{% url 'cellportal:about' %}#cite">How to cite</a>
+      <a href="{% url 'cellportal:about' %}#releases">Releases</a>
+      <span class="sc-foot-by">&copy; 2026 NMBU &middot; Gareth Gillard</span>
+    </div>
+  </footer>
+</div>
 {% endblock content %}
 {% block scripts %}<script src="{% static 'cellportal/vendor/htmx-2.0.11.min.js' %}"></script>{% block page_scripts %}{% endblock page_scripts %}{% endblock scripts %}

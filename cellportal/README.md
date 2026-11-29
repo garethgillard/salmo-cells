@@ -2,9 +2,13 @@
 
 The salmo-cells web portal (Django; the `salmo-cells` package). It reads a data root that `celldata publish` made
 (celldata/README.md, "Release format") and has no database. The pages are:
-- the home page: a gene search, "Try" examples that open the explorer on a result (`views.EXAMPLES`; one whose
-  dataset is not published is left out), a block for each featured project (its logo, its datasets, its own examples
-  and what is still to come), and a card per dataset with a thumbnail of its UMAP as the explorer first shows it, its
+- every page: the top bar (the brand, the links, the one gene search, whose results are the Genes page; the explorer
+  leaves it out for its own gene box) and a footer with the releases; salmo-snp's look, with SALMOCODE's orange as the
+  accent (static/cellportal/style.css; the colours are palette.py's);
+- the home page: "Try" examples that open the explorer on a result (`views.EXAMPLES`; one whose dataset is not
+  published is left out), the datasets by tissue as bars, a block for each featured project (its logo, its sections,
+  its own examples and what is still to come), and the datasets in groups (`views._groups`: by tissue, a project's
+  group first), a card each with a thumbnail of its UMAP as the explorer first shows it, its
   three largest cell types in colour (drawn by the server from `cells.zarr` with the standard library,
   `/datasets/<id>/<version>/thumb.svg`; a spatial dataset shows its first section's tissue);
 - each dataset's page: its project's banner, one sentence, an Explore button and the cell types as bars (each opens

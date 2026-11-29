@@ -17,6 +17,7 @@ funding: Norwegian Seafood Research Fund (FHF), project 901864
 url: https://cigene.no/projects/salmocode-the-salmon-map-of-organs-and-cells-for-the-optimal-development-of-embryos/
 logo: salmocode-project.jpg
 featured: true
+group: Embryogenesis  # the home page's first group of datasets (G, 2026-11-29); the others go by tissue
 upcoming:
   - title: Single-cell atlas of embryonic development
     about: The project's main dataset, single-cell RNA-seq through the developmental stages, will open here when it is released.

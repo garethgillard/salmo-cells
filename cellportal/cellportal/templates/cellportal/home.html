@@ -1,50 +1,56 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block page %}
-<section class="sc-hero">
-  <h1>Salmonid cells</h1>
-  <p class="sc-lead">Where is your gene expressed? Cell by cell, in Atlantic salmon tissues.</p>
-  <form class="sc-bigsearch" action="{% url 'cellportal:genes' %}" method="get" role="search">
-    <span class="sc-bigsearch-icon">{% icon "search" %}</span>
-    <input class="form-control form-control-lg" name="q" aria-label="Search genes" autofocus
-           placeholder="A gene: cd3e, hamp, LOC106600810, ENSSSAG00000076824">
-    <input type="hidden" name="go" value="1">
-    <button class="btn btn-primary btn-lg" type="submit">Search</button>
-  </form>
-  {% if examples %}<div class="sc-try" aria-label="Examples"><span class="sc-try-h">Try</span>
-    {% for e in examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}
-  </div>{% endif %}
-</section>
+<div class="sc-home">
+  <section class="sc-hero">
+    <h1>Salmonid cells</h1>
+    <p class="sc-lead">Single-cell and spatial maps of Atlantic salmon tissues: where each gene is expressed, cell by cell.</p>
+    {% if examples %}<div class="sc-try" aria-label="Examples"><span class="sc-try-h">Try</span>
+      {% for e in examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}
+    </div>{% endif %}
+    {% if groups %}<nav class="sc-bytissue" aria-label="Datasets by tissue">
+      <h2>By tissue <span class="sc-meta">cells and nuclei</span></h2>
+      <ul class="sc-ctlist">{% for g in groups %}
+        <li><a href="#g-{{ g.name|slugify }}" title="{{ g.name }}: {{ g.datasets|length }} dataset{{ g.datasets|length|pluralize }}{% if g.upcoming %}, {{ g.upcoming|length }} to come{% endif %}">
+          <span class="sc-ct-name">{{ g.name }} <span class="sc-muted">{{ g.datasets|length }}</span></span>
+          <span class="sc-ct-bar">{% if g.cells %}<i style="width:{{ g.width }}%"></i>{% endif %}</span>
+          <span class="sc-ct-n">{{ g.cells|floatformat:"0g" }}</span></a></li>{% endfor %}
+      </ul>
+    </nav>{% endif %}
+    <p class="sc-hero-note">{{ n_cells|floatformat:"0g" }} cells and nuclei in {{ datasets|length }} datasets ·
+      <a href="{% url 'cellportal:celltypes' %}">{{ n_terms }} cell types</a> ·
+      <a href="{% url 'cellportal:markers' %}">{{ n_markers }} curated markers</a></p>
+  </section>
 
-{% for p in featured %}{% if p.datasets %}
-<section class="sc-feature" aria-label="{{ p.name }}">
-  {% if p.logo_url %}<a class="sc-feature-logo" href="{% url 'cellportal:project' p.id %}"><img src="{{ p.logo_url }}" alt="{{ p.name }}"></a>{% endif %}
-  <div class="sc-feature-body">
-    <p class="sc-feature-kicker">Featured</p>
-    <h2><a href="{% url 'cellportal:project' p.id %}">{{ p.name }}</a></h2>
-    <p class="sc-feature-about">{{ p.summary }}</p>
-    <div class="sc-actions">
-      {% for d in p.datasets %}<a class="btn btn-primary btn-lg sc-btn" href="{% url 'cellportal:explorer' d.id d.version %}">{% if d.spatial %}{% icon "tissue" %} Explore the tissue sections{% else %}{% icon "explore" %} Explore {{ d.meta.title|short_title }}{% endif %}</a>{% endfor %}
-      <a class="btn btn-outline-secondary sc-btn" href="{% url 'cellportal:project' p.id %}">{% icon "info" %} About the project</a>
+  {% for p in featured %}{% if p.lead %}
+  <section class="sc-feature" aria-label="{{ p.name }}">
+    {% if p.logo_url %}<a class="sc-feature-logo" href="{% url 'cellportal:project' p.id %}" tabindex="-1"><img src="{{ p.logo_url }}" alt="{{ p.name }}"></a>{% endif %}
+    <div class="sc-feature-body">
+      <p class="sc-kicker">Featured project</p>
+      <h2><a href="{% url 'cellportal:project' p.id %}">{{ p.name }}</a></h2>
+      <p class="sc-feature-about">{{ p.summary }}</p>
+      <div class="sc-actions">
+        <a class="btn btn-primary btn-lg sc-btn sc-go" href="{% url 'cellportal:explorer' p.lead.id p.lead.version %}">{% if p.lead.spatial %}{% icon "tissue" %} Explore the tissue sections{% else %}{% icon "explore" %} Explore {{ p.lead.meta.title|short_title }}{% endif %}</a>
+        <a class="btn btn-outline-secondary sc-btn" href="{% url 'cellportal:project' p.id %}">About the project</a>
+      </div>
+      {% if p.sections %}<div class="sc-strip">{% for s in p.sections %}<a href="{{ s.explore }}" title="Open {{ s.name }} on its tissue image: {{ s.cells|floatformat:'0g' }} cells">{% if s.thumb %}<img src="{{ s.thumb }}" alt="" loading="lazy">{% endif %}{{ s.name }}</a>{% endfor %}</div>{% endif %}
+      {% if p.examples %}<div class="sc-try" aria-label="{{ p.name }} examples"><span class="sc-try-h">Try</span>
+        {% for e in p.examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}</div>{% endif %}
+      {% for u in p.upcoming %}<p class="sc-feature-soon"><span class="sc-soon" title="{{ u.about }}">{% icon "datasets" %}{{ u.title }} <em>coming</em></span></p>{% endfor %}
     </div>
-    {% if p.examples %}<div class="sc-try sc-feature-try" aria-label="Examples"><span class="sc-try-h">Try</span>
-      {% for e in p.examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}</div>{% endif %}
-    {% for u in p.upcoming %}<p class="sc-feature-soon"><span class="sc-soon" title="{{ u.about }}">{% icon "datasets" %}{{ u.title }} <em>coming</em></span></p>{% endfor %}
-  </div>
-  {% for d in p.datasets %}{% if forloop.first and d.spatial %}<a class="sc-feature-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' d.id d.version %}?v={{ portal_version }}" alt=""></a>{% endif %}{% endfor %}
-</section>
-{% endif %}{% endfor %}
-
-<div class="sc-section-head sc-datasets-head" id="datasets"><h2 class="sc-h2 m-0">Datasets <span class="sc-count">{{ datasets|length }}</span></h2>
-  <p class="sc-stats">{{ n_cells|floatformat:"0g" }} cells and nuclei ·
-    <a href="{% url 'cellportal:celltypes' %}">{{ n_terms }} cell types</a> ·
-    <a href="{% url 'cellportal:markers' %}">{{ n_markers }} curated markers</a></p></div>
-<div class="sc-cards">
-  {% for d in datasets %}
-  {% include "cellportal/_dataset_card.html" %}
-  {% empty %}
-  <p>No datasets are published yet.</p>
-  {% endfor %}
+  </section>
+  {% endif %}{% endfor %}
 </div>
-<p class="sc-share"><a class="btn btn-outline-primary sc-btn" href="{% url 'cellportal:share' %}">{% icon "upload" %} Share your data</a>
-  <span class="sc-muted">Have a salmonid single-cell or spatial dataset? Here is what to send.</span></p>
+
+<div class="sc-section-head sc-datasets-head" id="datasets"><h2 class="sc-h2">Datasets <span class="sc-count">{{ datasets|length }}</span></h2></div>
+{% if groups %}
+<div class="sc-groups">{% for g in groups %}
+  <section class="sc-group" id="g-{{ g.name|slugify }}" aria-label="{{ g.name }}">
+    <h3 class="sc-group-h">{{ g.name }}{% if g.project %} <a href="{% url 'cellportal:project' g.project.id %}" title="The project">{{ g.project.name }}</a>{% endif %}</h3>
+    <div class="sc-cards">{% for d in g.datasets %}{% include "cellportal/_dataset_card.html" %}{% endfor %}
+      {% for u in g.upcoming %}{% include "cellportal/_soon_card.html" %}{% endfor %}</div>
+  </section>{% endfor %}
+</div>
+{% else %}<p>No datasets are published yet.</p>{% endif %}
+<p class="sc-share"><a class="btn btn-outline-secondary sc-btn" href="{% url 'cellportal:share' %}">{% icon "upload" %} Share your data</a>
+  Have a salmonid single-cell or spatial dataset? Here is what to send.</p>
 {% endblock page %}

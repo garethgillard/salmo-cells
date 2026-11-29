@@ -229,13 +229,15 @@ def spaceranger_dataset(folder):
 
 
 def project(folder):
-    """A project's yaml with its logo beside it (the sections' project: featured, with a dataset still to come)."""
+    """A project's yaml with its logo beside it (the sections' project: featured, its group of datasets first on the
+    home page, with a dataset still to come)."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     tiny_png(folder / "logo.png")
     spec = {"id": "test-project", "name": "TESTPROJECT", "title": "A project to test with", "summary": "What the project asks.",
             "about": "What the project asks, at more length.", "url": "https://example.org/project", "logo": "logo.png",
-            "featured": True, "upcoming": [{"title": "Its main dataset", "about": "Opens when it is released."}]}
+            "featured": True, "group": "development",
+            "upcoming": [{"title": "Its main dataset", "about": "Opens when it is released."}]}
     (folder / "test-project.yaml").write_text(yaml.safe_dump(spec, sort_keys=False))
     return folder / "test-project.yaml"
 

@@ -1,12 +1,12 @@
 {% extends "cellportal/base.html" %}{% load cells %}
 {% block title %}Cell types{% endblock title %}
 {% block page %}
-<div class="sc-head"><h1 class="h3">{% icon "celltype" %} Cell types</h1>
-  {% if tree %}<p class="sc-meta">{{ tree|length }} types · vocabulary {{ atlas.vocabulary }} · provisional until reviewed</p>{% endif %}</div>
+<header class="sc-page-header"><div><h1>Cell types</h1>
+  {% if tree %}<p class="sc-meta">{{ tree|length }} types · vocabulary {{ atlas.vocabulary }} · provisional until reviewed</p>{% endif %}</div></header>
 {% if not tree %}
 <p class="sc-prose">No atlas release is published yet (<code>celldata atlas build</code>, then <code>celldata publish</code>).</p>
 {% else %}
-<p class="sc-lead-sm">Each dataset's cell types, gathered under one vocabulary and linked to the Cell Ontology (CL)
+<p class="sc-lead">Each dataset's cell types, gathered under one vocabulary and linked to the Cell Ontology (CL)
   and the zebrafish anatomy ontology (ZFA).</p>
 <div class="table-responsive"><table class="table table-sm sc-table sc-tree">
   <thead><tr><th scope="col">Cell type</th><th scope="col">Ontology</th><th scope="col" class="text-end">Labels</th>

@@ -1,6 +1,7 @@
 {% extends "cellportal/base.html" %}{% load static cells %}
 {% block title %}Explore · {{ ds.meta.title }}{% endblock title %}
-{% block main_class %}container-fluid py-3{% endblock main_class %}
+{% block sc_class %} sc-wide{% endblock sc_class %}
+{% block search %}{% endblock search %}
 {% block page %}
 <div class="sc-explorer">
   <aside class="sc-side" aria-label="Explorer controls">
@@ -27,7 +28,7 @@
       <label class="sc-field" hidden>Tissue image <input id="x-image" type="range" min="0" max="100" step="5" class="form-range"></label>
     </details>
   </aside>
-  <section class="sc-main">
+  <section class="sc-stage" aria-label="The plot">
     <div class="sc-topbar">
       <div id="x-layouts" class="sc-seg" role="group" aria-label="Layout" hidden></div>
       <div id="x-sections" class="sc-secs" role="group" aria-label="Sections" hidden></div>

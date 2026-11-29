@@ -137,7 +137,9 @@ A project groups datasets and gives them a banner: its logo, what it asks, what 
 # celldata/projects/<id>.yaml describes it; its logo goes in data/projects/<id>/ (images are not committed)
 celldata publish celldata/projects/salmocode.yaml
 ```
-A dataset joins with `project: <id>` in its yaml. `featured: true` puts the project on the home page.
+A dataset joins with `project: <id>` in its yaml. `featured: true` puts the project on the home page. The home page groups the
+datasets by their first `tissue`; a project's `group` (SALMOCODE's is Embryogenesis), or a dataset's own `group`, puts
+them under that name instead.
 
 ## The atlas (optional, later)
 A dataset is complete without it. To join its cell types to the atlas's vocabulary, add

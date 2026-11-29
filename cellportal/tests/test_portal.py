@@ -57,7 +57,7 @@ def test_gene_page_with_its_copy(client):
     html = page(client, "/cells/genes/100/")
     assert 'href="/cells/genes/200/"' in html and "AORe" in html  # the Ss4R copy, LOC200
     # one small dot plot per dataset on a shared scale, their legend once, and a copy-against-copy scatter each
-    assert html.count('class="sc-multiple"') == 2 and html.count("share of cells expressing") == 1
+    assert html.count('<section class="sc-figure"') == 2 and html.count("share of cells expressing") == 1
     assert "Test export</a></h3>" in html and "Test sections" in html
     part = page(client, "/cells/genes/100/in/test-export/1/")
     assert "By timepoint" in part and "T8FW" in part and "Pseudobulk by sample" in part
@@ -87,6 +87,7 @@ def test_explorer_config(client):
     assert len(cfg["palette"]["categorical"]) == 8 and cfg["palette"]["scatter_max"] == 3
     assert config(page(client, "/cells/explore/test-export/1/"))["initial"]["highlight"] is None  # the default ones
     assert config(page(client, "/cells/explore/test-export/1/?hl="))["initial"]["highlight"] == []  # none, as asked
+    assert 'role="search"' not in page(client, "/cells/explore/test-export/1/")  # its own gene box is the one there
     cfg = config(page(client, "/cells/explore/test-sections/1/?beside=umap&section=body1&img=30"))
     assert [e["name"] for e in cfg["embeddings"]] == ["spatial", "umap"]  # a spatial dataset opens on its tissue
     emb = {e["name"]: e for e in cfg["embeddings"]}
@@ -186,8 +187,14 @@ def test_home_examples_and_thumbnails(client, monkeypatch):
     block = html[html.index('class="sc-feature"'):html.index('sc-datasets-head')]
     assert "TESTPROJECT" in block and "/data/projects/test-project/logo.png" in block and "Its main dataset" in block
     assert f"/cells/explore/test-sections/1/?gene={ens(4)}" in block and "Explore the tissue sections" in block
-    assert html.index("Test sections</a></h3>") < html.index("Test export</a></h3>")
+    # the datasets in groups: the featured project's group first (its upcoming dataset as a card in it), then by tissue
+    groups = html[html.index('class="sc-groups"'):]
+    assert groups.index('id="g-development"') < groups.index("Test sections</a></h3>") < groups.index("Its main dataset") \
+        < groups.index('id="g-gill"') < groups.index("Test export</a></h3>")
+    assert 'href="#g-development"' in html and 'href="#g-gill"' in html  # the by-tissue bars lead to them
     assert 'href="/cells/genes/100/"' in html
+    # one place to search for genes: the top bar's box, on every page but the explorer (G, 2026-11-29)
+    assert html.count('role="search"') == 1 and 'name="q"' in html
     assert 'src="/cells/datasets/test-export/1/thumb.svg?v=' in html and "curated markers" in html
     r = client.get("/cells/datasets/test-export/1/thumb.svg")
     assert r.status_code == 200 and r["Content-Type"] == "image/svg+xml"
@@ -236,3 +243,13 @@ def test_share_your_data(client):
     html = page(client, "/cells/share/")
     assert "Raw counts" in html and ".h5ad" in html and "Space Ranger" in html
     assert 'href="/cells/share/"' in page(client, "/cells/about/") and 'href="/cells/share/"' in page(client, "/cells/")
+
+
+def test_page_colours_pass_contrast():
+    from cellportal import palette as P
+    # text: the orange of buttons and links, muted text, the footer's (on grey-50) and hovered rows' (grey-100)
+    for fg, bg in [(P.ACCENT_STRONG, P.WHITE), (P.LINK, P.WHITE), (P.MUTED, P.WHITE), (P.ACCENT_STRONG, P.GREY[50]),
+                   (P.INK_2, P.GREY[100]), (P.INK, P.GREY[100])]:
+        assert P.contrast(fg, bg) >= 4.5, (fg, bg)
+    assert P.contrast(P.ACCENT, P.WHITE) >= 3  # marks: the focus ring, the current page's underline, link underlines
+    assert P.text_on(P.ACCENT_STRONG) == "#ffffff" and P.text_on(P.WHITE) == P.INK
