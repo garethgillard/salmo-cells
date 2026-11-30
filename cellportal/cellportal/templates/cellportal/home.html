@@ -21,21 +21,33 @@
       <a href="{% url 'cellportal:markers' %}">{{ n_markers }} curated markers</a></p>
   </section>
 
-  {% for p in featured %}{% if p.lead %}
-  <section class="sc-feature" aria-label="{{ p.name }}">
-    {% if p.logo_url %}<a class="sc-feature-logo" href="{% url 'cellportal:project' p.id %}" tabindex="-1"><img src="{{ p.logo_url }}" alt="{{ p.name }}"></a>{% endif %}
-    <div class="sc-feature-body">
-      <p class="sc-kicker">Featured project</p>
-      <h2><a href="{% url 'cellportal:project' p.id %}">{{ p.name }}</a></h2>
-      <p class="sc-feature-about">{{ p.summary }}</p>
-      <div class="sc-actions">
-        <a class="btn btn-primary btn-lg sc-btn sc-go" href="{% url 'cellportal:explorer' p.lead.id p.lead.version %}">{% if p.lead.spatial %}{% icon "tissue" %} Explore the tissue sections{% else %}{% icon "explore" %} Explore {{ p.lead.meta.title|short_title }}{% endif %}</a>
-        <a class="btn btn-outline-secondary sc-btn" href="{% url 'cellportal:project' p.id %}">About the project</a>
+  {% for p in featured %}{% if p.tissue or p.cells or p.upcoming %}
+  {% comment %}G, 2026-11-30: the label above the box; one link to the project (About, beside the name); its tissue as
+     one picture beside its single cells (a place for them while they are to come), a button under each.{% endcomment %}
+  <section class="sc-featured" aria-labelledby="feature-{{ p.id }}">
+    <p class="sc-kicker">Featured project</p>
+    <div class="sc-feature">
+      {% if p.logo_url %}<div class="sc-feature-logo"><img src="{{ p.logo_url }}" alt=""></div>{% endif %}
+      <div class="sc-feature-body">
+        <div class="sc-feature-head"><h2 id="feature-{{ p.id }}">{{ p.name }}</h2>
+          <a href="{% url 'cellportal:project' p.id %}">About the project</a></div>
+        <p class="sc-feature-about">{{ p.summary }}</p>
+        <div class="sc-feature-views">
+          {% with d=p.tissue %}{% if d %}<div class="sc-feature-view">
+            <a class="sc-feature-pic sc-feature-tissue" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' d.id d.version %}?v={{ portal_version }}" alt=""></a>
+            <a class="btn btn-primary sc-btn sc-go" href="{% url 'cellportal:explorer' d.id d.version %}">{% icon "tissue" %} Explore the tissue</a>
+          </div>{% endif %}{% endwith %}
+          {% with d=p.cells u=p.upcoming.0 %}{% if d %}<div class="sc-feature-view">
+            <a class="sc-feature-pic" href="{% url 'cellportal:explorer' d.id d.version %}" tabindex="-1" aria-hidden="true"><img src="{% url 'cellportal:thumb' d.id d.version %}?v={{ portal_version }}" alt=""></a>
+            <a class="btn btn-primary sc-btn sc-go" href="{% url 'cellportal:explorer' d.id d.version %}">{% icon "explore" %} Explore the single cells</a>
+          </div>{% elif u %}<div class="sc-feature-view">
+            <div class="sc-feature-pic sc-feature-soon" title="{{ u.about }}">{% icon "explore" %}<p>{{ u.title }} <em>coming</em></p></div>
+            <span class="btn btn-outline-secondary sc-btn disabled" aria-disabled="true">{% icon "explore" %} Explore the single cells</span>
+          </div>{% endif %}{% endwith %}
+        </div>
+        {% if p.examples %}<div class="sc-try" aria-label="{{ p.name }} examples"><span class="sc-try-h">Try</span>
+          {% for e in p.examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}</div>{% endif %}
       </div>
-      {% if p.sections %}<div class="sc-strip">{% for s in p.sections %}<a href="{{ s.explore }}" title="Open {{ s.name }} on its tissue image: {{ s.cells|floatformat:'0g' }} cells">{% if s.thumb %}<img src="{{ s.thumb }}" alt="" loading="lazy">{% endif %}{{ s.name }}</a>{% endfor %}</div>{% endif %}
-      {% if p.examples %}<div class="sc-try" aria-label="{{ p.name }} examples"><span class="sc-try-h">Try</span>
-        {% for e in p.examples %}<a class="sc-try-chip" href="{{ e.url }}" title="{{ e.what }}">{% icon e.icon %}{{ e.title }}</a>{% endfor %}</div>{% endif %}
-      {% for u in p.upcoming %}<p class="sc-feature-soon"><span class="sc-soon" title="{{ u.about }}">{% icon "datasets" %}{{ u.title }} <em>coming</em></span></p>{% endfor %}
     </div>
   </section>
   {% endif %}{% endfor %}

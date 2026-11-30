@@ -247,24 +247,36 @@ svg.chart .hit:hover circle:last-child { stroke: var(--sc-ink); }
 .sc-hero h1 { margin: .25rem 0 .35rem; font-size: 2.125rem; font-weight: 600; letter-spacing: -.015em; }
 .sc-hero .sc-lead { margin-bottom: 1.25rem; }
 .sc-hero-note { margin: 1.25rem 0 0; color: var(--sc-ink-2); font-size: var(--sc-fs-sm); }
-/* the featured project: its logo, a line on it, the main button, its sections as pictures */
-.sc-feature { overflow: hidden; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-white); }
-.sc-feature-logo { display: block; aspect-ratio: 1011 / 250; overflow: hidden; border-bottom: 1px solid var(--sc-line); }
-.sc-feature-logo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
-.sc-feature-body { padding: .9rem 1.1rem 1rem; }
+/* the featured project (G, 2026-11-30): "Featured project" above the box; in it the logo, the name with About at its
+   right, a line on it, its tissue beside its single cells (a dashed place while they are to come), a button under each */
 .sc-kicker { margin: 0; color: var(--sc-accent-strong); font-size: var(--sc-fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.sc-feature h2 { margin: .1rem 0 .15rem; font-size: var(--sc-fs-xl); }
-.sc .sc-feature h2 a { color: var(--sc-ink); text-decoration: none; }
-.sc .sc-feature h2 a:hover { text-decoration: underline; text-decoration-color: var(--sc-accent); }
-.sc-feature-about { margin: 0 0 .85rem; color: var(--sc-ink-2); }
-.sc-feature .sc-try { margin-top: .85rem; }
-.sc-feature-soon { margin: .75rem 0 0; }
-.sc-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: .4rem; margin: .9rem 0 0; }
-.sc .sc-strip a { display: block; color: var(--sc-ink-2); font-size: var(--sc-fs-xs); text-align: center; text-decoration: none; }
-.sc-strip img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: .2rem; border: 1px solid var(--sc-line);
-  border-radius: .375rem; background: var(--sc-white); }
-.sc .sc-strip a:hover { color: var(--sc-ink); }
-.sc-strip a:hover img { border-color: var(--sc-ink-2); }
+.sc-featured > .sc-kicker { margin: 0 0 .4rem; }
+.sc-feature { overflow: hidden; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-white); }
+.sc-feature-logo { aspect-ratio: 1011 / 250; overflow: hidden; border-bottom: 1px solid var(--sc-line); }
+.sc-feature-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-feature-body { padding: .9rem 1.1rem 1.1rem; container-type: inline-size; }
+.sc-feature-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+.sc-feature h2 { margin: 0 0 .15rem; font-size: var(--sc-fs-xl); }
+.sc-feature-head a { font-size: var(--sc-fs-sm); }
+.sc-feature-about { margin: 0 0 .9rem; color: var(--sc-ink-2); }
+.sc-feature-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.sc-feature-view { display: flex; flex-direction: column; gap: .5rem; }
+.sc-feature-view .btn { justify-content: center; text-align: center; }
+.sc-feature-pic { display: block; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--sc-line); border-radius: .375rem;
+  background: var(--sc-white); }
+.sc-feature-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sc-feature-tissue img { object-fit: cover; object-position: 0 50%; }  /* Space Ranger's image is the whole slide: the tissue is at its left */
+a.sc-feature-pic:hover { border-color: var(--sc-ink-2); }
+.sc-feature-soon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; padding: 1rem;
+  border: 1px dashed var(--sc-line-2); background: var(--sc-grey-50); color: var(--sc-ink-2); font-size: var(--sc-fs-sm); text-align: center; }
+.sc-feature-soon .sc-icon { width: 2.75rem; height: 2.75rem; color: var(--sc-line-2); }
+.sc-feature-soon p { margin: 0; max-width: 15rem; }
+.sc-feature-soon em { font-style: normal; font-weight: 600; color: var(--sc-accent-strong); }
+@container (max-width: 25rem) {  /* a phone: one under the other */
+  .sc-feature-views { grid-template-columns: minmax(0, 1fr); }
+  .sc-feature-pic { aspect-ratio: 16 / 9; }
+}
+.sc-feature .sc-try { margin-top: 1rem; }
 /* the datasets by tissue: one bar per group (its cells), each a link to its shelf */
 .sc-bytissue { margin-top: 1.5rem; }
 .sc-bytissue h2 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .35rem; font-size: var(--sc-fs-md); }

@@ -183,10 +183,15 @@ def test_home_examples_and_thumbnails(client, monkeypatch):
                                             ("vgll3", "a gene's page", None, "100")])
     html = page(client, "/cells/")
     assert 'href="/cells/explore/test-export/1/?gene=1001"' in html and "Unpublished" not in html
-    # the featured project's block: its logo, its datasets, its own example, what is to come; its dataset comes first
-    block = html[html.index('class="sc-feature"'):html.index('sc-datasets-head')]
+    # the featured project's box (G, 2026-11-30): its label above it; its logo, one link to its page (About, beside its
+    # name), its tissue beside a place for its single cells while they are to come, a button under each, its example
+    block = html[html.index('class="sc-featured"'):html.index('sc-datasets-head')]
+    assert block.index("Featured project") < block.index('class="sc-feature"')
     assert "TESTPROJECT" in block and "/data/projects/test-project/logo.png" in block and "Its main dataset" in block
-    assert f"/cells/explore/test-sections/1/?gene={ens(4)}" in block and "Explore the tissue sections" in block
+    assert block.count('href="/cells/projects/test-project/"') == 1 and "About the project" in block
+    assert f"/cells/explore/test-sections/1/?gene={ens(4)}" in block and "Explore the tissue</a>" in block
+    assert 'src="/cells/datasets/test-sections/1/thumb.svg?v=' in block  # its first section's tissue
+    assert 'aria-disabled="true"' in block and "Explore the single cells" in block
     # the datasets in groups: the featured project's group first (its upcoming dataset as a card in it), then by tissue
     groups = html[html.index('class="sc-groups"'):]
     assert groups.index('id="g-development"') < groups.index("Test sections</a></h3>") < groups.index("Its main dataset") \
