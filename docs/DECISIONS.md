@@ -4,7 +4,7 @@ The choices that shape salmo-cells, each with options and a recommendation. Answ
 ones run on the recommendation, labelled provisional, until G answers. At P1 the answers move to AGENTS.md "Decided"
 (as in salmo-snp).
 
-## Answered (G, 2026-11-17; 2026-11-29 for #49 to #51; 2026-11-30 for #52)
+## Answered (G, 2026-11-17; 2026-11-29 for #49 to #51; 2026-11-30 for #16 and #52)
 | # | Question | Answer |
 |---|---|---|
 | 1 | Name and URL path | `salmo-cells`, at `/cells/` on salmobase; the repository is `~/git/salmo-cells` |
@@ -16,6 +16,7 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 8 | How a new dataset gets in | Build on the Mac or the HPC (`celldata check`, `build`), then `celldata publish`; no deploy needed |
 | 10 | Unpublished or embargoed data | Public data only: all the cell data is assumed to be fine for public access, unlike salmo-snp's industry SNPs. So the public site is the main product |
 | 12 | What the cell type vocabulary is built on (P4) | Claude drafts v0 from the CL and ZFA terms the datasets need (their IDs, and CL's hierarchy as lineage → type → subtype), adding the salmonid or teleost cell types the ontologies lack under a CL term. Every term is provisional until G reviews it (G, 2026-11-17) |
+| 16 | GitHub repository visibility (G, 2026-11-30) | Public: "Make the repository public", once the data was on salmobase and the image a GitHub Release, as salmo-snp. Anyone can read the code and download the Releases; the licence (PolyForm Noncommercial) and the CLA are unchanged |
 | 19 | What counts as a canonical (curated) marker (P4) | The Cell Annotation Schema's rules: markers found in the data are kept apart from canonical markers, and a canonical marker needs a DOI and an evidence type: salmonid in situ or IHC, teleost literature, or zebrafish or mammal knowledge by homology (marked so) (G, 2026-11-17) |
 | 26a | How the West gill clusters get names (P4) | Claude matches clusters 0-19 to the paper's 20 cell types, from its markers and its Figure 1C, records how, and G confirms (G, 2026-11-17) |
 | 35 | The Visium HD graph clusters in P4 | Claude suggests an atlas term for each cluster from its markers, with the evidence, marked "suggested" (not reviewed), for G to accept or change (G, 2026-11-17) |
@@ -30,7 +31,6 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 7 | Server for annotation uploads (P5) | The salmo-snp VM (2 GB); a second NREC VM of 8 to 16 GB; salmobase's server | A second NREC VM, from P5 |
 | 9 | Stage vocabulary | Named life stages (embryo, eyed egg, alevin, fry, parr, smolt, post-smolt, adult) plus degree-days; Gorodilov's embryonic stages plus life stages; hours or days post-fertilisation with temperature | Named stages plus degree-days, with Gorodilov's numbers for embryos where known |
 | 11 | Which Visium HD run to publish | The Ensembl Ssal_v3.1 run (gene level); the NCBI fSalSal1 run (transcript level, summed to genes by GeneID); both | Ensembl now: it is on the main assembly, and its genes join by GeneID through Ensembl's xrefs. The fSalSal1 run comes with the move to the newest assembly (#20) |
-| 16 | GitHub repository visibility | Private until the prototype, then public; public from the start | Private until the prototype, as salmo-snp did |
 | 17 | The Ss4R pair table | The AQUA-FAANG `SalmonTroutOrthologs.tsv` (salmo-snp's `ss4r` layer); Ensembl Compara paralogs; OrthoFinder | AQUA-FAANG's, as salmo-snp. Its Ensembl IDs are mapped to GeneIDs |
 | 20 | Re-processing to one reference: which reference and pipeline, when to move the main assembly to the newest, which datasets first | Ssal_v3.1 RefSeq now, fSalSal1 later; Cell Ranger or Space Ranger, or STARsolo through nf-core/scrnaseq | Decide at P8, after the prototype |
 

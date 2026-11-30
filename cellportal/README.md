@@ -104,7 +104,7 @@ The demo runs on salmo-snp's NREC VM, beside the SNP portal, on the same sites:
 ```bash
 bash cellportal/deploy/nrec.sh nrec
 ```
-It sends main's code (`git archive`, so the VM needs no key to the private repository) and `data/published` to
+It sends main's code (`git archive`, so the VM needs no clone of the repository) and `data/published` to
 `/srv/salmo-cells`. It then runs the portal with gunicorn on 127.0.0.1:8091 (systemd unit `salmo-cells`) and adds the
 `/cells/` routes to Caddy. The SNP portal keeps the VM's resources first (2 GB and one CPU): salmo-cells runs at a lower
 CPU priority, is restarted by systemd above 600 MB, and gives DuckDB 256 MB and one thread:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The salmo-cells demo on salmo-snp's NREC VM, beside the SNP portal: the same sites, under /cells/.
 #   bash cellportal/deploy/nrec.sh <ssh host>        e.g.  bash cellportal/deploy/nrec.sh nrec
-# From this Mac it sends main's code (git archive: the VM needs no key to the private repository) and the data root
+# From this Mac it sends main's code (git archive: the VM needs no clone of the repository) and the data root
 # (data/published) to /srv/salmo-cells, installs the portal in its own venv and runs it with gunicorn on
 # 127.0.0.1:8091 (systemd unit salmo-cells). It yields to the SNP portal, which shares the VM's 2 GB and its one CPU:
 # a lower CPU priority (Nice=10), at most 600 MB of memory (systemd restarts it above that), and DuckDB at 256 MB and

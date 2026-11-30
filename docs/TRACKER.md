@@ -4,7 +4,7 @@ What's next, then what was built (ticked when built and tested). The specs are i
 only G can answer are in [DECISIONS.md](DECISIONS.md).
 
 ## Where things stand (2026-11-21)
-- The repository is `garethgillard/salmo-cells` (private). `main` has P1 to P7 and the audit of 2026-11-21: SALMOCODE
+- The repository is `garethgillard/salmo-cells` (public since 2026-11-30, G). `main` has P1 to P7 and the audit of 2026-11-21: SALMOCODE
   featured, the tissue-first explorer, dataset pages that fold away their detail, and the intake commands and guides.
 - The local data root `data/published/` holds genes release `salmon-2026-11-17`, seven datasets (339,006 cells and
   nuclei), the SALMOCODE project and atlas release 0.3 (44 cell types, 107 mapped labels, 68 curated markers). The
@@ -38,8 +38,8 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
 - [x] The data root published in salmobase's datafiles: https://salmobase.org/datafiles/datasets/salmo-cells/data/
   (G, 2026-11-30; 4.3 GB: the genes, the atlas and ten dataset versions, each matching its SHA256SUMS on the server)
 - [ ] The `/cells` block in salmobase's Apache file (a merge request G accepts; with salmo-snp's `/snp` block)
-- [ ] Install on the test server, then the live one (docs/SALMOBASE.md "Install, once"): the image brought from the
-  Release while the repository is private; then a link from salmobase
+- [x] The repository public (G, 2026-11-30), so the server downloads the image from the Release itself
+- [ ] Install on the test server, then the live one (docs/SALMOBASE.md "Install, once"); then a link from salmobase
 
 ## The audit (2026-11-21; G: a complete audit as research users, SALMOCODE the star, easy intake, deploy)
 - [x] Walk-throughs as a gene-first biologist, a bioinformatician after the files, a spatial biologist from the
