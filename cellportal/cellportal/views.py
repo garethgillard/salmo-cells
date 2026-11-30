@@ -96,9 +96,9 @@ def home(request):
     ds = data.datasets()
     have = {d.id: d for d in ds}
     featured = [_project(p, ds) for p in data.projects() if p.get("featured")]
-    for p in featured:  # its first spatial dataset's sections, as pictures that open the explorer on each
-        p["lead"] = next((d for d in p["datasets"] if d.spatial), p["datasets"][0] if p["datasets"] else None)
-        p["sections"] = _sections(p["lead"]) if p["lead"] and p["lead"].spatial else []
+    for p in featured:  # its box (G, 2026-11-30): its tissue beside its single cells, or a place for them to come
+        p["tissue"] = next((d for d in p["datasets"] if d.spatial), None)
+        p["cells"] = next((d for d in p["datasets"] if not d.spatial), None)
     theirs = {d.id: p for p in featured for d in p["datasets"]}
     examples = []
     for title, what, dsid, q in EXAMPLES:
