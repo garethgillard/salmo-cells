@@ -4,7 +4,7 @@ The choices that shape salmo-cells, each with options and a recommendation. Answ
 ones run on the recommendation, labelled provisional, until G answers. At P1 the answers move to AGENTS.md "Decided"
 (as in salmo-snp).
 
-## Answered (G, 2026-11-17; 2026-11-29 for #49 to #51)
+## Answered (G, 2026-11-17; 2026-11-29 for #49 to #51; 2026-11-30 for #52)
 | # | Question | Answer |
 |---|---|---|
 | 1 | Name and URL path | `salmo-cells`, at `/cells/` on salmobase; the repository is `~/git/salmo-cells` |
@@ -22,6 +22,7 @@ ones run on the recommendation, labelled provisional, until G answers. At P1 the
 | 49 | The portal's look (G, 2026-11-29) | salmo-snp's design: a white page, structure from type and hairlines, the brand in Comfortaa, a footer, quiet buttons. One big difference: the accent is SALMOCODE's orange (its logo's egg yolks, #F84503; buttons and orange text in a deeper #D43906 so they pass AA). The previous design is kept on the branch `backup/design-0.5.4` |
 | 50 | Searching for genes (G, 2026-11-29) | One place: the top bar's box, on every page ("Just need one place to search for genes"). The home page's big search, the Genes page's own box and the Genes link are gone; the Genes page lists the search's results. The explorer keeps only its own gene box, which colours the plot |
 | 51 | The datasets on the home page (G, 2026-11-29) | In groups by tissue, embryogenesis first ("group datasets by tissue, the first set being embryogenesis"): a dataset's `group`, else its project's (SALMOCODE: Embryogenesis), else its first tissue. A project's upcoming datasets are cards in its group |
+| 52 | Where the public site runs (G, 2026-11-30) | On salmobase, as salmo-snp's portal: "host the data on salmobase, and also release there a docker image there so this can be picked up and deployed on the salmobase server". The data root is published in salmobase's datafiles (`datasets/salmo-cells/data/`, served by its Apache) and the portal's image beside it (`docker/`, one file per tagged version); the server runs the image behind salmobase's Apache at `/cells/` (docs/SALMOBASE.md). The NREC demo stays until then |
 
 ## Open: data (P1; provisional until answered)
 | # | Question | Options | Recommendation (provisional) |

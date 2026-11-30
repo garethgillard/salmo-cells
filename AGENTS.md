@@ -12,14 +12,16 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
   describes each dataset (the contract of PLAN.md section 4); the input files stay on the build machine.
 - `cellportal/`: the Django portal (the `salmo-cells` package). It reads a data root, renders the catalogue,
   dataset, gene and explorer pages, and runs no database. Its README says what runs on the server and what in the
-  browser. `salmo-cells serve` runs it locally.
+  browser. `salmo-cells serve` runs it locally. `cellportal/deploy/` has the NREC demo's script and the Docker image
+  for salmobase (`Dockerfile`, `compose.salmobase.yml`, `salmobase.sh`).
 - `celldata/atlas/`: the atlas sources (the vocabulary, each dataset's crosswalk of labels to terms, curated
   markers), changed by PR and reviewed by G (CODEOWNERS); `celldata atlas build` makes an atlas release. Its README
   says what each file holds.
 - `celldata/projects/<id>.yaml`: a project that several datasets belong to (SALMOCODE), with its logo's source; its
   logo itself is in `data/projects/<id>/` (no images in git).
 - `cellmap/` (P5): the annotation engine. It does not exist yet.
-- `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17), and the two guides:
+- `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17), SALMOBASE (the data and the portal's image on
+  salmobase: publishing, installing, updating), and the two guides:
   [ADDING-A-DATASET.md](docs/ADDING-A-DATASET.md) (from the files to the portal: `celldata geo`, `init`, `check`,
   `build`, `publish`) and [SHARING-YOUR-DATA.md](docs/SHARING-YOUR-DATA.md) (what a data provider sends; the portal's
   "Share your data" page says the same).
@@ -33,8 +35,9 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
    single-cell libraries live in celldata and cellmap.
 3. The public site is the main product: all the cell data is assumed public (G, 2026-11-17). The local install is for
    annotating big queries, for curators' atlas edits and for development. Where it runs: development (clone, conda),
-   the NREC demo (`https://158-39-75-9.sslip.io/cells/` on salmo-snp's VM, deployed from G's Mac when G asks), then a container behind
-   salmobase's Apache at `/cells/`.
+   the NREC demo (`https://158-39-75-9.sslip.io/cells/` on salmo-snp's VM, deployed from G's Mac when G asks), then
+   salmobase (G, 2026-11-30): the data root in its datafiles and the portal as a Docker image published beside it,
+   run behind salmobase's Apache at `/cells/` (docs/SALMOBASE.md).
 4. Gene key: the NCBI GeneID, with Ssal_v3.1 as the main assembly (G, 2026-11-17). Moving to the newest assembly, and
    re-processing datasets to one reference, come later (P8).
 5. New datasets: built on G's Mac or the HPC, then published (G, 2026-11-17). Atlas edits (cell types, markers,
@@ -136,8 +139,13 @@ not reload code: restart it after changing Python. A hidden pane pauses the page
 the explorer's state and views.
 
 ## Publishing
-`rsync -a --delete data/published/ <server>:<data folder>/`. Apache serves that folder at `/cells/data/` and proxies
-the rest of `/cells/` to the portal; cellportal/README.md has the lines. The NREC demo, beside salmo-snp's on its VM:
+salmobase (G, 2026-11-30; docs/SALMOBASE.md), only when G says:
+- a vX.Y.Z tag on main (the portal's version) makes the release workflow build the portal's Docker image;
+- `MODE=dry|run bash cellportal/deploy/salmobase.sh publish <version>` sends the image and `data/published` to
+  salmobase's datafiles, through Orion;
+- the server loads the image and runs it beside salmobase's own containers.
+
+The NREC demo, beside salmo-snp's on its VM:
 `bash cellportal/deploy/nrec.sh nrec` sends main's code and `data/published` (cellportal/README.md "The NREC demo").
 Deploy only when G asks (G asked on 2026-11-17 for the first prototype). The demo shares the VM with salmo-snp's,
 which must keep running unchanged (G, 2026-11-17: deploy there only together with it): salmo-snp keeps its routes and

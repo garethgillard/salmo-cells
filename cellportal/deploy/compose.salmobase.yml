@@ -1,0 +1,39 @@
+# The salmo-cells portal beside salmobase on its server (docs/SALMOBASE.md). salmobase runs as a Docker Compose
+# project (https://gitlab.com/elixir-nmbu/salmobase): this file is a project of its own, in a folder of its own, whose
+# one container joins salmobase's network under the name `cells`, as salmo-snp's joins it as `snp`. Apache, in
+# salmobase's app container, reaches it as http://cells:8000 (the block for salmobase's Apache file is in
+# docs/SALMOBASE.md), and the portal is started, updated and stopped without touching salmobase's own containers.
+# It runs the image published in salmobase's datafiles and reads the data root published beside it, read only:
+# datasets/salmo-cells/docker/ (this file is compose.yml there) and datasets/salmo-cells/data/. Apache serves that
+# data root to the browser as it serves salmobase's other datafiles.
+# In a folder that holds this file as docker-compose.yml and a .env with:
+#   SALMO_CELLS_VERSION=<the version of the image, as latest.json in the docker folder names it>
+#   SALMOBASE_NETWORK=<salmobase's compose network: `docker network ls`, usually <its folder's name>_default>
+#   DATAFILES=<the datafiles folder that salmobase's app container mounts at /datafiles>
+#   SITE=salmobase.org                    (or test.salmobase.org: the name the site answers to)
+#   PORTAL_PORT=8091                      (optional: the port on the server's own 127.0.0.1, for the checks)
+# Then load the image (in the docker folder: sha256sum -c --quiet SHA256SUMS && gunzip -c
+# salmo-cells-<version>.docker.tar.gz | docker load), and: docker compose up -d && docker compose ps
+services:
+  cells:
+    image: salmo-cells:${SALMO_CELLS_VERSION:?the version of the published image}
+    pull_policy: never  # loaded from salmobase's datafiles, never pulled from a registry
+    volumes:
+      - ${DATAFILES:?the datafiles folder that salmobase serves}/datasets/salmo-cells/data:/data:ro
+    environment:
+      DJANGO_ALLOWED_HOSTS: ${SITE:?the name the site answers to, e.g. salmobase.org}
+      CELLPORTAL_DATA_URL: /datafiles/datasets/salmo-cells/data/  # where the browser fetches the data root's files
+      CELLPORTAL_DUCKDB_MEMORY: 512MB  # per query
+      CELLPORTAL_DUCKDB_THREADS: 2
+    ports:
+      - 127.0.0.1:${PORTAL_PORT:-8091}:8000  # this server only: the checks before Apache knows the portal
+    mem_limit: 2g  # a ceiling, so that the portal cannot starve salmobase's own containers
+    cpus: 2
+    restart: unless-stopped
+    networks:
+      salmobase:
+        aliases: [cells]
+networks:
+  salmobase:
+    name: ${SALMOBASE_NETWORK:?the name of salmobase's compose network}
+    external: true

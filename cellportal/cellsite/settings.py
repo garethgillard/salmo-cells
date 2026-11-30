@@ -11,7 +11,15 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h != "*"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 INSTALLED_APPS = ["django.contrib.staticfiles", "cellportal"]
-MIDDLEWARE = ["django.middleware.common.CommonMiddleware", "django.middleware.csrf.CsrfViewMiddleware"]  # the editor posts
+MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "django.middleware.common.CommonMiddleware",
+              "django.middleware.csrf.CsrfViewMiddleware",  # the editor posts
+              "django.middleware.clickjacking.XFrameOptionsMiddleware"]
+# Beside salmobase's own site on the same host (docs/SALMOBASE.md): a cookie of our own name and path, so neither site
+# reads or replaces the other's (only the editor's form sets one); our pages framed by the same site only; and
+# browsers told not to guess content types (SecurityMiddleware).
+CSRF_COOKIE_NAME = "cellportal_csrftoken"
+CSRF_COOKIE_PATH = "/cells/"
+X_FRAME_OPTIONS = "SAMEORIGIN"
 ROOT_URLCONF = "cellsite.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -21,6 +29,8 @@ TEMPLATES = [{
 DATABASES = {}
 STATIC_URL = os.environ.get("DJANGO_STATIC_URL", "/cells/static/")
 STATIC_ROOT = os.environ.get("DJANGO_STATIC_ROOT")  # collectstatic's target on a server
+# The container serves its static files itself (cellsite/urls.py): behind salmobase's Apache, which can't see them
+CELLPORTAL_SERVE_STATIC = os.environ.get("CELLPORTAL_SERVE_STATIC") == "1"
 
 # The data root (celldata publish): catalog.json, genes/<version>/, datasets/<id>/<version>/. The server reads its
 # tables from this folder; the browser fetches the datasets' files from CELLPORTAL_DATA_URL. Locally (the default)

@@ -93,8 +93,10 @@ request for G to review, then rebuild the atlas (`celldata atlas build`) to see 
 | `CELLPORTAL_DATA_ROOT` | `../data/published` | The data root the server reads |
 | `CELLPORTAL_DATA_URL` | `/cells/data/` | Where the browser fetches the data root's files |
 | `CELLPORTAL_SERVE_DATA` | `1` | Whether the portal serves the data root itself (set `0` when Apache does) |
+| `CELLPORTAL_SERVE_STATIC` | `0` | Whether the portal serves its collected static files itself (the container: `1`) |
 | `CELLPORTAL_DUCKDB_MEMORY`, `CELLPORTAL_DUCKDB_THREADS` | DuckDB's | Limits for each query, on a small shared server (the demo: `256MB`, `2`) |
 | `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_STATIC_URL`, `DJANGO_STATIC_ROOT` | | As in salmo-snp |
+| `GUNICORN_WORKERS` | `2` | The container's gunicorn workers, of four threads each |
 
 ## The NREC demo
 The demo runs on salmo-snp's NREC VM, beside the SNP portal, on the same sites:
@@ -113,21 +115,20 @@ CPU priority, is restarted by systemd above 600 MB, and gives DuckDB 256 MB and 
 The same command sends new code or a new data root. Settings for the demo, as for salmobase: `CELLPORTAL_SERVE_DATA=0`
 (Caddy serves the data root), `CELLPORTAL_DUCKDB_MEMORY` and `CELLPORTAL_DUCKDB_THREADS`.
 
-## Behind Apache (salmobase, later)
-Apache serves the data root as static files: byte ranges, no on-the-fly compression (the chunks are gzip already),
-long caching (the paths are versioned) and no directory listing. It proxies the rest to the portal:
-```apache
-Alias /cells/data /srv/salmo-cells/data
-<Directory /srv/salmo-cells/data>
-    Require all granted
-    Options -Indexes
-    Header set Cache-Control "public, max-age=604800"
-    SetEnv no-gzip 1
-</Directory>
-ProxyPass /cells/data !
-ProxyPass /cells/ http://127.0.0.1:8091/cells/
-```
-The portal then runs with `CELLPORTAL_SERVE_DATA=0` and the same data folder mounted read-only.
+## On salmobase: a Docker image
+The portal goes to salmobase as a Docker image (G, 2026-11-30), [docs/SALMOBASE.md](../docs/SALMOBASE.md) says how:
+- `deploy/Dockerfile`: gunicorn under `/cells/`, its static files too; the data root is mounted read only at `/data`;
+- `deploy/compose.salmobase.yml`: the container beside salmobase's own, on its network as `cells`;
+- `deploy/salmobase.sh`: `image` builds the image as one file (the release workflow does it for each vX.Y.Z tag),
+  `publish` sends it and the data root to salmobase's datafiles, and `check` looks at a running portal.
+
+salmobase's Apache serves the data root to the browser as its other datafiles (byte ranges, no compression on the fly:
+the chunks are gzip already), so the portal runs with `CELLPORTAL_SERVE_DATA=0` and
+`CELLPORTAL_DATA_URL=/datafiles/datasets/salmo-cells/data/`. One block in salmobase's Apache file sends the rest of
+`/cells/` to the container. The public pages set no cookie, and the editor's has a name of its own and the path
+`/cells/`, so salmobase's `csrftoken` is never touched. The pages may be framed by the same site only.
+
+The same image runs on any computer with Docker, the portal serving a data root itself (`deploy/Dockerfile` says how).
 
 ## The vendored JavaScript
 `static/cellportal/vendor/` holds Bootstrap and htmx (the same files as salmo-snp) and one bundle,

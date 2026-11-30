@@ -123,6 +123,33 @@ def test_data_files(client, root):
         settings.CELLPORTAL_SERVE_DATA = True
 
 
+def test_beside_salmobase(client):
+    """On salmobase's host (docs/SALMOBASE.md): our pages may be framed by the same site only, browsers don't guess
+    content types, and the public pages set no cookie (the editor's has a name and path of our own: test_atlas_editor)."""
+    r = client.get("/cells/")
+    assert r["X-Frame-Options"] == "SAMEORIGIN" and r["X-Content-Type-Options"] == "nosniff" and not r.cookies
+
+
+def test_container_serves_its_static_files(client, tmp_path):
+    """The Docker image (deploy/Dockerfile) serves the static files it collected, under /cells/static/: behind
+    salmobase's Apache, which can't see them. Elsewhere it doesn't (runserver or a web server does)."""
+    import importlib
+    from django.urls import clear_url_caches
+    from cellsite import urls
+    (tmp_path / "cellportal").mkdir()
+    (tmp_path / "cellportal" / "style.css").write_text("/* collected */")
+    try:
+        for serve, status in ((True, 200), (False, 404)):
+            with override_settings(DEBUG=False, CELLPORTAL_SERVE_STATIC=serve, STATIC_ROOT=str(tmp_path)):
+                importlib.reload(urls)
+                clear_url_caches()
+                body = page(client, "/cells/static/cellportal/style.css", status)
+                assert status == 404 or body == b"/* collected */"
+    finally:
+        importlib.reload(urls)
+        clear_url_caches()
+
+
 def test_cell_types(client):
     html = page(client, "/cells/celltypes/")
     assert 'href="/cells/celltypes/ionocyte/"' in html and "CL:0005006" in html
@@ -159,6 +186,8 @@ def test_atlas_editor(client, root, tmp_path, monkeypatch):
     assert 'data-pick value="ionocyte"' in html  # the ionocytes' planted gene1 is a computed marker of ionocyte
     assert 'name="markers" value="1001"' in html and "Now: <strong>ionocyte</strong>" in html
     url = "/cells/edit/test-export/1/?labels=cell_type&label=ionocyte"
+    csrf = client.get(url).cookies["cellportal_csrftoken"]  # its own name and path: salmobase's csrftoken is not ours
+    assert csrf["path"] == "/cells/"
     form = {"term": "t-cell", "match": "uncertain", "status": "reviewed", "markers": ["1001", "notakey"],
             "rationale": "a test\twith a tab", "source": "here", "curator": "Tester"}
     r = client.post(url, form)
