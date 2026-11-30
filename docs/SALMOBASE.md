@@ -17,7 +17,7 @@ runs (a Docker Compose project; Apache inside its `app` container). Its read-onl
 | What | Where |
 |---|---|
 | The data root (`celldata publish`): `catalog.json`, `genes/`, `atlas/`, `datasets/`, `projects/` | salmobase's datafiles, `datasets/salmo-cells/data/`: https://salmobase.org/datafiles/datasets/salmo-cells/data/ |
-| The portal's image, one file per version (`salmo-cells-<version>.docker.tar.gz`, about 77 MB, with its `.sha256`), and what runs it there (`compose.salmobase.yml`, `salmobase.sh`) | The GitHub Release of the version's tag: https://github.com/garethgillard/salmo-cells/releases (private while the repository is) |
+| The portal's image, one file per version (`salmo-cells-<version>.docker.tar.gz`, about 77 MB, with its `.sha256`), and what runs it there (`compose.salmobase.yml`, `salmobase.sh`) | The GitHub Release of the version's tag: https://github.com/garethgillard/salmo-cells/releases (public, as the repository is since 2026-11-30) |
 
 - **The pages** are at `https://salmobase.org/cells/`. The portal is a container of its own, in a compose project of
   its own, on salmobase's network as `cells`. One block in salmobase's Apache file sends `/cells` to it (below). It
@@ -54,17 +54,20 @@ cellportal/deploy/salmobase.sh image <version>` builds the same file into `data/
 minute).
 
 The Mac reaches Orion, and Orion reaches the server (checked 2026-11-30: web-05, x86_64, Docker 29, 1.2 TB free under
-the datafiles, which are a link to `/data/datafiles`; G's account there is in the docker group; the server reaches
-GitHub but has no `gh`).
+the datafiles, which are a link to `/data/datafiles`; G's account there is in the docker group; the server downloads
+the Releases' files from GitHub).
 
 ## Install, once (on the server)
 
 **1. The image onto the server.** In a folder of the portal's own (beside salmo-snp's `~/snp` is tidy), the
-Release's four files, `V` being its version:
-- while the repository is private: `gh release download v$V --repo garethgillard/salmo-cells` where `gh` has access
-  (G's Mac), then copy the files to the server (through Orion: `scp` to Orion, then from there to `salmobase`);
-- once it is public, as salmo-snp's is, on the server itself:
-  `for f in salmo-cells-$V.docker.tar.gz{,.sha256} compose.salmobase.yml salmobase.sh; do curl -fLO https://github.com/garethgillard/salmo-cells/releases/download/v$V/$f; done`.
+Release's four files, `V` being its version. The server downloads them itself (checked 2026-11-30):
+
+```bash
+mkdir -p ~/cells && cd ~/cells && V=<the version, e.g. 0.6.3>
+for f in salmo-cells-$V.docker.tar.gz salmo-cells-$V.docker.tar.gz.sha256 compose.salmobase.yml salmobase.sh; do
+  curl -fLO "https://github.com/garethgillard/salmo-cells/releases/download/v$V/$f"
+done
+```
 
 **2. The container.** `D` is the datafiles folder that salmobase's `app` container mounts at `/datafiles` (the
 survey says which).
@@ -184,8 +187,6 @@ What worked there:
   test and live servers serve the same one.
 - Who replaces salmobase's `app` container for the Apache block, and which of salmobase's branches each server runs.
 - For G:
-  - the Release is private while the repository is, so the server needs the image brought to it (or a token that
-    may read the repository), until the repository is public;
   - salmobase's Apache lists the datafiles' folders (`Options Indexes`), so the data root can be browsed as the other
     datafiles can;
   - the NREC demo stays as it is until the portal is live on salmobase.
