@@ -1,0 +1,32 @@
+name: release
+# A vX.Y.Z tag on main (G tags it; X.Y.Z is the portal's version in cellportal/pyproject.toml): the portal's Docker
+# image for salmobase's server, saved as one file, salmo-cells-<version>.docker.tar.gz with its .sha256, and attached
+# to the GitHub Release of the tag. `cellportal/deploy/salmobase.sh publish <version>` takes it from there to
+# salmobase's datafiles, where the server loads it (docs/SALMOBASE.md). Nothing is published or deployed here.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image for the server and save it as one file (the tag must be the portal's version)
+        run: REF=HEAD bash cellportal/deploy/salmobase.sh image "${GITHUB_REF_NAME#v}" .
+      - name: The image starts and serves its pages and static files (an empty data root, so its health says 503)
+        run: |
+          mkdir empty && echo '{"datasets": [], "genes": []}' > empty/catalog.json
+          docker run -d --name cells -p 127.0.0.1:8000:8000 -v "$PWD/empty:/data:ro" -e DJANGO_ALLOWED_HOSTS=localhost \
+            "salmo-cells:${GITHUB_REF_NAME#v}"
+          for _ in $(seq 30); do curl -sf -o /dev/null http://localhost:8000/cells/ && break; sleep 1; done
+          curl -fsS -o /dev/null http://localhost:8000/cells/
+          curl -fsS -o /dev/null http://localhost:8000/cells/static/cellportal/style.css
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/cells/health/)" = 503
+          docker logs cells 2>&1 | tail -n 5
+      - name: The GitHub Release, with the image
+        run: gh release create "$GITHUB_REF_NAME" salmo-cells-*.docker.tar.gz salmo-cells-*.docker.tar.gz.sha256 --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

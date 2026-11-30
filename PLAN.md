@@ -250,7 +250,7 @@ server, built by a timer, can be added for small datasets once the contract is s
 
 ### 4.6 What a published dataset looks like
 ```
-<data root>/                                  # Apache: https://salmobase.org/data/cells/ (immutable caching)
+<data root>/                                  # salmobase: https://salmobase.org/datafiles/datasets/salmo-cells/data/
   catalog.json                                # every dataset and version, with its catalogue fields
   genes/<genes release>/                      # the identity layer (section 5)
   atlas/<atlas release>/                      # vocabulary, curated markers, centroids, classifier models
@@ -345,7 +345,8 @@ Dependencies point one way: celldata → cellmap ← cellportal.
   `cellportal/deploy/nrec.sh` when G asks (code and data root together). The salmo-snp VM has 2 GB of RAM: enough for the site, not for annotation uploads, which need
   a second, larger VM (DECISIONS #7).
 - **salmobase (live)**: a container with a tagged version behind salmobase's Apache at `/cells/`, linked from
-  salmobase, with the data folder served by Apache.
+  salmobase, with the data folder served by Apache. G, 2026-11-30: the data root and the image are published in
+  salmobase's datafiles, and the server runs the image from there (docs/SALMOBASE.md).
 - **Local install**: `pip install`, `salmo-cells download <dataset|atlas>`, `salmo-cells serve`. It is for
   annotating queries too big to upload, for curators using the atlas editor, and for development.
 - GitHub: branches and PRs, CI on every PR, G reviews the biology files (the atlas files included), and a merge
