@@ -28,9 +28,9 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
 - `tools/check.sh`: what CI runs (pyflakes, then the tests).
 
 ## Plan (G, 2026-11-17; PLAN.md has the whole of it)
-1. One repository, as salmo-snp, public since 2026-11-30 (G; DECISIONS #16). celldata builds releases once; they are static files in a data root that Apache
-   serves (`catalog.json`, `genes/<version>/`, `datasets/<id>/<version>/`). The portal reads the catalogue, so a
-   published dataset appears without a deploy.
+1. One repository, as salmo-snp, public since 2026-11-30 (G; DECISIONS #16). celldata builds releases once; they
+   are static files in a data root that Apache serves (`catalog.json`, `genes/<version>/`, `datasets/<id>/<version>/`).
+   The portal reads the catalogue, so a published dataset appears without a deploy.
 2. Dependencies point one way: celldata -> cellmap <- cellportal. The portal stays small (Django, DuckDB, PyYAML); the
    single-cell libraries live in celldata and cellmap.
 3. The public site is the main product: all the cell data is assumed public (G, 2026-11-17). The local install is for
