@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
-# salmo-cells on salmobase (docs/SALMOBASE.md; G, 2026-11-30: "host the data on salmobase, and also release there a
-# docker image there so this can be picked up and deployed on the salmobase server"). Three commands:
+# salmo-cells on salmobase (docs/SALMOBASE.md). G, 2026-11-30: "Serve the datafiles on salmobase, but have a docker
+# image as a github release, the same way as salmo-snp does it." Three commands:
 #
 #   bash cellportal/deploy/salmobase.sh image <version> [folder]
 #       The portal's Docker image for the server (linux/amd64), built from the committed code of the tag v<version>
 #       (REF=<git ref> for another commit of that version), saved as one file: salmo-cells-<version>.docker.tar.gz and
-#       its .sha256, in the folder (default data/docker). The release workflow does the same for each vX.Y.Z tag.
+#       its .sha256, in the folder (default data/docker). The release workflow does the same for each vX.Y.Z tag and
+#       attaches them to the tag's GitHub Release, with compose.salmobase.yml and this script.
 #
-#   MODE=dry|run bash cellportal/deploy/salmobase.sh publish [version]
-#       From this Mac, to salmobase's datafiles: the data root (data/published, or DATA=<folder>) as
-#       datasets/salmo-cells/data/, and, with a version, its image (from the GitHub Release of its tag, or FILE=<a file
-#       `image` made>) as datasets/salmo-cells/docker/, with that version's compose.yml (deploy/compose.salmobase.yml)
-#       and this script, latest.json and SHA256SUMS. It goes to Orion's copy of the datafiles first, then from Orion
-#       (its login nodes reach the server)
-#       to the server, readable by all, with catalog.json last so the portal never lists a dataset whose files are
-#       still on their way, and the server's copy of the docker folder is checked against SHA256SUMS. Never --delete:
-#       earlier versions stay, so a server can go back. MODE=dry (the default) sends nothing and says what would go.
-#       Hosts: ORION (default orion, this Mac's ssh name for a login node) and SERVER (default salmobase, Orion's ssh
-#       name for the live server; test.salmobase for the test server).
+#   MODE=dry|run bash cellportal/deploy/salmobase.sh publish
+#       From this Mac, the data root (data/published, or DATA=<folder>) to salmobase's datafiles, as
+#       datasets/salmo-cells/data/: to Orion's copy of the datafiles first, then from Orion (its login nodes reach the
+#       server) to the server, readable by all, with catalog.json last so the portal never lists a dataset whose files
+#       are still on their way; then it checks that catalog.json answers on the web. Never --delete: earlier versions of
+#       a dataset stay. MODE=dry (the default) sends nothing and says what would go. Hosts: ORION (default orion, this
+#       Mac's ssh name for a login node), SERVER (default salmobase, Orion's ssh name for the live server;
+#       test.salmobase for the test server) and SITE (the server's name on the web, default <SERVER>.org).
 #
 #   bash salmobase.sh check <address> [site]
 #       One look at a running portal through its pages: the health page, the home page, a dataset's explorer, a static
@@ -26,11 +24,14 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-DEST=datasets/salmo-cells
+DEST=datasets/salmo-cells/data
 ORION=${ORION:-orion} SERVER=${SERVER:-salmobase}
 SHARE=${SHARE:-/mnt/project/ELIXIR/salmobase/datafiles}  # Orion's copy of salmobase's datafiles
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+# <command...> again until it succeeds, at most six times: Orion's login nodes cut a long rsync after some minutes
+# (2026-11-30: after 5 to 9), and rsync goes on from where it stopped
+again() { local i; for i in 1 2 3 4 5 6; do "$@" && return 0; echo "   cut, going on ($i)" >&2; sleep 10; done; return 1; }
 
 image() {
   local v=${1:?usage: salmobase.sh image <version> [folder]} out=${2:-$root/data/docker}
@@ -51,62 +52,55 @@ image() {
 }
 
 publish() {
-  local v=${1:-} mode=${MODE:-dry} data=${DATA:-$root/data/published} name n
+  local mode=${MODE:-dry} data=${DATA:-$root/data/published} url
   case $mode in dry|run) ;; *) echo "MODE is dry or run" >&2; exit 1 ;; esac
-  local rs=(rsync -rt --itemize-changes --stats)
-  [ "$mode" = run ] || rs+=(--dry-run)
+  [ $# -eq 0 ] || { echo "publish sends the data root only: the image is a GitHub Release (docs/SALMOBASE.md)" >&2; exit 1; }
   [ -f "$data/catalog.json" ] || { echo "no data root at $data (celldata publish makes one)" >&2; exit 1; }
-  stage=$(mktemp -d)  # global: the trap runs after this function
-  trap 'rm -rf "$stage"' EXIT
-  if [ -n "$v" ]; then  # the docker folder: the image, how to run it, and how to check it
-    name=salmo-cells-$v.docker.tar.gz
-    mkdir "$stage/docker"
-    if [ -n "${FILE:-}" ]; then  # a file `image` made, for a version without a tag
-      [ "$(basename "$FILE")" = "$name" ] || { echo "FILE is not $name" >&2; exit 1; }
-      cp "$FILE" "$FILE.sha256" "$stage/docker/"
-    else  # the image the release workflow built from the tag
-      gh release download "v$v" --repo garethgillard/salmo-cells --dir "$stage/docker" --pattern "$name*" ||
-        { echo "no image in a GitHub Release v$v: tag v$v (the release workflow builds it), or give FILE=" >&2; exit 1; }
-    fi
-    (cd "$stage/docker" && sha256 -c --quiet "$name.sha256") || { echo "$name does not match its sha256: not published" >&2; exit 1; }
-    from() {  # <file in deploy/>: the tag's (or REF's), else this checkout's
-      git -C "$root" show "${REF:-v$v}:cellportal/deploy/$1" 2>/dev/null || cat "$here/$1"
-    }
-    from compose.salmobase.yml > "$stage/docker/compose.yml"
-    from salmobase.sh > "$stage/docker/salmobase.sh"
-    printf '{"version": "%s", "file": "%s", "sha256": "%s"}\n' "$v" "$name" "$(cut -d' ' -f1 "$stage/docker/$name.sha256")" \
-      > "$stage/docker/latest.json"
-    (cd "$stage/docker" && sha256 "$name" compose.yml salmobase.sh > SHA256SUMS)
-  fi
-  n=$(find "$data" -type f | wc -l | tr -d ' ')
-  echo "data root $data: $n files, $(du -sh "$data" | cut -f1); ${v:+image $v; }$mode"
+  local rs=(rsync -rt --exclude .DS_Store --itemize-changes --stats)
+  [ "$mode" = run ] || rs+=(--dry-run)
+  echo "data root $data: $(find "$data" -type f ! -name .DS_Store | wc -l | tr -d ' ') files, $(du -sh "$data" | cut -f1); $mode"
 
   echo "1. this Mac -> $ORION:$SHARE/$DEST/"
-  if ssh -o BatchMode=yes "$ORION" "test -d '$SHARE/$DEST'"; then :
-  elif [ "$mode" = run ]; then ssh -o BatchMode=yes "$ORION" "mkdir -p '$SHARE/$DEST'"
+  if ssh -n -o BatchMode=yes "$ORION" "test -d '$SHARE/$DEST'"; then :
+  elif [ "$mode" = run ]; then ssh -n -o BatchMode=yes "$ORION" "mkdir -p '$SHARE/$DEST'"
   else echo "   $SHARE/$DEST is not there yet: everything would go"; fi
-  if ssh -o BatchMode=yes "$ORION" "test -d '$SHARE/$DEST'"; then
-    "${rs[@]}" --exclude /catalog.json "$data/" "$ORION:$SHARE/$DEST/data/" | tail -n 5
-    "${rs[@]}" "$data/catalog.json" "$ORION:$SHARE/$DEST/data/catalog.json" | grep '^[<>c]' || true
-    [ -z "$v" ] || "${rs[@]}" "$stage/docker/" "$ORION:$SHARE/$DEST/docker/" | grep '^[<>c]' || true
+  if ssh -n -o BatchMode=yes "$ORION" "test -d '$SHARE/$DEST'"; then
+    again "${rs[@]}" --exclude /catalog.json "$data/" "$ORION:$SHARE/$DEST/" | tail -n 5
+    again "${rs[@]}" "$data/catalog.json" "$ORION:$SHARE/$DEST/catalog.json" | { grep '^[<>c]' || true; }
+    # a cut rsync can leave its temporary file behind (.<name>.XXXXXX, here 0 bytes on 2026-11-30): not data
+    [ "$mode" = dry ] || ssh -n -o BatchMode=yes "$ORION" "find '$SHARE/$DEST' -type f -name '.*.??????' -print -delete"
   fi
 
   echo "2. $ORION -> $SERVER:datafiles/$DEST/ (from Orion's copy as it is now)"
   ssh -o BatchMode=yes "$ORION" "bash -s" -- "$SHARE/$DEST" "$SERVER" "$DEST" "$mode" <<'ORION'
 set -euo pipefail
-share=$1 server=$2 dest=$3 mode=$4
-[ -d "$share/data" ] || { echo "   nothing on Orion yet"; exit 0; }
-rs=(rsync -rt --mkpath --chmod=D755,F644 --itemize-changes --stats)
-[ "$mode" = run ] || rs+=(--dry-run)
-"${rs[@]}" --exclude /catalog.json "$share/data/" "$server:datafiles/$dest/data/" | tail -n 5
-"${rs[@]}" "$share/data/catalog.json" "$server:datafiles/$dest/data/catalog.json" | grep '^[<>c]' || true
-[ -d "$share/docker" ] && "${rs[@]}" "$share/docker/" "$server:datafiles/$dest/docker/" | grep '^[<>c]' || true
-if [ "$mode" = run ] && [ -d "$share/docker" ]; then
-  ssh -o BatchMode=yes "$server" "cd datafiles/$dest/docker && sha256sum -c --quiet SHA256SUMS" &&
-    echo "   on $server: the docker folder matches SHA256SUMS"
+from=$1 server=$2 dest=$3 mode=$4
+again() { local i; for i in 1 2 3 4 5 6; do "$@" && return 0; echo "   cut, going on ($i)" >&2; sleep 10; done; return 1; }
+[ -d "$from" ] || { echo "   nothing on Orion yet"; exit 0; }
+# The server's datafiles is a link (to /data/datafiles), and rsync makes no folder through a link (--mkpath fails with
+# "Too many levels of symbolic links"): mkdir makes it. ssh -n: an ssh here would otherwise read the rest of this
+# script, which comes on stdin (on 2026-11-30 the mkdir did, and nothing after it ran).
+if [ "$mode" = run ]; then
+  ssh -n -o BatchMode=yes "$server" "mkdir -p datafiles/$dest"
+elif ! ssh -n -o BatchMode=yes "$server" "test -d datafiles/$dest"; then
+  echo "   datafiles/$dest is not on $server yet: everything would go"
+  exit 0
 fi
+# Readable by all: -p sets every folder and file to 755 and 644, also those a cut run left behind (rsync opens a
+# folder up only once it has filled it: 14 stayed 700 after a cut on 2026-11-30, and Apache answered 403 below them).
+# No temporary file of a cut rsync goes to the server.
+rs=(rsync -rtp --chmod=D755,F644 --exclude .DS_Store --exclude '.*.??????' --itemize-changes --stats)
+[ "$mode" = run ] || rs+=(--dry-run)
+again "${rs[@]}" --exclude /catalog.json "$from/" "$server:datafiles/$dest/" | tail -n 5
+again "${rs[@]}" "$from/catalog.json" "$server:datafiles/$dest/catalog.json" | { grep '^[<>c]' || true; }
+[ "$mode" = dry ] || ssh -n -o BatchMode=yes "$server" "find datafiles/$dest -type f -name '.*.??????' -print -delete"
+echo "   $server: done"
 ORION
-  [ "$mode" = run ] && echo "published: https://salmobase.org/datafiles/$DEST/" || echo "dry run: nothing was sent (MODE=run sends it)"
+  if [ "$mode" = dry ]; then echo "dry run: nothing was sent (MODE=run sends it)"; return; fi
+  url=https://${SITE:-$SERVER.org}/datafiles/$DEST/catalog.json  # where the world gets it
+  [ "$(curl -fsS "$url" | sha256 | cut -c1-64)" = "$(sha256 < "$data/catalog.json" | cut -c1-64)" ] ||
+    { echo "$url is not this data root's catalog.json: not published" >&2; exit 1; }
+  echo "published: ${url%catalog.json}"
 }
 
 check() {

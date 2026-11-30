@@ -345,8 +345,8 @@ Dependencies point one way: celldata → cellmap ← cellportal.
   `cellportal/deploy/nrec.sh` when G asks (code and data root together). The salmo-snp VM has 2 GB of RAM: enough for the site, not for annotation uploads, which need
   a second, larger VM (DECISIONS #7).
 - **salmobase (live)**: a container with a tagged version behind salmobase's Apache at `/cells/`, linked from
-  salmobase, with the data folder served by Apache. G, 2026-11-30: the data root and the image are published in
-  salmobase's datafiles, and the server runs the image from there (docs/SALMOBASE.md).
+  salmobase, with the data folder served by Apache. G, 2026-11-30: the data root is published in salmobase's
+  datafiles, and the image is a GitHub Release of each tag, as salmo-snp's (docs/SALMOBASE.md).
 - **Local install**: `pip install`, `salmo-cells download <dataset|atlas>`, `salmo-cells serve`. It is for
   annotating queries too big to upload, for curators using the atlas editor, and for development.
 - GitHub: branches and PRs, CI on every PR, G reviews the biology files (the atlas files included), and a merge

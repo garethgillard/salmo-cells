@@ -20,8 +20,8 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
 - `celldata/projects/<id>.yaml`: a project that several datasets belong to (SALMOCODE), with its logo's source; its
   logo itself is in `data/projects/<id>/` (no images in git).
 - `cellmap/` (P5): the annotation engine. It does not exist yet.
-- `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17), SALMOBASE (the data and the portal's image on
-  salmobase: publishing, installing, updating), and the two guides:
+- `docs/`: TRACKER, DECISIONS, RESEARCH (the research of 2026-11-17), SALMOBASE (the portal on salmobase: publishing
+  the data, the image's Release, installing, updating), and the two guides:
   [ADDING-A-DATASET.md](docs/ADDING-A-DATASET.md) (from the files to the portal: `celldata geo`, `init`, `check`,
   `build`, `publish`) and [SHARING-YOUR-DATA.md](docs/SHARING-YOUR-DATA.md) (what a data provider sends; the portal's
   "Share your data" page says the same).
@@ -36,8 +36,8 @@ CLA.md (CONTRIBUTING.md). CLAUDE.md imports this file. The plan is [PLAN.md](PLA
 3. The public site is the main product: all the cell data is assumed public (G, 2026-11-17). The local install is for
    annotating big queries, for curators' atlas edits and for development. Where it runs: development (clone, conda),
    the NREC demo (`https://158-39-75-9.sslip.io/cells/` on salmo-snp's VM, deployed from G's Mac when G asks), then
-   salmobase (G, 2026-11-30): the data root in its datafiles and the portal as a Docker image published beside it,
-   run behind salmobase's Apache at `/cells/` (docs/SALMOBASE.md).
+   salmobase (G, 2026-11-30): the data root in its datafiles, and the portal as a Docker image, a GitHub Release as
+   salmo-snp's, run behind salmobase's Apache at `/cells/` (docs/SALMOBASE.md).
 4. Gene key: the NCBI GeneID, with Ssal_v3.1 as the main assembly (G, 2026-11-17). Moving to the newest assembly, and
    re-processing datasets to one reference, come later (P8).
 5. New datasets: built on G's Mac or the HPC, then published (G, 2026-11-17). Atlas edits (cell types, markers,
@@ -140,9 +140,10 @@ the explorer's state and views.
 
 ## Publishing
 salmobase (G, 2026-11-30; docs/SALMOBASE.md), only when G says:
-- a vX.Y.Z tag on main (the portal's version) makes the release workflow build the portal's Docker image;
-- `MODE=dry|run bash cellportal/deploy/salmobase.sh publish <version>` sends the image and `data/published` to
-  salmobase's datafiles, through Orion;
+- `MODE=dry|run bash cellportal/deploy/salmobase.sh publish` sends `data/published` to salmobase's datafiles
+  (`datasets/salmo-cells/data/`), through Orion; it is live there at once;
+- a vX.Y.Z tag on main (the portal's version) makes the release workflow build the portal's Docker image and attach it
+  to the tag's GitHub Release;
 - the server loads the image and runs it beside salmobase's own containers.
 
 The NREC demo, beside salmo-snp's on its VM:

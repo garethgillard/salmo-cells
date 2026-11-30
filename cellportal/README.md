@@ -116,11 +116,13 @@ The same command sends new code or a new data root. Settings for the demo, as fo
 (Caddy serves the data root), `CELLPORTAL_DUCKDB_MEMORY` and `CELLPORTAL_DUCKDB_THREADS`.
 
 ## On salmobase: a Docker image
-The portal goes to salmobase as a Docker image (G, 2026-11-30), [docs/SALMOBASE.md](../docs/SALMOBASE.md) says how:
+The portal goes to salmobase as a Docker image, a GitHub Release as salmo-snp's, and its data to salmobase's datafiles
+(G, 2026-11-30). [docs/SALMOBASE.md](../docs/SALMOBASE.md) says how:
 - `deploy/Dockerfile`: gunicorn under `/cells/`, its static files too; the data root is mounted read only at `/data`;
 - `deploy/compose.salmobase.yml`: the container beside salmobase's own, on its network as `cells`;
-- `deploy/salmobase.sh`: `image` builds the image as one file (the release workflow does it for each vX.Y.Z tag),
-  `publish` sends it and the data root to salmobase's datafiles, and `check` looks at a running portal.
+- `deploy/salmobase.sh`: `image` builds the image as one file (the release workflow does it for each vX.Y.Z tag and
+  attaches it to the Release), `publish` sends the data root to salmobase's datafiles, and `check` looks at a running
+  portal.
 
 salmobase's Apache serves the data root to the browser as its other datafiles (byte ranges, no compression on the fly:
 the chunks are gzip already), so the portal runs with `CELLPORTAL_SERVE_DATA=0` and

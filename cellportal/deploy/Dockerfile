@@ -1,8 +1,9 @@
-# The portal as a container, for salmobase's server (docs/SALMOBASE.md; G, 2026-11-30: "host the data on salmobase,
-# and also release there a docker image"): a tagged version of the salmo-cells package, served by gunicorn under
-# /cells/, its static files too. The data root is not in the image. The portal reads it where it is published, a
-# folder mounted read only at /data, and the browser fetches its files from CELLPORTAL_DATA_URL: on salmobase,
-# Apache serves them as datafiles (compose.salmobase.yml). Built from the committed code of a tag:
+# The portal as a container, for salmobase's server (docs/SALMOBASE.md; G, 2026-11-30: "Serve the datafiles on
+# salmobase, but have a docker image as a github release, the same way as salmo-snp does it"): a tagged version of
+# the salmo-cells package, served by gunicorn under /cells/, its static files too. The data root is not in the image.
+# The portal reads it where it is published, a folder mounted read only at /data, and the browser fetches its files
+# from CELLPORTAL_DATA_URL: on salmobase, Apache serves them as datafiles (compose.salmobase.yml). Built from the
+# committed code of a tag:
 #   bash cellportal/deploy/salmobase.sh image <version>     (the release workflow does it for each vX.Y.Z tag)
 # On your own computer, the portal serving a data root (celldata publish) itself, at http://127.0.0.1:8000/cells/:
 #   docker run --rm -p 127.0.0.1:8000:8000 -v "$PWD/data/published:/data:ro" -e CELLPORTAL_SERVE_DATA=1 \

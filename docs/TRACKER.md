@@ -23,19 +23,23 @@ only G can answer are in [DECISIONS.md](DECISIONS.md).
   - P8: count the liver's and the gill's reads again on Ssal_v3.1 (#47); the datasets left out (#42);
   - P5 (automatic annotation from the atlas).
 
-## salmobase: the data and the image (2026-11-30; G: "host the data on salmobase, and also release there a docker image")
+## salmobase: the data and the image (2026-11-30; G: "Serve the datafiles on salmobase, but have a docker image as a github release, the same way as salmo-snp does it")
 - [x] The portal's Docker image (`cellportal/deploy/Dockerfile`): gunicorn under `/cells/`, its own static files, the
-  data root read only; the release workflow builds it for each vX.Y.Z tag and attaches it to the tag's Release
+  data root read only; the release workflow builds it for each vX.Y.Z tag and attaches it to the tag's Release, with
+  `compose.salmobase.yml` and `salmobase.sh`
 - [x] `compose.salmobase.yml`: the container on salmobase's network as `cells`, beside salmo-snp's `snp`
-- [x] `salmobase.sh`: `image`, `publish` (the data root and the image to salmobase's datafiles through Orion, catalog.json
-  last; dry by default) and `check`
+- [x] `salmobase.sh`: `image`, `publish` (the data root to salmobase's datafiles through Orion, catalog.json last; dry
+  by default; tries again when Orion cuts it) and `check`
 - [x] Beside salmobase's own site: a cookie name and path of our own, framed by the same site only, no content-type
   guessing
 - [x] Tried on a stand-in of the server: salmobase's Apache file with the `/cells` block, the image from the compose
   file, the explorer drawing from `/datafiles/datasets/salmo-cells/data/` (docs/SALMOBASE.md "What was tried")
-- [ ] G: tag the first version and publish (the data root, 4.3 GB, and the image)
+- [x] v0.6.3 tagged: its image is a GitHub Release (G, 2026-11-30)
+- [x] The data root published in salmobase's datafiles: https://salmobase.org/datafiles/datasets/salmo-cells/data/
+  (G, 2026-11-30; 4.3 GB: the genes, the atlas and ten dataset versions, each matching its SHA256SUMS on the server)
 - [ ] The `/cells` block in salmobase's Apache file (a merge request G accepts; with salmo-snp's `/snp` block)
-- [ ] Install on the test server, then the live one (docs/SALMOBASE.md "Install, once"); then a link from salmobase
+- [ ] Install on the test server, then the live one (docs/SALMOBASE.md "Install, once"): the image brought from the
+  Release while the repository is private; then a link from salmobase
 
 ## The audit (2026-11-21; G: a complete audit as research users, SALMOCODE the star, easy intake, deploy)
 - [x] Walk-throughs as a gene-first biologist, a bioinformatician after the files, a spatial biologist from the
